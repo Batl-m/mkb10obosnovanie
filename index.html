@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ru"> 
+<!-- Автор Батлуков М.А. -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Обоснование диагноза — Классификатор МКБ-10</title> 
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f4f4f9;
+            color: #333;
+        }
+
+        h1 {
+            text-align: center;
+            color: #222;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* Основная карточка блока (двузначного уровня) */
+        .card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border-color: #2976c9;
+        }
+
+        /* Шапка карточки (кликабельная область) */
+        .card-header {
+            padding: 20px;
+            cursor: pointer;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 15px;
+            user-select: none;
+        }
+
+        .code {
+            background: #2976c9;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+            min-width: 65px;
+            text-align: center;
+        }
+
+        .card-header h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #222;
+        }
+
+        .card-header p {
+            margin: 5px 0 0 0;
+            color: #666;
+            font-size: 13px;
+            grid-column: 2;
+        }
+
+        /* Стрелка-индикатор раскрытия */
+        .arrow {
+            grid-column: 3;
+            grid-row: 1 / span 2;
+            width: 12px;
+            height: 12px;
+            border-right: 2px solid #999;
+            border-bottom: 2px solid #999;
+            transform: rotate(45deg);
+            transition: transform 0.3s ease;
+            margin-right: 5px;
+        }
+
+        /* Состояние, когда карточка раскрыта */
+        .card.expanded {
+            border-color: #2976c9;
+        }
+
+        .card.expanded .arrow {
+            transform: rotate(-135deg);
+            border-color: #2976c9;
+        }
+
+        /* Контейнер для плавного раскрытия (аккордеон на CSS Grid) */
+        .card-body {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.25s ease-out;
+        }
+
+        .card.expanded .card-body {
+            grid-template-rows: 1fr;
+        }
+
+        /* Внутренняя сетка с трехзначными кодами */
+        .sub-grid-wrapper {
+            overflow: hidden;
+        }
+
+        .sub-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 10px;
+            padding: 0 20px 20px 20px;
+            background: #fafafa;
+            border-top: 1px dashed #e0e0e0;
+        }
+
+        /* Карточка трехзначного диагноза (ссылка на файл) */
+        .sub-card {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 10px 12px;
+            text-decoration: none;
+            color: #333;
+            font-size: 13px;
+            transition: background 0.15s, border-color 0.15s, transform 0.15s;
+        }
+
+        .sub-card:hover {
+            background: #f1f7fc;
+            border-color: #2976c9;
+            color: #2976c9;
+            transform: translateY(-1px);
+        }
+
+        .sub-code {
+            font-weight: bold;
+            color: #2976c9;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Обоснование диагноза — МКБ-10</h1>
+    <div class="subtitle">Выберите блок разделов для перехода к трехзначным диагностическим критериям</div>
+
+    <div class="grid">
+
+        <div class="card">
+            <div class="card-header">
+                <span class="code">F00-F09</span>
+                <h2>Органические, включая симптоматические, психические расстройства</h2>
+                <p>Деменции, органический амнестический синдром, расстройства личности вследствие повреждения или дисфункции головного мозга</p>
+                <div class="arrow"></div>
+            </div>
+            <div class="card-body">
+                <div class="sub-grid-wrapper">
+                    <div class="sub-grid">
+                        <a class="sub-card" href="F0.html"><span class="sub-code">F01-03</span><span>Деменция при болезни Альцгеймера, Сосудистая деменция,Деменция при других болезнях, Деменция неуточненная</span></a>
+                        <a class="sub-card" href="F04.html"><span class="sub-code">F04</span><span>Органический амнестический синдром</span></a>
+                        <a class="sub-card" href="F05.html"><span class="sub-code">F05</span><span>Делирий, не вызванный алкоголем или ПАВ</span></a>
+                        <a class="sub-card" href="F06.html"><span class="sub-code">F06</span><span>Другие расстройства вследствие дисфункции мозга</span></a>
+                        <a class="sub-card" href="F07.html"><span class="sub-code">F07</span><span>Расстройства личности вследствие болезни мозга</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="code">F10-F19</span>
+                <h2>Психические расстройства, связанные с употреблением ПАВ</h2>
+                <p>Расстройства, вызванные употреблением алкоголя, опиоидов, каннабиноидов, седативных веществ, психостимуляторов и табака</p>
+                <div class="arrow"></div>
+            </div>
+            <div class="card-body">
+                <div class="sub-grid-wrapper">
+                    <div class="sub-grid">
+                        <a class="sub-card" href="F10.html"><span class="sub-code">F10</span><span>Употребление алкоголя</span></a>
+                        <a class="sub-card" href="F11.html"><span class="sub-code">F11</span><span>Употребление опиоидов</span></a>
+                        <a class="sub-card" href="F12.html"><span class="sub-code">F12</span><span>Употребление каннабиноидов</span></a>
+                        <a class="sub-card" href="F13.html"><span class="sub-code">F13</span><span>Употребление седативных / снотворных</span></a>
+                        <a class="sub-card" href="F14.html"><span class="sub-code">F14</span><span>Употребление кокаина</span></a>
+                        <a class="sub-card" href="F15.html"><span class="sub-code">F15</span><span>Употребление других стимуляторов (вкл. кофеин)</span></a>
+                        <a class="sub-card" href="F16.html"><span class="sub-code">F16</span><span>Употребление галлюциногенов</span></a>
+                        <a class="sub-card" href="F17.html"><span class="sub-code">F17</span><span>Употребление табака</span></a>
+                        <a class="sub-card" href="F18.html"><span class="sub-code">F18</span><span>Употребление летучих растворителей</span></a>
+                        <a class="sub-card" href="F19.html"><span class="sub-code">F19</span><span>Сочетанное употребление других ПАВ</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="code">F20-F29</span>
+                <h2>Шизофрения, шизотипические и бредовые расстройства</h2>
+                <p>Шизофрения, шизотипическое расстройство, хронические бредовые и острые преходящие психотические расстройства</p>
+                <div class="arrow"></div>
+            </div>
+            <div class="card-body">
+                <div class="sub-grid-wrapper">
+                    <div class="sub-grid">
+                        <a class="sub-card" href="F20.html"><span class="sub-code">F20</span><span>Шизофрения</span></a>
+                        <a class="sub-card" href="F21.html"><span class="sub-code">F21</span><span>Шизотипическое расстройство</span></a>
+                        <a class="sub-card" href="F22.html"><span class="sub-code">F22</span><span>Хронические бредовые расстройства</span></a>
+                        <a class="sub-card" href="F23.html"><span class="sub-code">F23</span><span>Острые и преходящие психотические расстройства</span></a>
+                        <a class="sub-card" href="F24.html"><span class="sub-code">F24</span><span>Индуцированное бредовое расстройство</span></a>
+                        <a class="sub-card" href="F25.html"><span class="sub-code">F25</span><span>Шизоаффективные расстройства</span></a>
+                        <a class="sub-card" href="F28.html"><span class="sub-code">F28</span><span>Другие неорганические психотические расстройства</span></a>
+                        <a class="sub-card" href="F29.html"><span class="sub-code">F29</span><span>Неорганический психоз неуточненный</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="code">F30-F39</span>
+                <h2>Расстройства настроения (аффективные расстройства)</h2>
+                <p>Маниакальные и депрессивные эпизоды, биполярное аффективное расстройство, циклотимия и дистимия</p>
+                <div class="arrow"></div>
+            </div>
+            <div class="card-body">
+                <div class="sub-grid-wrapper">
+                    <div class="sub-grid">
+                        <a class="sub-card" href="F30.html"><span class="sub-code">F30</span><span>Маниакальный эпизод</span></a>
+                        <a class="sub-card" href="F31.html"><span class="sub-code">F31</span><span>Биполярное аффективное расстройство</span></a>
+                        <a class="sub-card" href="F32.html"><span class="sub-code">F32</span><span>Депрессивный эпизод</span></a>
+                        <a class="sub-card" href="F33.html"><span class="sub-code">F33</span><span>Рекуррентное депрессивное расстройство</span></a>
+                        <a class="sub-card" href="F34.html"><span class="sub-code">F34</span><span>Стойкие расстройства настроения (аффекта)</span></a>
+                        <a class="sub-card" href="F38.html"><span class="sub-code">F38</span><span>Другие расстройства настроения</span></a>
+                        <a class="sub-card" href="F39.html"><span class="sub-code">F39</span><span>Расстройство настроения неуточненное</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="code">F40-F48</span>
+                <h2>Невротические, связанные со стрессом, и соматоформные расстройства</h2>
+                <p>Панические, тревожно-фобические, обсессивно-компульсивные (ОКР), диссоциативные расстройства и соматоформные нарушения</p>
+                <div class="arrow"></div>
+            </div>
+            <div class="card-body">
+                <div class="sub-grid-wrapper">
+                    <div class="sub-grid">
+                        <a class="sub-card" href="F40.html"><span class="sub-code">F40</span><span>Тревожно-фобические расстройства</span></a>
+                        <a class="sub-card" href="F41.html"><span class="sub-code">F41</span><span>Другие тревожные расстройства (ГТР, Паническое)</span></a>
+                        <a class="sub-card" href="F42.html"><span class="sub-code">F42</span><span>Обсессивно-компульсивное расстройство</span></a>
+                        <a class="sub-card" href="F43.html"><span class="sub-code">F43</span><span>Реакция на тяжелый стресс и нарушения адаптации</span></a>
+                        <a class="sub-card" href="F44.html"><span class="sub-code">F44</span><span>Диссоциативные (конверсионные) расстройства</span></a>
+                        <a class="sub-card" href="F45.html"><span class="sub-code">F45</span><span>Соматоформные расстройства</span></a>
+                        <a class="sub-card" href="F48.html"><span class="sub-code">F48</span><span>Другие невротические расстройства (неврастения)</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="code">F50-F59</span>
+                <h2>Поведенческие синдромы, связанные с физиологическими нарушениями</h2>
+                <p>Нервная анорексия и булимия, неорганические расстройства сна, сексуальные дисфункции, послеродовые расстройства</p>
+                <div class="arrow"></div>
+            </div>
+            <div class="card-body">
+                <div class="sub-grid-wrapper">
+                    <div class="sub-grid">
+                        <a class="sub-card" href="F50.html"><span class="sub-code">F50</span><span>Расстройства приема пищи</span></a>
+                        <a class="sub-card" href="F51.html"><span class="sub-code">F51</span><span>Расстройства сна неорганической природы</span></a>
+                        <a class="sub-card" href="F52.html"><span class="sub-code">F52</span><span>Сексуальная дисфункция (неорганическая)</span></a>
+                        <a class="sub-card" href="F53.html"><span class="sub-code">F53</span><span>Психические расстройства в послеродовом периоде</span></a>
+                        <a class="sub-card" href="F54.html"><span class="sub-code">F54</span><span>Психологические факторы при соматических болезнях</span></a>
+                        <a class="sub-card" href="F55.html"><span class="sub-code">F55</span><span>Злоупотребление веществами, не вызывающими зависимость</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="code">F60-F69</span>
+                <h2>Расстройства личности и поведения в зрелом возрасте</h2>
+                <p>Специфические расстройства личности (параноидное, шизоидное и др.), расстройства привычек, влечений и половой идентификации</p>
+                <div class="arrow"></div>
+            </div>
+            <div class="card-body">
+                <div class="sub-grid-wrapper">
+                    <div class="sub-grid">
+                        <a class="sub-card" href="F60.html"><span class="sub-code">F60</span><span>Специфические расстройства личности</span></a>
+                        <a class="sub-card" href="F61.html"><span class="sub-code">F61</span><span>Смешанные и другие расстройства личности</span></a>
+                        <a class="sub-card" href="F62.html"><span class="sub-code">F62</span><span>Стойкие изменения личности не из-за повреждения мозга</span></a>
+                        <a class="sub-card" href="F63.html"><span class="sub-code">F63</span><span>Расстройства привычек и влечений (лудомания и др.)</span></a>
+                        <a class="sub-card" href="F64.html"><span class="sub-code">F64</span><span>Расстройства половой идентификации</span></a>
+                        <a class="sub-card" href="F65.html"><span class="sub-code">F65</span><span>Расстройства сексуального предпочтения</span></a>
+                        <a class="sub-card" href="F66.html"><span class="sub-code">F66</span><span>Расстройства, связанные с половым развитием</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="code">F70-F79</span>
+                <h2>Умственная отсталость</h2>
+                <p>Легкая, умеренная, тяжелая и глубокая задержка интеллектуального развития с нарушениями адаптивного поведения</p>
+                <div class="arrow"></div>
+            </div>
+            <div class="card-body">
+                <div class="sub-grid-wrapper">
+                    <div class="sub-grid">
+                        <a class="sub-card" href="F70.html"><span class="sub-code">F70</span><span>Легкая умственная отсталость</span></a>
+                        <a class="sub-card" href="F71.html"><span class="sub-code">F71</span><span>Умеренная умственная отсталость</span></a>
+                        <a class="sub-card" href="F72.html"><span class="sub-code">F72</span><span>Тяжелая умственная отсталость</span></a>
+                        <a class="sub-card" href="F73.html"><span class="sub-code">F73</span><span>Глубокая умственная отсталость</span></a>
+                        <a class="sub-card" href="F78.html"><span class="sub-code">F78</span><span>Другие формы умственной отсталости</span></a>
+                        <a class="sub-card" href="F79.html"><span class="sub-code">F79</span><span>Умственная отсталость неуточненная</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="code">F80-F89</span>
+                <h2>Расстройства психологического развития</h2>
+                <p>Специфические нарушения развития речи и языка, школьных навыков, моторных функций и общие расстройства развития (аутизм)</p>
+                <div class="arrow"></div>
+            </div>
+            <div class="card-body">
+                <div class="sub-grid-wrapper">
+                    <div class="sub-grid">
+                        <a class="sub-card" href="F80.html"><span class="sub-code">F80</span><span>Расстройства развития речи и языка</span></a>
+                        <a class="sub-card" href="F81.html"><span class="sub-code">F81</span><span>Расстройства развития учебных навыков (дислексия и др.)</span></a>
+                        <a class="sub-card" href="F82.html"><span class="sub-code">F82</span><span>Расстройство развития моторной функции (диспраксия)</span></a>
+                        <a class="sub-card" href="F83.html"><span class="sub-code">F83</span><span>Смешанные специфические расстройства развития</span></a>
+                        <a class="sub-card" href="F84.html"><span class="sub-code">F84</span><span>Общие расстройства развития (аутизм, с-м Аспергера)</span></a>
+                        <a class="sub-card" href="F88.html"><span class="sub-code">F88</span><span>Другие расстройства психологического развития</span></a>
+                        <a class="sub-card" href="F89.html"><span class="sub-code">F89</span><span>Расстройство психологического развития неуточненное</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="code">F90-F99</span>
+                <h2>Поведенческие/эмоциональные расстройства детского возраста; неуточненные состояния</h2>
+                <p>Гиперкинезы (СДВГ), расстройства поведения, тики, социальные девиации детского возраста и неуточненные психические расстройства</p>
+                <div class="arrow"></div>
+            </div>
+            <div class="card-body">
+                <div class="sub-grid-wrapper">
+                    <div class="sub-grid">
+                        <a class="sub-card" href="F90.html"><span class="sub-code">F90</span><span>Гиперкинетические расстройства (СДВГ)</span></a>
+                        <a class="sub-card" href="F91.html"><span class="sub-code">F91</span><span>Расстройства поведения</span></a>
+                        <a class="sub-card" href="F92.html"><span class="sub-code">F92</span><span>Смешанные расстройства поведения и эмоций</span></a>
+                        <a class="sub-card" href="F93.html"><span class="sub-code">F93</span><span>Эмоциональные расстройства детского возраста</span></a>
+                        <a class="sub-card" href="F94.html"><span class="sub-code">F94</span><span>Расстройства социального функционирования (мутизм и др.)</span></a>
+                        <a class="sub-card" href="F95.html"><span class="sub-code">F95</span><span>Тикозные расстройства (включая с-м Туретта)</span></a>
+                        <a class="sub-card" href="F98.html"><span class="sub-code">F98</span><span>Другие нарушения поведения и эмоций детского возраста</span></a>
+                        <a class="sub-card" href="F99.html"><span class="sub-code">F99</span><span>Психическое расстройство без дополнительных уточнений</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const cards = document.querySelectorAll('.card');
+
+            cards.forEach(card => {
+                const header = card.querySelector('.card-header');
+                
+                header.addEventListener('click', function (e) {
+                    // Если клик пришелся на ссылку поддиагноза внутри, прекращаем обработку
+                    if (e.target.closest('a')) return;
+
+                    const isExpanded = card.classList.contains('expanded');
+
+                    // Эффект классического аккордеона — закрываем все остальные открытые блоки
+                    cards.forEach(c => c.classList.remove('expanded'));
+
+                    // Если карточка была закрыта, открываем её
+                    if (!isExpanded) {
+                        card.classList.add('expanded');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

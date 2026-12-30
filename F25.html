@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации диагноза: F25 — Шизоаффективные расстройства</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px 20px 520px 20px; background-color: #f0f4f8; color: #1a202c; }
+        .container { max-width: 100%; margin: 0 auto; }
+        .back-btn { display: inline-block; background: #2b6cb0; color: white; padding: 6px 14px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-bottom: 20px; font-weight: bold; }
+        .back-btn:hover { background: #1a4f7a; }
+        .header-title { font-size: 28px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #6b46c1; padding-bottom: 12px; margin-bottom: 20px; }
+        .header-title .code { color: #6b46c1; }
+        
+        .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .panel h2 { margin-top: 0; color: #2d3748; font-size: 1.3em; }
+        .panel h3 { margin: 15px 0 8px 0; color: #4a5568; font-size: 1.05em; border-bottom: 1px solid #edf2f7; padding-bottom: 4px; }
+        
+        label { display: flex; align-items: flex-start; margin: 7px 0; cursor: pointer; font-weight: 400; line-height: 1.4; font-size: 0.95em; }
+        label strong { color: #2d3748; }
+        input[type="checkbox"], input[type="radio"] { margin-right: 10px; cursor: pointer; width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px; }
+        
+        .subgroup { margin-left: 24px; padding: 10px 14px; border-left: 3px solid #e9d8fd; background: #faf5ff; border-radius: 0 4px 4px 0; margin-top: 6px; margin-bottom: 10px; }
+        
+        select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 15px; background-color: #f3e8ff; font-weight: bold; color: #44337a; cursor: pointer; }
+        select:focus { outline: 2px solid #6b46c1; }
+        optgroup { font-weight: bold; color: #6b46c1; background: #f7fafc; }
+        option { font-weight: normal; color: #1a202c; background: white; padding: 4px; }
+
+        .note-box { background: #faf5ff; border-left: 4px solid #6b46c1; padding: 12px 16px; margin: 10px 0 18px 0; border-radius: 4px; font-size: 0.92em; color: #44337a; }
+        
+        .panel-subtype { border: 2px solid #805ad5; background-color: #faf5ff; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .bottom-panel { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 3px solid #6b46c1; padding: 14px 20px; box-shadow: 0 -4px 15px rgba(0,0,0,0.07); z-index: 9999; }
+        .bottom-inner { max-width: 100%; margin: 0 auto; }
+        .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+        .status-badge { padding: 5px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+        .status-error { background: #fed7d7; color: #9b2c2c; border: 1px solid #fc8181; }
+        .status-success { background: #e9d8fd; color: #44337a; border: 1px solid #b794f4; }
+        
+        textarea { width: 100%; min-height: 130px; max-height: 240px; padding: 12px 14px; border-radius: 6px; font-size: 15px; line-height: 1.45; font-family: Calibri, 'Segoe UI', Arial, sans-serif; resize: none; overflow-y: auto; box-sizing: border-box; border: 2px solid #cbd5e0; transition: all 0.3s; }
+        textarea.not-verified { background: #fff5f5; border-color: #fc8181; color: #742a2a; }
+        textarea.verified { background: #faf5ff; border-color: #9f7aea; color: #322659; }
+        textarea.mismatch-pink { background: #fdf2f8; border-color: #f687b3; color: #831843; }
+
+        .copy-btn { width: 100%; padding: 11px; background: #6b46c1; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: background 0.2s; }
+        .copy-btn:hover { background: #553c9a; }
+        
+        .section-divider { font-weight: bold; color: #44337a; background: #e9d8fd; padding: 7px 12px; border-radius: 4px; margin: 22px 0 10px 0; font-size: 0.95em; display: flex; justify-content: space-between; align-items: center;}
+        
+        .pole-tab { display: none; animation: fadeIn 0.25s ease; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="index.html" class="back-btn" style="background:#6b46c1;">← На главную (Index)</a>
+    
+    <div class="header-title">
+        <span class="code">F25</span> — Шизоаффективные расстройства
+    </div>
+
+    <div class="panel">
+        <h2>1. Диагностические весы F25 (Критерии МКБ-10)</h2>
+        <div class="note-box">
+            <strong>Правило клинического баланса:</strong> Диагноз правомерен только при одновременном (в один приступ) наличии <em>выраженных</em> симптомов шизофрении и <em>тяжелого/умеренного</em> аффекта, когда ни один из радикалов не перекрывает картину полностью.
+        </div>
+
+        <!-- ================= ШИЗО-РАДИКАЛ ================= -->
+        <div class="section-divider">
+            <span>А. Шизофренический радикал (Критерий G2 — выбрать ≥ 1)</span>
+            <span style="font-size:0.8em; font-weight:normal; color:#553c9a;">Группы симптомов F20.0–F20.3</span>
+        </div>
+        
+        <label><input type="checkbox" class="sch-group" id="g2_1"> <strong>1. Патология мыслей:</strong> «эхо» мыслей, вкладывание или отнятие мыслей, их открытость</label>
+        <label><input type="checkbox" class="sch-group" id="g2_2"> <strong>2. Бред воздействия:</strong> отчетливое влияние на движения тела, конечности, мысли или ощущения</label>
+        <label><input type="checkbox" class="sch-group" id="g2_3"> <strong>3. Галлюцинации:</strong> «голоса», комментирующие поведение, ведущие диалог, либо исходящие из тела</label>
+        <label><input type="checkbox" class="sch-group" id="g2_4"> <strong>4. Нелепый бред:</strong> культурально неадекватные идеи (посещение иных миров, управление погодой дыханием, общение с деревьями без слов и т.п.)</label>
+        <label><input type="checkbox" class="sch-group" id="g2_5"> <strong>5. Речевой дефект:</strong> явно неадекватная, разорванная речь или шквал новообразованных слов (неологизмов)</label>
+        <label><input type="checkbox" class="sch-group" id="g2_6"> <strong>6. Кататония:</strong> частое возникновение застываний, восковой гибкости, мутизма или негативизма</label>
+
+        <div class="subgroup" style="background:#fffbeb; border-left-color:#d97706;">
+            <label style="color:#92400e; font-weight:bold; margin:0;">
+                <input type="checkbox" id="g2_time"> Обязательное условие: вышеуказанные симптомы отчетливо проявляются в течение минимум 2 НЕДЕЛЬ
+            </label>
+        </div>
+
+        <!-- ================= АФФЕКТИВНЫЙ РАДИКАЛ ================= -->
+        <div class="section-divider">
+            <span>Б. Аффективный радикал (Критерий G1)</span>
+            <span style="font-size:0.8em; font-weight:normal;">Выбор полюса определяет подтип</span>
+        </div>
+
+        <div style="display:flex; gap:15px; margin-bottom:12px; flex-wrap:wrap; background:#edf2f7; padding:10px; border-radius:6px;">
+            <label style="margin:0; font-weight:bold; color:#2b6cb0;"><input type="radio" name="aff_pole" value="manic" onchange="switchPole()"> Маниакальный тип (.0)</label>
+            <label style="margin:0; font-weight:bold; color:#2c7a7b;"><input type="radio" name="aff_pole" value="depress" onchange="switchPole()"> Депрессивный тип (.1)</label>
+            <label style="margin:0; font-weight:bold; color:#805ad5;"><input type="radio" name="aff_pole" value="mixed" onchange="switchPole()"> Смешанный тип (.2)</label>
+        </div>
+
+        <!-- Подпанель Мании -->
+        <div id="pole_manic" class="pole-tab subgroup" style="border-left-color:#3182ce; background:#ebf8ff;">
+            <strong style="color:#2b6cb0; display:block; margin-bottom:6px;">Критерии маниакального эпизода (F30.1 / F31.1) — отметьте ≥ 2:</strong>
+            <label><input type="checkbox" class="aff-sym manic-cb"> Неадекватное эйфорическое, экзальтированное или раздражительно-гневливое настроение</label>
+            <label><input type="checkbox" class="aff-sym manic-cb"> Резкое психомоторное возбуждение, неусидчивость, физический напор</label>
+            <label><input type="checkbox" class="aff-sym manic-cb"> Ускорение мышления (скачка идей, выраженная логорея)</label>
+            <label><input type="checkbox" class="aff-sym manic-cb"> Сокращение потребности во сне без ощущения усталости</label>
+            <label><input type="checkbox" class="aff-sym manic-cb"> Идеи грандиозности и переоценки собственной личности</label>
+        </div>
+
+        <!-- Подпанель Депрессии -->
+        <div id="pole_depress" class="pole-tab subgroup" style="border-left-color:#319795; background:#e6fffa;">
+            <strong style="color:#2c7a7b; display:block; margin-bottom:6px;">Критерии депрессии умеренной/тяжелой степени (F31.3 / F32.1+) — отметьте ≥ 3:</strong>
+            <label><input type="checkbox" class="aff-sym dep-cb"> Стойкая гипотимия, чувство тоски, утрата интересов и удовольствия (ангедония)</label>
+            <label><input type="checkbox" class="aff-sym dep-cb"> Выраженная психомоторная заторможенность или мучительная ажитация</label>
+            <label><input type="checkbox" class="aff-sym dep-cb"> Идеи самоуничижения, виновности, малоценности или греховности</label>
+            <label><input type="checkbox" class="aff-sym dep-cb"> Пессимистическое видение будущего, суицидальные мысли или намерения</label>
+            <label><input type="checkbox" class="aff-sym dep-cb"> Соматический синдром (ранние пробуждения, потеря веса, падение либидо)</label>
+        </div>
+
+        <!-- Подпанель Смешанного -->
+        <div id="pole_mixed" class="pole-tab subgroup" style="border-left-color:#805ad5; background:#faf5ff;">
+            <strong style="color:#6b46c1; display:block; margin-bottom:6px;">Критерии смешанного аффекта (F31.6) — отметьте ведущий паттерн:</strong>
+            <label><input type="checkbox" class="aff-sym mix-cb"> Быстрая (в течение часов/дней) смена гипотимии и маниакальной экзальтации</label>
+            <label><input type="checkbox" class="aff-sym mix-cb"> Сочетание тоски с выраженным речедвигательным возбуждением (ажитацией)</label>
+            <label><input type="checkbox" class="aff-sym mix-cb"> Идеи величия на фоне идеаторной заторможенности и плаксивости</label>
+        </div>
+
+        <!-- ================= СИНЕРГИЯ И ДИНАМИКА ================= -->
+        <div class="section-divider">В. Временная синергия и динамика эпизода (Критерий G3)</div>
+        
+        <label style="background:#fefcbf; padding:8px; border-radius:4px; font-weight:bold;">
+            <input type="checkbox" id="g3_sync"> Синхронность: Симптомы G1 (аффект) и G2 (шизо-спектр) возникли в пределах одного приступа и сосуществовали одновременно
+        </label>
+
+        <h3>Траектория течения расстройства (Квалификация динамики):</h3>
+        <label><input type="radio" name="traj" value="paral" checked> <strong>Сбалансированное течение (.x0):</strong> Шизофренические и аффективные симптомы развились строго параллельно и редуцируются совместно</label>
+        <label><input type="radio" name="traj" value="persist"> <strong>Процессуальный сдвиг (.x1):</strong> Шизофренические симптомы сохраняются в статусе после полной редукции аффективной фазы</label>
+        <label><input type="radio" name="traj" value="circ"> <strong>Циркулярный паттерн:</strong> Регулярная фазность по типу МДП с вкраплениями бреда (применимо для смешанных форм)</label>
+
+        <!-- ================= ИСКЛЮЧЕНИЯ ================= -->
+        <div class="section-divider">Г. Критерии исключения G4 (Обязательно)</div>
+        <label><input type="checkbox" id="excl_g4"> Достоверно исключена органическая патология мозга (F00–F09) и интоксикационные психозы ПАВ (F10–F19)</label>
+    </div>
+
+    <!-- ================= ПАНЕЛЬ 2: ВЫБОР ШИФРА ================= -->
+    <div class="panel panel-subtype" id="subtypePanel" style="display: none;">
+        <h2 style="color: #6b46c1;">2. Верификация точного клинического шифра</h2>
+        <div class="note-box" style="background:white; border-color:#805ad5; display:flex; justify-content:space-between; align-items:center;">
+            <span id="autoSuggestBanner">💡 Алгоритм подбирает шифр...</span>
+            <a href="javascript:void(0)" onclick="resetManual()" id="resetLink" style="display:none; font-size:0.85em; color:#6b46c1; text-decoration:underline;">[Вернуть авто-выбор]</a>
+        </div>
+
+        <select id="subtypeSelect" onchange="onManualPick()"></select>
+
+        <div id="subHintContainer" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed #d6bcfa; display:none;">
+            <span style="font-size:0.85em; color:#553c9a; font-weight:bold;">Клинический фокус выбранного шифра: </span>
+            <span id="subHintText" style="font-size:0.9em; color:#2d3748;"></span>
+        </div>
+    </div>
+</div>
+
+<!-- ================= НИЖНЯЯ ПАНЕЛЬ ================= -->
+<div class="bottom-panel">
+    <div class="bottom-inner">
+        <div class="status-row">
+            <span id="statusBadge" class="status-badge status-error">Диагноз не верифицирован</span>
+            <span id="hintText" style="font-size:13px; color:#475569; font-weight:bold;"></span>
+        </div>
+        <textarea id="justificationText" class="not-verified" readonly></textarea>
+        <button class="copy-btn" onclick="copyText()">📋 Скопировать обоснование диагноза F25</button>
+    </div>
+</div>
+
+<script>
+const f25Catalog = {
+    "F25.01": { name: "Приступообразная шизофрения, шизоаффективный вариант, маниакальный тип", desc: "Доминирование процессуального приступообразного течения (.x1), где мания — фасад шуба." },
+    "F25.08": { name: "Другое шизоаффективное расстройство, маниакальный тип", desc: "Синхронное аффективно-бредовое равновесие (.x0) без явного процессуального дефекта." },
+    
+    "F25.11": { name: "Приступообразная шизофрения, шизоаффективный вариант, депрессивный тип", desc: "Приступообразное течение (.x1): тоска уходит, но бред/галлюцинации временно остаются." },
+    "F25.18": { name: "Другое шизоаффективное расстройство, депрессивный тип", desc: "Истинный шизодепрессивный симбиоз (.x0) с параллельной динамикой редукции." },
+
+    "F25.21": { name: "Приступообразная шизофрения, шизоаффективный вариант, смешанный (биполярный) тип", desc: "Шизофренический приступ со сложным нестабильным аффектом." },
+    "F25.22": { name: "Смешанный психоз как циркулярный вариант приступообразной шизофрении", desc: "Концепция «шизофрении с циркулярным течением» (чередование фаз + бред)." },
+    "F25.28": { name: "Другое шизоаффективное состояние со смешанными биполярными расстройствами", desc: "Атипичные полиморфные состояния со смешанным аффектом." },
+
+    "F25.8":  { name: "Другие шизоаффективные расстройства", desc: "Редкие нетипичные комбинации аффекта и бреда." },
+    "F25.9":  { name: "Шизоаффективное расстройство неуточненное", desc: "Базовый шифр при недостатке данных о динамике приступа." }
+};
+
+let isManual = false;
+
+function isC(id) { const e = document.getElementById(id); return e ? e.checked : false; }
+
+function switchPole() {
+    document.querySelectorAll('.pole-tab').forEach(el => el.style.display = 'none');
+    const sel = document.querySelector('input[name="aff_pole"]:checked');
+    if(sel) {
+        const tab = document.getElementById(`pole_${sel.value}`);
+        if(tab) tab.style.display = 'block';
+    }
+    updateUI();
+}
+
+function validate() {
+    const schChecked = document.querySelectorAll('.sch-group:checked').length > 0;
+    const schTime = isC('g2_time');
+    
+    const poleEl = document.querySelector('input[name="aff_pole"]:checked');
+    const pole = poleEl ? poleEl.value : null;
+    
+    let affOk = false;
+    if(pole === 'manic') affOk = document.querySelectorAll('.manic-cb:checked').length >= 2;
+    if(pole === 'depress') affOk = document.querySelectorAll('.dep-cb:checked').length >= 3;
+    if(pole === 'mixed') affOk = document.querySelectorAll('.mix-cb:checked').length >= 1;
+
+    const sync = isC('g3_sync');
+    const excl = isC('excl_g4');
+
+    const missing = [];
+    if(!schChecked) missing.push("симптомы шизо-спектра (G2)");
+    if(!schTime) missing.push("срок шизо-симптомов ≥ 2 недель");
+    if(!pole) missing.push("выбор аффективного полюса");
+    else if(!affOk) missing.push(`достаточное число симптомов аффекта`);
+    if(!sync) missing.push("синхронность приступа (G3)");
+    if(!excl) missing.push("исключение органики/ПАВ (G4)");
+
+    return {
+        verified: schChecked && schTime && pole && affOk && sync && excl,
+        missing, pole,
+        traj: document.querySelector('input[name="traj"]:checked').value,
+        schChecked, schTime, affOk, sync, excl
+    };
+}
+
+function calcSmartCode(r) {
+    if(!r.verified) return "F25.9";
+    if(r.pole === 'manic')   return r.traj === 'persist' ? "F25.01" : "F25.08";
+    if(r.pole === 'depress') return r.traj === 'persist' ? "F25.11" : "F25.18";
+    if(r.pole === 'mixed') {
+        if(r.traj === 'circ') return "F25.22";
+        return r.traj === 'persist' ? "F25.21" : "F25.28";
+    }
+    return "F25.9";
+}
+
+function checkMismatch(code, r) {
+    const w = [];
+    const digit = code.substring(4, 5); // 0, 1, 2, 8, 9
+
+    if(digit === '0' && r.pole !== 'manic') w.push("Выбран шифр маниакального типа (.0), но в критериях отмечен иной аффект.");
+    if(digit === '1' && r.pole !== 'depress') w.push("Выбран шифр депрессивного типа (.1), однако в анамнезе заявлен другой полюс.");
+    if(digit === '2' && r.pole !== 'mixed') w.push("Код смешанного типа (.2) противоречит выбранному моно-полюсу настроения.");
+    
+    if((code.endsWith('1') || code.endsWith('2')) && r.traj === 'paral') {
+        w.push("Для кодов варианта приступообразной шизофрении (.x1) характерно сохранение бреда после ухода аффекта, а у вас отмечено параллельное течение.");
+    }
+    return w;
+}
+
+function buildSelect() {
+    const s = document.getElementById("subtypeSelect");
+    s.innerHTML = "";
+    const groups = {
+        "F25.0": "── F25.0: Маниакальный тип расстройства ──",
+        "F25.1": "── F25.1: Депрессивный тип расстройства ──",
+        "F25.2": "── F25.2: Смешанный (биполярный) тип ──",
+        "F25.8": "── Другие и неуточненные формы ──"
+    };
+
+    for(let g in groups) {
+        let og = document.createElement("optgroup");
+        og.label = groups[g];
+        for(let c in f25Catalog) {
+            if(c.startsWith(g)) og.appendChild(new Option(`${c} — ${f25Catalog[c].name}`, c));
+        }
+        s.appendChild(og);
+    }
+}
+
+function generateNarrative(r, code) {
+    let p = ["Обоснование диагноза. Психический статус пациента определяется картиной шизоаффективного расстройства (рубрика F25 по МКБ-10), характеризующейся клиническим балансом аффективных и шизофренических проявлений."];
+    
+    // Шизо
+    let schList = [];
+    if(isC('g2_1')) schList.push("психический автоматизм / открытость мыслей");
+    if(isC('g2_2')) schList.push("бред физического/ментального воздействия");
+    if(isC('g2_3')) schList.push("галлюцинаторные голоса");
+    if(isC('g2_4')) schList.push("нелепые бредовые конструирования");
+    if(isC('g2_5')) schList.push("грубая дезорганизация речи");
+    if(isC('g2_6')) schList.push("кататонические включения");
+
+    if(schList.length > 0) {
+        p.push(`Шизофренический радикал (критерий G2) представлен симптомами 1-го ранга: ${schList.join(', ')}. Указанная продуктивная симптоматика персистирует в отчетливой форме не менее 2 недель.`);
+    }
+
+    // Аффект
+    let affName = r.pole === 'manic' ? "маниакальный" : (r.pole === 'depress' ? "депрессивный" : "смешанный биполярный");
+    p.push(`Одновременно в клинической картине развёрнут ${affName} аффективный синдром, отвечающий критериям тяжести рубрик F30–F33 (критерий G1).`);
+
+    // Динамика
+    if(r.traj === 'paral') {
+        p.push("Динамика приступа характеризуется классическим шизоаффективным равновесием: бредовые и расстройства настроения манифестировали синхронно и обнаруживают параллельное течение (критерий G3).");
+    } else if(r.traj === 'persist') {
+        p.push("В динамике приступа отмечается процессуальный паттерн: после редукции аффективного компонента шизофреническая симптоматика некоторое время сохраняет самостоятельную актуальность.");
+    } else {
+        p.push("Течение приобретает циркулярный фазный характер с идеаторными бредовыми вкраплениями.");
+    }
+
+    // Дифф
+    if(r.excl) {
+        p.push("Дифференциальный диагноз: органическое поражение ЦНС и интоксикация ПАВ исключены клинико-лабораторно (G4). Отсутствие тотального доминирования шизофренического дефекта на протяжении всего анамнеза исключает рубрику F20, а тяжесть синдрома Кандинского-Клерамбо не позволяет свести статус к аффективному психозу F30/F33.");
+    }
+
+    if(code && f25Catalog[code]) {
+        p.push(`Установлен клинический диагноз: ${f25Catalog[code].name} [Код МКБ-10: ${code}].`);
+    }
+
+    return p.join(' ');
+}
+
+function updateUI() {
+    const r = validate();
+    const badge = document.getElementById("statusBadge");
+    const hint = document.getElementById("hintText");
+    const tArea = document.getElementById("justificationText");
+    const subPanel = document.getElementById("subtypePanel");
+    const sel = document.getElementById("subtypeSelect");
+    const hintBox = document.getElementById("subHintContainer");
+
+    let mismatches = [];
+
+    if(r.verified) {
+        subPanel.style.display = "block";
+        const smart = calcSmartCode(r);
+        document.getElementById("autoSuggestBanner").innerHTML = `💡 Авто-анализ предлагает шифр: <strong>${smart}</strong>`;
+
+        if(!isManual) sel.value = smart;
+        
+        hintBox.style.display = "block";
+        document.getElementById("subHintText").textContent = f25Catalog[sel.value] ? f25Catalog[sel.value].desc : "";
+
+        mismatches = checkMismatch(sel.value, r);
+
+        if(isManual && mismatches.length > 0) {
+            badge.textContent = "⚠️ Верифицировано с противоречием полюсов!";
+            badge.className = "status-badge status-error";
+            hint.textContent = "Проверьте 4-й знак МКБ";
+            tArea.className = "mismatch-pink";
+        } else {
+            badge.textContent = "✅ Диагноз F25 верифицирован";
+            badge.className = "status-badge status-success";
+            hint.textContent = "Текст готов для экспорта в ЕРСБ.";
+            tArea.className = "verified";
+        }
+    } else {
+        badge.textContent = "❌ Диагноз не верифицирован";
+        badge.className = "status-badge status-error";
+        hint.innerHTML = "Пропущено: <span style='color:#b91c1c'>" + r.missing.join(', ') + "</span>.";
+        tArea.className = "not-verified";
+        subPanel.style.display = "none";
+        hintBox.style.display = "none";
+    }
+
+    let fullText = generateNarrative(r, sel.value);
+    if(isManual && mismatches.length > 0) {
+        fullText += "\n\n⚠️ ВНИМАНИЕ ЭКСПЕРТА: " + mismatches.join(' ');
+    }
+
+    tArea.value = fullText;
+    tArea.style.height = 'auto';
+    tArea.style.height = Math.min(tArea.scrollHeight, 240) + 'px';
+}
+
+function onManualPick() { isManual = true; document.getElementById("resetLink").style.display = "inline"; updateUI(); }
+function resetManual() { isManual = false; document.getElementById("resetLink").style.display = "none"; updateUI(); }
+function copyText() { 
+    navigator.clipboard.writeText(document.getElementById("justificationText").value);
+    alert("Клиническое обоснование F25 скопировано в буфер."); 
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    buildSelect();
+    document.querySelectorAll('.panel input').forEach(e => e.addEventListener('change', updateUI));
+    updateUI();
+});
+</script>
+</body>
+</html>

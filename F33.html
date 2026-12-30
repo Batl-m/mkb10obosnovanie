@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации: F33 — Рекуррентное депрессивное расстройство</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 20px 20px 540px 20px; background-color: #f4f6f8; color: #1a202c; }
+        .container { max-width: 100%; margin: 0 auto; }
+        .back-btn { display: inline-block; background: #2b6cb0; color: white; padding: 6px 14px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-bottom: 20px; font-weight: bold; }
+        .back-btn:hover { background: #2c5282; }
+        .header-title { font-size: 26px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #3182ce; padding-bottom: 12px; margin-bottom: 20px; }
+        .header-title .code { color: #3182ce; }
+
+        .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .panel h2 { margin-top: 0; color: #2d3748; font-size: 1.25em; border-left: 4px solid #3182ce; padding-left: 10px; }
+
+        label { display: flex; align-items: flex-start; margin: 5px 0; cursor: pointer; font-weight: 400; line-height: 1.4; font-size: 0.95em; }
+        label strong { color: #2d3748; margin-right: 5px; }
+        input[type="checkbox"], input[type="radio"] { margin-right: 10px; cursor: pointer; width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+
+        .section-divider { font-weight: bold; color: #2b6cb0; background: #ebf8ff; padding: 8px 12px; border-radius: 4px; margin: 16px 0 10px 0; font-size: 0.95em; border: 1px solid #bee3f8; }
+        .subgroup { margin-left: 28px; padding-left: 12px; border-left: 3px solid #bee3f8; }
+        .subgroup-title { font-size: 0.85em; color: #4a5568; font-weight: 600; margin: 10px 0 4px 0; text-transform: uppercase; letter-spacing: 0.03em; }
+
+        select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 10px; }
+        select:focus { outline: 2px solid #3182ce; }
+
+        .ui-warning { background: #fffaf0; border: 1px solid #dd6b20; color: #c05621; padding: 12px; border-radius: 4px; margin-top: 15px; font-size: 0.95em; display: none; font-weight: bold; white-space: pre-line; }
+        .ui-error { background: #fed7d7; border: 1px solid #fc8181; color: #9b2c2c; padding: 12px; border-radius: 4px; margin-top: 15px; font-size: 0.95em; display: none; font-weight: bold; white-space: pre-line; }
+
+        textarea { width: 100%; min-height: 140px; padding: 14px; border-radius: 6px; font-size: 15px; line-height: 1.5; font-family: 'Segoe UI', Arial, sans-serif; resize: none; overflow-y: hidden; box-sizing: border-box; border: 2px solid #cbd5e0; transition: all 0.3s ease; }
+        textarea.not-verified { background-color: #fff0f2; border-color: #fc8181; color: #742a2a; }
+        textarea.verified { background-color: #f0fff4; border-color: #68d391; color: #22543d; }
+
+        .bottom-panel { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 3px solid #3182ce; padding: 15px 20px; box-shadow: 0 -4px 15px rgba(0,0,0,0.07); z-index: 9999; }
+        .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+        .status-badge { padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+        .status-error { background: #fed7d7; color: #9b2c2c; }
+        .status-success { background: #c6f6d5; color: #22543d; }
+        .status-warn { background: #feebc8; color: #7b341e; }
+
+        .copy-btn { width: 100%; padding: 12px; background: #3182ce; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; transition: background 0.2s; }
+        .copy-btn:hover { background: #2b6cb0; }
+
+        .exclusion-group { background: #fff5f5; padding: 12px; border: 1px solid #fc8181; border-radius: 6px; margin-bottom: 10px; }
+        .exclusion-group .subgroup { border-left-color: #fc8181; }
+
+        .somatic-block { background: #f0fff4; border: 1px solid #68d391; border-radius: 6px; padding: 12px; }
+        .somatic-block .subgroup { border-left-color: #68d391; }
+
+        .psychotic-block { display: none; margin-top: 15px; padding: 12px; background: #fefcbf; border: 1px solid #f6ad55; border-radius: 6px; }
+        .psychotic-block .subgroup { border-left-color: #f6ad55; }
+        .psychotic-block.visible { display: block; }
+
+        .auto-suggest { font-size: 0.95em; font-weight: bold; background: #ebf8ff; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; border: 1px solid #90cdf4; color: #2b6cb0; }
+        .auto-suggest .picked { color: #1a365d; }
+        .reset-link { display: none; margin-left: 10px; font-size: 0.85em; color: #2b6cb0; text-decoration: underline; cursor: pointer; }
+
+        .counter-pill { display:inline-block; padding:2px 10px; border-radius:12px; background:#edf2f7; color:#2d3748; font-size:0.85em; font-weight:600; margin-left:6px; }
+        .counter-pill.ok { background:#c6f6d5; color:#22543d; }
+        .counter-pill.bad { background:#fed7d7; color:#9b2c2c; }
+
+        .duration-group { background: #ebf8ff; padding: 10px 12px; border-radius: 6px; border: 1px solid #bee3f8; margin-bottom: 10px; }
+        .cat-label { font-weight: 600; color: #2d3748; margin: 6px 0 2px 0; font-size: 0.93em; }
+
+        @media (max-width: 768px) {
+            .bottom-panel { height: 50vh; display: flex; flex-direction: column; }
+            .bottom-panel > div { display: flex; flex-direction: column; height: 100%; }
+            #justificationText { flex: 1; min-height: 0; overflow-y: auto; resize: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="index.html" class="back-btn">← На главную</a>
+
+    <div class="header-title">
+        <span class="code">F33</span> — Рекуррентное депрессивное расстройство
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 1 — ОБЩИЕ КРИТЕРИИ (G1-G3)
+         ============================================================ -->
+    <div class="panel">
+        <h2>1. Общие критерии рекуррентного расстройства (G1–G3)</h2>
+
+        <div class="duration-group">
+            <div style="font-weight:bold; margin-bottom:6px;">Текущий статус клинического состояния:</div>
+            <div class="subgroup" style="margin-bottom: 10px;">
+                <label><input type="radio" name="current_status" value="active" checked onchange="updateUI()"> Настоящее состояние представляет собой активный депрессивный эпизод</label>
+                <label><input type="radio" name="current_status" value="remission" onchange="updateUI()"> Настоящее состояние соответствует критериям  <strong> &nbsp;ремиссии (F33.4)</strong></label>
+            </div>
+
+            <div id="currentDurationBlock">
+                <div style="font-weight:bold; margin-bottom:6px;">Длительность текущего эпизода:</div>
+                <div class="subgroup">
+                    <label><input type="radio" name="duration" value="lt2w" onchange="updateUI()"> &lt; 2 недель</label>
+                    <label><input type="radio" name="duration" value="ge2w" checked onchange="updateUI()"> ≥ 2 недель (минимум по МКБ-10)</label>
+                    <label><input type="radio" name="duration" value="severe_short" onchange="updateUI()"> &lt; 2 недель, но при особой тяжести (допустимо для тяжелых эпизодов)</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="duration-group" style="background: #fffaf0; border-color: #fbd38d;">
+            <div style="font-weight:bold; margin-bottom:6px; color: #b7791f;">G1. Анамнестические критерии (Предыдущие эпизоды)</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="g1_past_episode" checked onchange="updateUI()"> Наличие как минимум одного документированного депрессивного эпизода в прошлом (легкой, средней или тяжелой степени)</label>
+                <label><input type="checkbox" id="g1_past_duration" checked onchange="updateUI()"> По крайней мере один прошлый эпизод длился не менее 2 недель</label>
+                <label><input type="checkbox" id="g1_past_gap" checked onchange="updateUI()"> Прошлый эпизод отделен от настоящего периодом минимум в 2 месяца без значимых аффективных симптомов</label>
+            </div>
+            <div style="margin-top:8px; font-weight:600; font-size:0.9em; color:#4a5568;">Преобладающий тип предыдущих эпизодов:</div>
+            <select id="pastEpTypeSelect" onchange="updateUI()" style="margin-top:4px; font-size:14px; font-weight:normal;">
+                <option value="unspecified">Неопределенной тяжести</option>
+                <option value="mild">Легкий</option>
+                <option value="moderate">Умеренный (средней тяжести)</option>
+                <option value="severe">Тяжелый</option>
+            </select>
+        </div>
+
+        <div class="exclusion-group">
+            <div style="font-weight:bold; margin-bottom:6px; color:#9b2c2c;">G2 / G3. Обязательные критерии исключения</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="excl_no_mania" checked onchange="updateUI()"> <strong>G2.</strong> В анамнезе НИКОГДА не было гипоманиакальных или маниакальных эпизодов (F30-).</label>
+                <label><input type="checkbox" id="excl_no_substance" checked onchange="updateUI()"> <strong>G3.</strong> Эпизод не обусловлен употреблением психоактивных веществ (ПАВ) (F10–F19).</label>
+                <label><input type="checkbox" id="excl_no_organic" checked onchange="updateUI()"> <strong>G3.</strong> Эпизод не обусловлен органическим психическим расстройством (F00–F09).</label>
+                <label><input type="checkbox" id="excl_no_schizo" checked onchange="updateUI()"> <strong>Доп.</strong> Отсутствуют критерии шизофрении (F20.0–F20.3) и шизоаффективного расстройства депрессивного типа (F25.1).</label>
+            </div>
+            <div style="font-size:0.85em; color:#742a2a; margin-top:6px;">Снимите флажок, если соответствующий критерий исключения или анамнеза не выполнен.</div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 2 — ТИПИЧНЫЕ СИМПТОМЫ
+         ============================================================ -->
+    <div id="panelCoreSymptoms" class="panel">
+        <h2>2. Типичные (основные) симптомы текущего эпизода
+            <span id="coreCounter" class="counter-pill">0/3</span>
+        </h2>
+        <div style="font-size:0.85em; color:#718096; margin-bottom:8px;">
+            Для легкой/умеренной степени: необходимо минимум 2 из 3. Для тяжелой: все 3.
+        </div>
+        <div class="subgroup">
+            <label><input type="checkbox" class="sym-core" value="депрессивное настроение, явно ненормальное для пациента, почти ежедневно, большую часть дня, не зависящее от ситуации" onchange="updateUI()">
+                <strong>1.</strong> Депрессивное настроение почти ежедневно, большую часть дня, не зависящее от ситуации</label>
+            <label><input type="checkbox" class="sym-core" value="отчетливое снижение интереса или удовольствия от деятельности, обычно приятной для больного" onchange="updateUI()">
+                <strong>2.</strong> Отчетливое снижение интереса или удовольствия от обычно приятной деятельности</label>
+            <label><input type="checkbox" class="sym-core" value="снижение энергии и повышенная утомляемость" onchange="updateUI()">
+                <strong>3.</strong> Снижение энергии и повышенная утомляемость</label>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 3 — ДОПОЛНИТЕЛЬНЫЕ СИМПТОМЫ
+         ============================================================ -->
+    <div id="panelAddSymptoms" class="panel">
+        <h2>3. Дополнительные симптомы текущего эпизода
+            <span id="addCounter" class="counter-pill">0</span>
+        </h2>
+        <div style="font-size:0.85em; color:#718096; margin-bottom:8px;">
+            Каждая категория засчитывается как 1 симптом. Общая сумма (типичные + доп.): легкая ≥4 · умеренная ≥6 · тяжелая ≥8.
+        </div>
+
+        <div class="cat-label">▸ Самооценка и уверенность в себе</div>
+        <div class="subgroup">
+            <label><input type="checkbox" class="sym-add" data-cat="self_esteem" value="снижение уверенности в себе и самооценки" onchange="updateUI()">
+                Снижение уверенности в себе и самооценки</label>
+        </div>
+
+        <div class="cat-label">▸ Беспричинное чувство самоосуждения / чрезмерная вина / самоуничижение</div>
+        <div class="subgroup">
+            <label><input type="checkbox" class="sym-add" data-cat="guilt" value="беспричинное чувство самоосуждения" onchange="updateUI()">
+                Беспричинное чувство самоосуждения</label>
+            <label><input type="checkbox" class="sym-add" data-cat="guilt" value="чрезмерное и неадекватное чувство вины" onchange="updateUI()">
+                Чрезмерное и неадекватное чувство вины</label>
+            <label><input type="checkbox" class="sym-add" data-cat="guilt" value="идеи самоуничижения" onchange="updateUI()">
+                Идеи самоуничижения</label>
+        </div>
+
+        <div class="cat-label">▸ Суицидальные мысли и поведение</div>
+        <div class="subgroup">
+            <label><input type="checkbox" class="sym-add" data-cat="suicide" value="повторяющиеся мысли о смерти" onchange="updateUI()">
+                Повторяющиеся мысли о смерти</label>
+            <label><input type="checkbox" class="sym-add" data-cat="suicide" value="суицидальные мысли (без действий)" onchange="updateUI()">
+                Суицидальные мысли (без действий)</label>
+            <label><input type="checkbox" class="sym-add" data-cat="suicide" value="суицидальное поведение или действия самоповреждения" onchange="updateUI()">
+                Суицидальное поведение / действия самоповреждения</label>
+        </div>
+
+        <div class="cat-label">▸ Снижение концентрации / нерешительность</div>
+        <div class="subgroup">
+            <label><input type="checkbox" class="sym-add" data-cat="concentration" value="снижение способности обдумывать или концентрироваться" onchange="updateUI()">
+                Снижение способности обдумывать или концентрироваться</label>
+            <label><input type="checkbox" class="sym-add" data-cat="concentration" value="нерешительность, колебания" onchange="updateUI()">
+                Нерешительность, колебания</label>
+        </div>
+
+        <div class="cat-label">▸ Нарушение психомоторной активности</div>
+        <div class="subgroup">
+            <label><input type="checkbox" class="sym-add" data-cat="psychomotor" value="психомоторная ажитация" onchange="updateUI()">
+                Психомоторная ажитация</label>
+            <label><input type="checkbox" class="sym-add" data-cat="psychomotor" value="психомоторная заторможенность" onchange="updateUI()">
+                Психомоторная заторможенность</label>
+        </div>
+
+        <div class="cat-label">▸ Нарушение сна любого типа</div>
+        <div class="subgroup">
+            <label><input type="checkbox" class="sym-add" data-cat="sleep" value="инсомния (трудности засыпания)" onchange="updateUI()">
+                Инсомния (трудности засыпания)</label>
+            <label><input type="checkbox" class="sym-add" data-cat="sleep" value="прерывистый сон с частыми ночными пробуждениями" onchange="updateUI()">
+                Прерывистый сон с частыми пробуждениями</label>
+            <label><input type="checkbox" class="sym-add" data-cat="sleep" value="ранние утренние пробуждения" onchange="updateUI()">
+                Ранние утренние пробуждения</label>
+            <label><input type="checkbox" class="sym-add" data-cat="sleep" value="гиперсомния" onchange="updateUI()">
+                Гиперсомния</label>
+        </div>
+
+        <div class="cat-label">▸ Изменение аппетита с изменением веса</div>
+        <div class="subgroup">
+            <label><input type="checkbox" class="sym-add" data-cat="appetite" value="снижение аппетита со снижением веса" onchange="updateUI()">
+                Снижение аппетита со снижением веса</label>
+            <label><input type="checkbox" class="sym-add" data-cat="appetite" value="повышение аппетита с увеличением веса" onchange="updateUI()">
+                Повышение аппетита с увеличением веса</label>
+        </div>
+
+        <div class="cat-label">▸ Мрачное, пессимистическое видение будущего</div>
+        <div class="subgroup">
+            <label><input type="checkbox" class="sym-add" data-cat="pessimism" value="мрачное и пессимистическое видение будущего" onchange="updateUI()">
+                Мрачное и пессимистическое видение будущего</label>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 4 — СОМАТИЧЕСКИЙ СИНДРОМ
+         ============================================================ -->
+    <div id="panelSomatic" class="panel">
+        <h2>4. Соматический синдром в текущем эпизоде <span id="somCounter" class="counter-pill">0/4</span></h2>
+        <div style="font-size:0.85em; color:#718096; margin-bottom:8px;">
+            Для квалификации соматического синдрома (пятый знак .X1) необходимо ≥4 из 8 симптомов.
+        </div>
+        <div class="somatic-block">
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-som" value="снижение интересов или удовольствия от деятельности, обычно приятной для больного" onchange="updateUI()">
+                    <strong>1.</strong> Снижение интересов или удовольствия от обычно приятной деятельности</label>
+                <label><input type="checkbox" class="sym-som" value="отсутствие эмоциональной реакции на события или деятельность, которые в норме ее вызывают" onchange="updateUI()">
+                    <strong>2.</strong> Отсутствие эмоциональной реакции на нормальные приятные события</label>
+                <label><input type="checkbox" class="sym-som" value="пробуждение утром за два или более часа до обычного времени" onchange="updateUI()">
+                    <strong>3.</strong> Пробуждение за два или более часа до обычного времени</label>
+                <label><input type="checkbox" class="sym-som" value="депрессия тяжелее по утрам (утреннее ухудшение)" onchange="updateUI()">
+                    <strong>4.</strong> Утреннее ухудшение состояния (депрессия тяжелее по утрам)</label>
+                <label><input type="checkbox" class="sym-som" data-cat="som_pm" value="объективная психомоторная заторможенность" onchange="updateUI()">
+                    <strong>5.</strong> Объективная психомоторная заторможенность</label>
+                <label><input type="checkbox" class="sym-som" data-cat="som_pm" value="объективная психомоторная ажитация" onchange="updateUI()">
+                    <strong>5.</strong> Объективная психомоторная ажитация</label>
+                <label><input type="checkbox" class="sym-som" value="заметное снижение аппетита" onchange="updateUI()">
+                    <strong>6.</strong> Заметное снижение аппетита</label>
+                <label><input type="checkbox" class="sym-som" value="снижение веса (≥5% от массы тела за прошлый месяц)" onchange="updateUI()">
+                    <strong>7.</strong> Снижение веса ≥5% за прошлый месяц</label>
+                <label><input type="checkbox" class="sym-som" value="заметное снижение либидо" onchange="updateUI()">
+                    <strong>8.</strong> Заметное снижение либидо</label>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 5 — ПСИХОТИЧЕСКИЕ СИМПТОМЫ (для F33.3X)
+         ============================================================ -->
+    <div id="panelPsychotic" class="panel">
+        <h2>5. Психотические симптомы (для квалификации F33.3) </h2>
+        <div id="psychoticBlock" class="psychotic-block">
+            <div style="font-weight:bold; color:#975a16; margin-bottom:6px;">Отметьте психотические проявления (если есть):</div>
+            <div style="font-style: italic; color:#857461; margin-bottom:6px;">(Симптомы шизофренического регистра должны быть полностью исключены):</div>
+
+            <div class="subgroup">
+                <label><input type="checkbox" id="psy_delusion" onchange="updateUI()"> <strong>Бред</strong> (идеи вины, самоуничижения, ипохондрический, нигилистический, преследования)</label>
+                <label><input type="checkbox" id="psy_hallucinations" onchange="updateUI()"> <strong>Галлюцинации</strong> (осуждающие или вербальные иллюзии)</label>
+                <label><input type="checkbox" id="psy_stupor" onchange="updateUI()"> <strong>Депрессивный ступор</strong></label>
+            </div>
+
+            <div id="psyCongruenceBlock" style="display:none; margin-top:10px; padding:10px; background:#fffbeb; border:1px solid #f6ad55; border-radius:4px;">
+                <div style="font-weight:bold; color:#744210; margin-bottom:6px;">Соответствие психотических симптомов аффекту:</div>
+                <div class="subgroup">
+                    <label><input type="radio" name="psy_congruence" value="congruent" checked onchange="updateUI()"> Конгруэнтны аффекту (бред вины, краха, болезни, карающие голоса) → F33.33 </label>
+                    <label><input type="radio" name="psy_congruence" value="incongruent" onchange="updateUI()"> Неконгруэнтны аффекту (персекуторный бред без депрессивной фабулы) → F33.34 </label>
+                    <label><input type="radio" name="psy_congruence" value="other" onchange="updateUI()"> Другие психотические симптомы → F33.38 </label>
+                </div>
+            </div>
+        </div>
+        <div id="psychoticNotice" style="display:none; padding:12px; background:#ebf8ff; border:1px solid #90cdf4; border-radius:6px; color:#2b6cb0;">
+            <strong>ℹ️ Доступно только после выполнения критериев тяжелого эпизода:</strong> все 3 типичных и не менее 5 дополнительных симптомов.
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 6 — РЕЗУЛЬТИРУЮЩИЙ ШИФР
+         ============================================================ -->
+    <div class="panel" style="background: #ebf8ff; border-color: #90cdf4;">
+        <h2 style="color: #2b6cb0;">6. Результирующий клинический шифр</h2>
+
+        <div class="auto-suggest">
+            🤖 Автоматический анализатор предлагает следующий шифр:
+            <span class="picked" id="suggestedCodeDisplay">— (заполните критерии)</span>
+            <a class="reset-link" id="resetLink" onclick="resetManual()">[вернуть авто-выбор]</a>
+        </div>
+
+        <select id="subtypeSelect" onchange="onManualPick()">
+            <option value="F33.00">F33.00 — Рекуррентное депрессивное расстройство, текущий эпизод легкой степени без соматических симптомов </option>
+            <option value="F33.01">F33.01 — Рекуррентное депрессивное расстройство, текущий эпизод легкой степени с соматическими симптомами </option>
+            <option value="F33.10">F33.10 — Рекуррентное депрессивное расстройство, текущий эпизод средней степени без соматических симптомов </option>
+            <option value="F33.11">F33.11 — Рекуррентное депрессивное расстройство, текущий эпизод средней степени с соматическими симптомами </option>
+            <option value="F33.2">F33.2 — Рекуррентное депрессивное расстройство, текущий эпизод тяжелой степени без психотических симптомов </option>
+            <option value="F33.33">F33.33 — Рекуррентное депрессивное расстройство, тяжелый текущий эпизод с психотическими симптомами</option>
+            <option value="F33.34">F33.34 — Рекуррентное депрессивное расстройство, тяжелый текущий эпизод с неконгруэнтными аффекту психотческими симптомами </option>
+            <option value="F33.38">F33.38 — Другое рекуррентное депрессивное рас-во, текущий эпизод тяжелой депрессии с другими психотическими симптомами </option>
+            <option value="F33.4">F33.4 — Рекуррентное депрессивное рас-во, в настоящее время ремиссия </option>
+            <option value="F33.8">F33.8 — Другие рекуррентные депрессивные расстройства </option>
+            <option value="F33.9">F33.9 — Рекуррентное депрессивное рас-во неуточненное </option>
+        </select>
+
+        <div id="uiWarningBox" class="ui-warning"></div>
+        <div id="uiErrorBox" class="ui-error"></div>
+    </div>
+</div>
+
+<!-- ============================================================
+     НИЖНЯЯ ФИКСИРОВАННАЯ ПАНЕЛЬ С ОБОСНОВАНИЕМ
+     ============================================================ -->
+<div class="bottom-panel">
+    <div style="max-width: 100%; margin: 0 auto;">
+        <div class="status-row">
+            <span id="statusBadge" class="status-badge status-error">Критерии не достигнуты</span>
+            <span id="hintText" style="font-size:13px; color:#4a5568; font-weight:bold;">Заполните анамнестические и клинические критерии расстройства.</span>
+        </div>
+        <textarea id="justificationText" class="not-verified" readonly></textarea>
+        <button class="copy-btn" onclick="copyText()">📋 Скопировать обоснование диагноза F33</button>
+    </div>
+</div>
+
+<script>
+/* =============================================================================
+   F33. Рекуррентное депрессивное расстройство — модуль верификации
+   ============================================================================= */
+
+let isManual = false;
+
+function getR(name) { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : null; }
+function chk(id)    { const el = document.getElementById(id); return el ? el.checked : false; }
+function getCheckedNodes(sel) { return Array.from(document.querySelectorAll(sel + ':checked')); }
+
+function countCategories(selector) {
+    const nodes = getCheckedNodes(selector);
+    const cats = new Set();
+    let solo = 0;
+    nodes.forEach(n => {
+        const c = n.dataset.cat;
+        if (c) cats.add(c);
+        else solo += 1;
+    });
+    return cats.size + solo;
+}
+
+function getCategoryTexts(selector) {
+    const nodes = getCheckedNodes(selector);
+    const result = {};
+    nodes.forEach(n => {
+        const cat = n.dataset.cat || 'single';
+        if (!result[cat]) result[cat] = [];
+        result[cat].push(n.value);
+    });
+    return result;
+}
+
+function collectState() {
+    const coreNodes = getCheckedNodes('.sym-core');
+    const addNodes = getCheckedNodes('.sym-add');
+    const somNodes = getCheckedNodes('.sym-som');
+
+    return {
+        currentStatus: getR('current_status') || 'active',
+        duration: getR('duration') || 'ge2w',
+        past: {
+            episode:  chk('g1_past_episode'),
+            duration: chk('g1_past_duration'),
+            gap:      chk('g1_past_gap'),
+            type:     document.getElementById('pastEpTypeSelect').value
+        },
+        excl: {
+            noMania:     chk('excl_no_mania'),
+            noSubstance: chk('excl_no_substance'),
+            noOrganic:   chk('excl_no_organic'),
+            noSchizo:    chk('excl_no_schizo')
+        },
+        coreCount: coreNodes.length,
+        coreValues: coreNodes.map(n => n.value),
+        addCount: countCategories('.sym-add'),
+        addValues: addNodes.map(n => n.value),
+        addCategories: getCategoryTexts('.sym-add'),
+        somCount: countCategories('.sym-som'),
+        somValues: somNodes.map(n => n.value),
+        psy: {
+            delusion:       chk('psy_delusion'),
+            hallucinations: chk('psy_hallucinations'),
+            stupor:         chk('psy_stupor')
+        },
+        psyAny: chk('psy_delusion') || chk('psy_hallucinations') || chk('psy_stupor'),
+        psyCongruence: getR('psy_congruence') || 'congruent'
+    };
+}
+
+function validateGeneral(s, severity) {
+    const r = { ok: true, miss: [] };
+
+    // Проверка общих анамнестических критериев F33
+    if (!s.past.episode)  r.miss.push('G1: отсутствие депрессивных эпизодов в анамнезе');
+    if (!s.past.duration) r.miss.push('G1: длительность прошлых эпизодов < 2 недель');
+    if (!s.past.gap)      r.miss.push('G1: интермиссия между эпизодами < 2 месяцев');
+    
+    // Исключения
+    if (!s.excl.noMania)     r.miss.push('G2: анамнез отягощен маниакальными проявлениями (см. F31)');
+    if (!s.excl.noSubstance) r.miss.push('G3: исключение экзогенного фактора (ПАВ)');
+    if (!s.excl.noOrganic)   r.miss.push('G3: исключение органической природы (F00-F09)');
+
+    if (s.currentStatus === 'active') {
+        if (s.duration === 'lt2w') {
+            r.miss.push('длительность текущего состояния < 2 недель');
+        } else if (s.duration === 'severe_short' && !(severity === 'severe' || severity === 'severe_psych')) {
+            r.miss.push('сокращенная длительность допускается исключительно при тяжелой степени');
+        }
+    }
+
+    if (r.miss.length) r.ok = false;
+    return r;
+}
+
+function computeSeverity(s) {
+    if (s.currentStatus === 'remission') {
+        return { sev: 'remission', core: 0, add: 0, total: 0 };
+    }
+
+    const core = s.coreCount;
+    const add = s.addCount;
+    const total = core + add;
+
+    let sev = 'none';
+    if (core === 3 && add >= 5) sev = 'severe';
+    else if (core >= 2 && total >= 6) sev = 'moderate';
+    else if (core >= 2 && total >= 4) sev = 'mild';
+
+    if (sev === 'severe' && s.psyAny) sev = 'severe_psych';
+
+    return { sev, core, add, total };
+}
+
+function calculateSuggestedSubtype(s, sevObj) {
+    if (s.currentStatus === 'remission') return 'F33.4';
+    
+    const sev = sevObj.sev;
+    const som = s.somCount >= 4;
+   
+    if (sev === 'mild')         return som ? 'F33.01' : 'F33.00';
+    if (sev === 'moderate')     return som ? 'F33.11' : 'F33.10';
+    if (sev === 'severe')       return 'F33.2';
+    if (sev === 'severe_psych') {
+        if (s.psyCongruence === 'congruent')   return 'F33.33';
+        if (s.psyCongruence === 'incongruent') return 'F33.34';
+        return 'F33.38';
+    }
+    return 'F33.9';
+}
+
+function verifySubtypeCompatibility(code, s, sevObj) {
+    const W = [];
+    const E = [];
+    const som = s.somCount >= 4;
+
+    // Базовые несоответствия анамнеза для любых кодов F33 кроме неуточненных
+    if (code !== 'F33.9') {
+        if (!s.past.episode || !s.past.duration || !s.past.gap) {
+            E.push('Рубрика F33 требует обязательного подтверждения повторного характера депрессии в анамнезе (критерий G1).');
+        }
+        if (!s.excl.noMania) {
+            E.push('Критерий G2 нарушен: наличие мании/гипомании в анамнезе требует кодирования в рамках БАР (F31).');
+        }
+    }
+
+    if (code === 'F33.4') {
+        if (s.currentStatus !== 'remission') {
+            E.push('Шифр F33.4 выбран при указании активного депрессивного эпизода.');
+        }
+        if (sevObj.sev !== 'none' && sevObj.sev !== 'mild') {
+            W.push('Для состояния ремиссии (F33.4) характерно отсутствие развернутых депрессивных критериев.');
+        }
+        return { warnings: W, errors: E };
+    }
+
+    if (s.currentStatus === 'remission' && code !== 'F33.4') {
+        E.push(`Выбран шифр активного эпизода (${code}), хотя указано состояние ремиссии.`);
+    }
+
+    // Проверка соответствия тяжести для активных состояний
+    if (sevObj.sev === 'moderate' && ['F33.00', 'F33.01'].includes(code)) {
+        E.push('Клиническая картина соответствует средней степени тяжести. Занижение шифра недопустимо.');
+    }
+    if ((sevObj.sev === 'severe' || sevObj.sev === 'severe_psych') && ['F33.00', 'F33.01', 'F33.10', 'F33.11'].includes(code)) {
+        E.push('Объективный статус указывает на тяжелую степень депрессии. Кодирование легкой/средней степени не валидно.');
+    }
+
+    if (code === 'F33.00' || code === 'F33.01') {
+        if (sevObj.core < 2 || sevObj.total < 4)
+            E.push(`${code} требует ≥2 типичных и ≥4 симптомов суммарно (выявлено типичных: ${sevObj.core}, всего: ${sevObj.total}).`);
+        if (code === 'F33.00' && som) W.push('Выявлен соматический синдром (≥4 признаков) — рекомендуется сменить на F33.01.');
+        if (code === 'F33.01' && !som) W.push(`Соматический синдром клинически не дотягивает (${s.somCount}/4) — обоснованнее F33.00.`);
+    }
+
+    if (code === 'F33.10' || code === 'F33.11') {
+        if (sevObj.core < 2 || sevObj.total < 6)
+            E.push(`${code} требует ≥2 типичных и ≥6 симптомов в сумме (выявлено ${sevObj.total}).`);
+        if (code === 'F33.10' && som) W.push('Обнаружен соматический синдром — рекомендуется F33.11.');
+        if (code === 'F33.11' && !som) W.push(`Соматический синдром не подтвержден (${s.somCount}/4) — обоснованнее F33.10.`);
+    }
+
+    if (code === 'F33.2') {
+        if (sevObj.core < 3 || sevObj.add < 5)
+            E.push(`F33.2 требует 3 типичных и ≥5 дополнительных симптомов (зафиксировано ${sevObj.core}/3 и ${sevObj.add}).`);
+        if (s.psyAny) E.push('Шифр F33.2 исключает наличие психотических симптомов.');
+    }
+
+    const psychCodes = ['F33.33', 'F33.34', 'F33.38'];
+    if (psychCodes.includes(code)) {
+        if (sevObj.core < 3 || sevObj.add < 5)
+            E.push(`${code} требует критериев тяжелого регистра (3 типичных + 5 дополнительных).`);
+        if (!s.psyAny) E.push(`${code} не может быть установлен без явных признаков бреда, галлюцинаций или ступора.`);
+        if (code === 'F33.33' && s.psyCongruence !== 'congruent') W.push('Шифр F33.33 ориентирован на конгруэнтную аффекту продуктивную симптоматику.');
+        if (code === 'F33.34' && s.psyCongruence !== 'incongruent') W.push('Шифр F33.34 выставляется при неконгруэнтном (бредовом) компоненте.');
+        if (code === 'F33.38' && s.psyCongruence !== 'other') W.push('F33.38 используется для иных вариантов психотической депрессии.');
+        if (!s.excl.noSchizo) E.push('Исключение процессуальных психозов (шизофрении/ШАР) является императивным для рубрики F33.3X.');
+    }
+
+    return { warnings: W, errors: E };
+}
+
+function generateJustification(s, sevObj, finalCode, isVerified) {
+    const parts = [];
+    parts.push('Обоснование диагноза. Клиническая картина и анамнестические данные соответствуют рубрике F33 — Рекуррентное депрессивное расстройство.');
+    parts.push('');
+
+    // Раздел анамнеза (G1-G2)
+    const pastTypeNames = { unspecified: 'неопределенной тяжести', mild: 'легкой степени', moderate: 'средней тяжести', severe: 'тяжелой степени' };
+    if (s.past.episode && s.past.duration && s.past.gap) {
+        parts.push(`Данные анамнеза подтверждают рекуррентный характер процесса (критерий G1): в прошлом перенесен как минимум один депрессивный эпизод длительностью ≥2 недель, отделенный от настоящего состояния периодом интермиссии более 2 месяцев без значимых аффективных проявлений. Преобладающий тип прошлых эпизодов: ${pastTypeNames[s.past.type]}.`);
+    } else {
+        parts.push('Внимание: Анамнестические критерии повторности депрессивных состояний (G1) не собраны или не выполнены в полном объёме.');
+    }
+
+    const exclParts = [];
+    if (s.excl.noMania) exclParts.push('в анамнезе полностью отсутствуют гипоманиакальные или маниакальные эпизоды (G2) ');
+    if (s.excl.noSubstance) exclParts.push('связь с употреблением ПАВ исключена (G3) ');
+    if (s.excl.noOrganic) exclParts.push('исключена органическая природа генеза расстройства (G3)');
+    if (s.excl.noSchizo) exclParts.push('данных за шизофрению и шизоаффективный психоз не обнаружено');
+    if (exclParts.length) parts.push('Диагностические исключения соблюдены: ' + exclParts.join('; ') + '.');
+
+    // Раздел текущего статуса
+    if (s.currentStatus === 'remission') {
+        parts.push('Настоящий клинический статус расценивается как состояние ремиссии (критерий Б для F33.4): текущих проявлений депрессивного эпизода любой степени тяжести или иных расстройств аффективного спектра не зафиксировано.');
+        if (finalCode === 'F33.4') {
+            parts.push('Примечание: Проводимая поддерживающая терапия не препятствует сохранению данного диагноза.');
+        }
+    } else {
+        parts.push('Текущее состояние представляет собой активную фазу расстройства.');
+        if (s.duration === 'ge2w') {
+            parts.push('Длительность настоящего ухудшения составляет не менее 2 недель (критерий G1).');
+        } else if (s.duration === 'severe_short') {
+            parts.push('Длительность текущего эпизода составляет менее 2 недель, что компенсируется крайней степенью выраженности симптомов (допустимое исключение).');
+        }
+
+        if (s.coreValues.length) {
+            parts.push(`Выявленные типичные (основные) симптомы депрессии (${s.coreCount}/3): ` + s.coreValues.join('; ') + '.');
+        }
+        if (s.addValues.length) {
+            let addDesc = [];
+            for (let [cat, vals] of Object.entries(s.addCategories)) { addDesc.push(vals.join('; ')); }
+            parts.push(`Выявленные дополнительные симптомы (число категорий: ${s.addCount}, симптомов: ${s.addValues.length}): ` + addDesc.join('; ') + '.');
+        }
+
+        const sevNames = {
+            mild: 'легкой степени тяжести ',
+            moderate: 'средней степени тяжести ',
+            severe: 'тяжелой степени без психотических симптомов ',
+            severe_psych: 'тяжелой степени с психотическими проявлениями '
+        };
+        parts.push(`По совокупности текущей симптоматики (основных: ${sevObj.core}, дополнительных категорий: ${sevObj.add}) текущий эпизод классифицируется как депрессия ${sevNames[sevObj.sev] || 'требующая уточнения'}.`);
+
+        if (s.somValues.length) {
+            const enough = s.somCount >= 4;
+            const lead = enough ? `Соматический синдром подтвержден (набрано ${s.somCount}/4 и более симптомов):` : `Отмечены единичные соматические признаки (${s.somCount}/4, синдром не верифицирован):`;
+            parts.push(lead + ' ' + s.somValues.join('; ') + '.');
+        }
+
+        if (s.psyAny) {
+            const det = [];
+            if (s.psy.delusion) det.push('бред депрессивного содержания');
+            if (s.psy.hallucinations) det.push('галлюцинаторный компонент');
+            if (s.psy.stupor) det.push('депрессивный ступор');
+            const cong = { congruent: 'симптоматика конгруэнтна аффекту ', incongruent: 'симптомы неконгруэнтны аффекту ', other: 'квалифицировано как другие психотические проявления ' }[s.psyCongruence];
+            parts.push(`Психотические симптомы: ${det.join(', ')}; ${cong}.`);
+        }
+    }
+
+    const sel = document.getElementById('subtypeSelect');
+    const optText = sel.options[sel.selectedIndex]?.text || finalCode;
+    parts.push('');
+    if (isVerified) {
+        parts.push(`Установлен клинический диагноз: ${optText}.`);
+    } else {
+        parts.push('Заключение: Критерии рекуррентного депрессивного расстройства не верифицированы в полной мере, код выбран вручную или требует перепроверки.');
+    }
+    return parts.join('\n');
+}
+
+function setCounter(id, val, need) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = val + '/' + need;
+    el.classList.remove('ok','bad');
+    if (val >= need) el.classList.add('ok');
+    else if (val > 0) el.classList.add('bad');
+}
+
+function updateUI() {
+    const s = collectState();
+    const sevObj = computeSeverity(s);
+
+    setCounter('coreCounter', sevObj.core, 3);
+    setCounter('addCounter', sevObj.add, 8);
+    setCounter('somCounter', s.somCount, 4);
+
+    // Динамическая обработка отображения блоков при ремиссии
+    const durationBlock = document.getElementById('currentDurationBlock');
+    const panelCore = document.getElementById('panelCoreSymptoms');
+    const panelAdd = document.getElementById('panelAddSymptoms');
+    const panelSom = document.getElementById('panelSomatic');
+    const panelPsy = document.getElementById('panelPsychotic');
+
+    if (s.currentStatus === 'remission') {
+        durationBlock.style.display = 'none';
+        panelCore.style.opacity = '0.5';
+        panelAdd.style.opacity = '0.5';
+        panelSom.style.opacity = '0.5';
+        panelPsy.style.opacity = '0.5';
+    } else {
+        durationBlock.style.display = 'block';
+        panelCore.style.opacity = '1';
+        panelAdd.style.opacity = '1';
+        panelSom.style.opacity = '1';
+        panelPsy.style.opacity = '1';
+    }
+
+    // Логика отображения психотического блока (доступна только при тяжелом статусе активного эпизода)
+    const isSevereReady = (s.currentStatus === 'active' && sevObj.core === 3 && sevObj.add >= 5);
+    const psychoticBlock = document.getElementById('psychoticBlock');
+    const psychoticNotice = document.getElementById('psychoticNotice');
+
+    if (isSevereReady) {
+        psychoticBlock.classList.add('visible');
+        psychoticNotice.style.display = 'none';
+    } else {
+        psychoticBlock.classList.remove('visible');
+        psychoticNotice.style.display = 'block';
+        if (s.psyAny) {
+            document.getElementById('psy_delusion').checked = false;
+            document.getElementById('psy_hallucinations').checked = false;
+            document.getElementById('psy_stupor').checked = false;
+        }
+    }
+
+    document.getElementById('psyCongruenceBlock').style.display = s.psyAny ? 'block' : 'none';
+
+    const genRes = validateGeneral(s, sevObj.sev);
+    const sevOk = s.currentStatus === 'remission' || sevObj.sev !== 'none';
+
+    const missing = [...genRes.miss];
+    if (!sevOk && s.currentStatus === 'active') {
+        missing.push(`минимальное количество симптомов для активной фазы не набрано (типичных: ${sevObj.core}/3)`);
+    }
+
+    const isVerified = genRes.ok && sevOk;
+    const suggested = calculateSuggestedSubtype(s, sevObj);
+    const sel = document.getElementById('subtypeSelect');
+    
+    if (!isManual) sel.value = suggested;
+    const finalCode = sel.value;
+
+    const compat = verifySubtypeCompatibility(finalCode, s, sevObj);
+
+    const tArea = document.getElementById('justificationText');
+    const badge = document.getElementById('statusBadge');
+    const hint = document.getElementById('hintText');
+    const warnBox = document.getElementById('uiWarningBox');
+    const errBox = document.getElementById('uiErrorBox');
+    const suggestedDisp = document.getElementById('suggestedCodeDisplay');
+
+    const suggestedOpt = sel.querySelector(`option[value="${suggested}"]`);
+    suggestedDisp.textContent = suggestedOpt ? suggestedOpt.text : '— (заполните критерии)';
+    document.getElementById('resetLink').style.display = isManual ? 'inline' : 'none';
+
+    const finallyOk = isVerified && compat.errors.length === 0;
+    tArea.value = generateJustification(s, sevObj, finalCode, finallyOk);
+
+    if (!isVerified) {
+        badge.className = 'status-badge status-error';
+        badge.textContent = '❌ Критерии не достигнуты';
+        hint.textContent = 'Дефицит: ' + (missing.join('; ') || '—');
+        tArea.className = 'not-verified';
+    } else if (compat.errors.length) {
+        badge.className = 'status-badge status-error';
+        badge.textContent = '⛔ Несоответствие шифра';
+        hint.textContent = 'Шифр ' + finalCode + ' противоречит клинике';
+        tArea.className = 'not-verified';
+    } else if (compat.warnings.length) {
+        badge.className = 'status-badge status-warn';
+        badge.textContent = '⚠️ Валидно с уточнением';
+        hint.textContent = 'Код: ' + finalCode;
+        tArea.className = 'verified';
+    } else {
+        badge.className = 'status-badge status-success';
+        badge.textContent = '✅ Диагноз подтвержден';
+        hint.textContent = 'Код: ' + finalCode;
+        tArea.className = 'verified';
+    }
+
+    if (compat.errors.length) {
+        errBox.textContent = '⛔ ' + compat.errors.join('\n⛔ ');
+        errBox.style.display = 'block';
+    } else { errBox.style.display = 'none'; }
+
+    if (compat.warnings.length) {
+        warnBox.textContent = '⚠️ ' + compat.warnings.join('\n⚠️ ');
+        warnBox.style.display = 'block';
+    } else { warnBox.style.display = 'none'; }
+
+    if (window.innerWidth > 768) {
+        tArea.style.height = 'auto';
+        tArea.style.height = tArea.scrollHeight + 4 + 'px';
+    }
+}
+
+function onManualPick() { isManual = true; updateUI(); }
+function resetManual() { isManual = false; updateUI(); }
+
+function copyText() {
+    const tArea = document.getElementById('justificationText');
+    navigator.clipboard.writeText(tArea.value).then(
+        () => alert('Клиническое обоснование диагноза F33 скопировано.'),
+        () => { tArea.select(); document.execCommand('copy'); alert('Клиническое обоснование диагноза F33 скопировано.'); }
+    );
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(el => {
+        el.addEventListener('change', () => { isManual = false; updateUI(); });
+    });
+    updateUI();
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации: F31 — Биполярное аффективное расстройство</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 20px 20px 520px 20px; background-color: #f4f6f8; color: #1a202c; }
+        .container { max-width: 100%; margin: 0 auto; }
+        .back-btn { display: inline-block; background: #2b6cb0; color: white; padding: 6px 14px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-bottom: 20px; font-weight: bold; }
+        .back-btn:hover { background: #2c5282; }
+        .header-title { font-size: 26px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #3182ce; padding-bottom: 12px; margin-bottom: 20px; }
+        .header-title .code { color: #3182ce; }
+        
+        .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .panel h2 { margin-top: 0; color: #2d3748; font-size: 1.25em; border-left: 4px solid #3182ce; padding-left: 10px; }
+        
+        label { display: flex; align-items: flex-start; margin: 6px 0; cursor: pointer; font-weight: 400; line-height: 1.4; font-size: 0.95em; }
+        label strong { color: #2d3748; margin-right: 5px; }
+        input[type="checkbox"], input[type="radio"] { margin-right: 10px; cursor: pointer; width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+        
+        .section-divider { font-weight: bold; color: #2b6cb0; background: #ebf8ff; padding: 8px 12px; border-radius: 4px; margin: 20px 0 12px 0; font-size: 0.95em; border: 1px solid #bee3f8; }
+        .subgroup { margin-left: 28px; padding-left: 12px; border-left: 3px solid #bee3f8; }
+        .subgroup label { font-size: 0.95em; }
+        
+        .radio-group { display: flex; flex-direction: column; gap: 8px; background: #f7fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 10px; }
+        .sym-block { display: none; padding: 15px; border-radius: 6px; margin-top: 10px; border: 1px solid #cbd5e0; }
+        #manicSymptoms { background: #fffaf0; border-color: #fbd38d; }
+        #depressiveSymptoms { background: #ebf8ff; border-color: #90cdf4; }
+        
+        .note-box { background: #fff5f5; border-left: 4px solid #e53e3e; padding: 12px; margin: 10px 0; border-radius: 4px; font-size: 0.9em; color: #742a2a; }
+        
+        select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 15px; font-weight: bold; cursor: pointer; }
+        select:focus { outline: 2px solid #3182ce; }
+
+        .ui-warning { background: #fffaf0; border: 1px solid #dd6b20; color: #c05621; padding: 12px; border-radius: 4px; margin-top: 15px; font-size: 0.95em; display: none; font-weight: bold; }
+        .ui-error { background: #fed7d7; border: 1px solid #fc8181; color: #9b2c2c; padding: 12px; border-radius: 4px; margin-top: 15px; font-size: 0.95em; display: none; font-weight: bold; }
+        
+        textarea { width: 100%; min-height: 140px; padding: 14px; border-radius: 6px; font-size: 15px; line-height: 1.5; font-family: 'Segoe UI', Arial, sans-serif; resize: none; overflow-y: hidden; box-sizing: border-box; border: 2px solid #cbd5e0; transition: all 0.3s ease; }
+        textarea.not-verified { background-color: #fff0f2; border-color: #fc8181; color: #742a2a; }
+        textarea.verified { background-color: #f0fff4; border-color: #68d391; color: #22543d; }
+
+        .bottom-panel { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 3px solid #3182ce; padding: 15px 20px; box-shadow: 0 -4px 15px rgba(0,0,0,0.07); z-index: 9999; }
+        .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+        .status-badge { padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+        .status-error { background: #fed7d7; color: #9b2c2c; }
+        .status-success { background: #c6f6d5; color: #22543d; }
+        
+        .copy-btn { width: 100%; padding: 12px; background: #3182ce; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; transition: background 0.2s; }
+        .copy-btn:hover { background: #2b6cb0; }
+        
+        .anamnesis-group { background: #e6fffa; padding: 12px; border: 1px solid #319795; border-radius: 6px; margin-bottom: 10px; }
+        .anamnesis-group .subgroup { border-left-color: #319795; }
+        
+        .somatic-block { display: none; margin-top: 15px; padding: 12px; background: #f0fff4; border: 1px solid #68d391; border-radius: 6px; }
+        .psychotic-block { display: none; margin-top: 15px; padding: 12px; background: #fefcbf; border: 1px solid #f6ad55; border-radius: 6px; }
+        .psychotic-block .subgroup { border-left-color: #f6ad55; }
+        .mixed-block { display: none; margin-top: 15px; padding: 12px; background: #faf5ff; border: 1px solid #9f7aea; border-radius: 6px; }
+        .mixed-block .subgroup { border-left-color: #9f7aea; }
+        
+        .anamnesis-group .subgroup label { font-size: 0.95em; }
+        
+        .psychotic-details { display: none; margin-top: 10px; padding: 10px 14px; background: #fffbeb; border: 1px solid #f6ad55; border-radius: 4px; }
+        .psychotic-details label { font-size: 0.92em; }
+        
+        .psychotic-details-manic { display: none; }
+        .psychotic-details-depressive { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="index.html" class="back-btn">← На главную</a>
+    
+    <div class="header-title">
+        <span class="code">F31</span> — Биполярное аффективное расстройство
+    </div>
+
+    <div class="panel">
+        <h2>1. Анамнез (критерий Б для всех подтипов)</h2>
+        <div class="anamnesis-group">
+            <div style="font-weight: bold; margin-bottom: 8px;">В прошлом достоверно зафиксирован хотя бы один аффективный эпизод:</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="anam_hypomania" onchange="onAnamnesisChange()"> Гипоманиакальный эпизод (F30.0)</label>
+                <label><input type="checkbox" id="anam_mania" onchange="onAnamnesisChange()"> Маниакальный эпизод (F30.1/F30.2)</label>
+                <label><input type="checkbox" id="anam_depression" onchange="onAnamnesisChange()"> Депрессивный эпизод (F32.0-F32.3)</label>
+                <label><input type="checkbox" id="anam_mixed" onchange="onAnamnesisChange()"> Смешанный аффективный эпизод (F38.00)</label>
+            </div>
+            <div style="margin-top: 10px; font-size: 0.9em; color: #2d3748;">
+                <label><input type="checkbox" id="anam_multiple" onchange="updateUI()"> <strong>Несколько эпизодов</strong> (для F31.7 — ремиссия требуется минимум 2 эпизода)</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>2. Характер текущего эпизода</h2>
+        
+        <div class="radio-group" id="episodeTypeGroup">
+            <label><input type="radio" name="ep_type" value="hypomania" onchange="onEpisodeTypeChange()"> <strong>Гипоманиакальный</strong> (F30.0)</label>
+            <label><input type="radio" name="ep_type" value="mania" onchange="onEpisodeTypeChange()"> <strong>Маниакальный</strong> (F30.1 / F30.2)</label>
+            <label><input type="radio" name="ep_type" value="dep_mild_mod" onchange="onEpisodeTypeChange()"> <strong>Депрессивный: Легкий / Умеренный</strong> (F32.0 / F32.1)</label>
+            <label><input type="radio" name="ep_type" value="dep_severe" onchange="onEpisodeTypeChange()"> <strong>Депрессивный: Тяжелый</strong> (F32.2 / F32.3)</label>
+            <label><input type="radio" name="ep_type" value="mixed" onchange="onEpisodeTypeChange()"> <strong>Смешанный</strong> (F38.00)</label>
+            <label><input type="radio" name="ep_type" value="remission" onchange="onEpisodeTypeChange()"> <strong>Ремиссия</strong></label>
+        </div>
+
+        <!-- Блок маниакальных симптомов -->
+        <div id="manicSymptoms" class="sym-block">
+            <div class="section-divider" style="background:#fbd38d; color:#744210; border-color:#f6ad55;">Критерии мании / гипомании (F30.0/F30.1)</div>
+            <div style="font-size:0.85em; color:#718096; margin-bottom:8px;">Для гипомании (F30.0): не менее 3 симптомов. Для мании (F30.1): не менее 4 симптомов.</div>
+            <label><input type="checkbox" class="sym-manic" value="повышенная активность" onchange="onSymptomChange()"> <strong>Активность:</strong> повышенная активность, двигательное возбуждение</label>
+            <label><input type="checkbox" class="sym-manic" value="повышенная говорливость" onchange="onSymptomChange()"> <strong>Речь:</strong> повышенная говорливость, речевой напор</label>
+            <label><input type="checkbox" class="sym-manic" value="ускорение мышления" onchange="onSymptomChange()"> <strong>Мышление:</strong> ускорение мыслей, "скачка идей", отвлекаемость</label>
+            <label><input type="checkbox" class="sym-manic" value="снижение потребности во сне" onchange="onSymptomChange()"> <strong>Сон:</strong> сниженная потребность во сне</label>
+            <label><input type="checkbox" class="sym-manic" value="повышенная самооценка" onchange="onSymptomChange()"> <strong>Самооценка:</strong> повышенная самооценка, идеи величия</label>
+            <label><input type="checkbox" class="sym-manic" value="безрассудное поведение" onchange="onSymptomChange()"> <strong>Поведение:</strong> безрассудное поведение, растраты, кутежи</label>
+            <label><input type="checkbox" class="sym-manic" value="повышение сексуальной энергии" onchange="onSymptomChange()"> <strong>Влечения:</strong> повышение сексуальной энергии</label>
+            <label><input type="checkbox" class="sym-manic" value="раздражительность" onchange="onSymptomChange()"> <strong>Дополнительно:</strong> раздражительность, агрессивность</label>
+        </div>
+
+        <!-- Блок депрессивных симптомов -->
+        <div id="depressiveSymptoms" class="sym-block">
+            <div class="section-divider">Критерии депрессии (F32.0-F32.3)</div>
+            <div style="font-size:0.85em; color:#718096; margin-bottom:8px;">
+                <strong>Основные симптомы (необходимы 2 из 3):</strong>
+            </div>
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-dep-core" value="сниженное настроение" onchange="onSymptomChange()"> <strong>Аффект:</strong> сниженное настроение большую часть дня</label>
+                <label><input type="checkbox" class="sym-dep-core" value="утрата интересов" onchange="onSymptomChange()"> <strong>Интересы:</strong> утрата интересов и способности получать удовольствие</label>
+                <label><input type="checkbox" class="sym-dep-core" value="снижение энергии" onchange="onSymptomChange()"> <strong>Астения:</strong> снижение энергии, повышенная утомляемость</label>
+            </div>
+            <div style="font-size:0.85em; color:#718096; margin-top:10px; margin-bottom:8px;">
+                <strong>Дополнительные симптомы (необходимы 2 из 7 для легкой, 3-4 для умеренной, ≥5 для тяжелой):</strong>
+            </div>
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-dep-add" value="снижение концентрации" onchange="onSymptomChange()"> <strong>Когниции:</strong> снижение способности к сосредоточению</label>
+                <label><input type="checkbox" class="sym-dep-add" value="снижение самооценки" onchange="onSymptomChange()"> <strong>Личность:</strong> сниженная самооценка, неуверенность</label>
+                <label><input type="checkbox" class="sym-dep-add" value="идеи виновности" onchange="onSymptomChange()"> <strong>Личность:</strong> идеи виновности, самоуничижения</label>
+                <label><input type="checkbox" class="sym-dep-add" value="пессимизм" onchange="onSymptomChange()"> <strong>Витальность:</strong> мрачное видение будущего</label>
+                <label><input type="checkbox" class="sym-dep-add" value="суицидальные мысли" onchange="onSymptomChange()"> <strong>Витальность:</strong> суицидальные мысли или действия</label>
+                <label><input type="checkbox" class="sym-dep-add" value="нарушения сна" onchange="onSymptomChange()"> <strong>Сон:</strong> нарушения сна (ранние пробуждения, бессонница)</label>
+                <label><input type="checkbox" class="sym-dep-add" value="изменение аппетита" onchange="onSymptomChange()"> <strong>Аппетит:</strong> изменение аппетита и массы тела</label>
+            </div>
+        </div>
+
+        <!-- Соматические симптомы (только для F31.3) -->
+        <div id="somaticBlock" class="somatic-block">
+            <div style="font-weight: bold; color: #22543d; margin-bottom: 6px;">Соматический синдром (для уточнения F31.30 / F31.31):</div>
+            <div class="subgroup">
+                <label><input type="radio" name="somatic_mod" value="no" onchange="onSymptomChange()" checked> Без соматических симптомов</label>
+                <label><input type="radio" name="somatic_mod" value="yes" onchange="onSymptomChange()"> <strong>С соматическими симптомами</strong> (явная ангедония, ранние пробуждения, психомоторная ретардация, потеря веса)</label>
+            </div>
+        </div>
+
+        <!-- Психотические симптомы -->
+        <div id="psychoticBlock" class="psychotic-block">
+            <div style="font-weight: bold; color: #975a16; margin-bottom: 6px;">Психотические симптомы (для уточнения F31.2, F31.5):</div>
+            <div class="subgroup">
+                <label><input type="radio" name="psych_mod" value="none" onchange="onPsychoticChange()" checked> Нет психотических симптомов</label>
+                <label><input type="radio" name="psych_mod" value="congruent" onchange="onPsychoticChange()"> <strong>Конгруэнтный аффекту бред</strong> (величие при мании / вина при депрессии)</label>
+                <label><input type="radio" name="psych_mod" value="incongruent" onchange="onPsychoticChange()"> <strong>Неконгруэнтный аффекту бред</strong> (преследования, отношения)</label>
+                <label><input type="radio" name="psych_mod" value="other" onchange="onPsychoticChange()"> <strong>Другие психотические симптомы</strong> (развернутые)</label>
+            </div>
+            
+            <!-- Детали для "Другие психотические симптомы" -->
+            <div id="psychoticDetails" class="psychotic-details">
+                <div style="font-weight: bold; color: #975a16; margin-bottom: 6px;">Уточните психотические симптомы:</div>
+                
+                <!-- Для маниакального эпизода (F31.28) -->
+                <div id="psychoticDetailsManic" class="psychotic-details-manic">
+                    <div style="font-weight: 600; color: #744210; margin: 4px 0;">При маниакальном эпизоде (F31.28):</div>
+                    <div class="subgroup">
+                        <label><input type="checkbox" id="psych_manic_hallucinosis" onchange="onSymptomChange()"> Галлюциноз (слуховые или зрительные галлюцинации)</label>
+                        <label><input type="checkbox" id="psych_manic_incoherent" onchange="onSymptomChange()"> Бессвязность речи (речь становится непонятной)</label>
+                        <label><input type="checkbox" id="psych_manic_agitation" onchange="onSymptomChange()"> Выраженное психомоторное возбуждение с агрессивными тенденциями</label>
+                    </div>
+                </div>
+                
+                <!-- Для депрессивного эпизода (F31.58) -->
+                <div id="psychoticDetailsDepressive" class="psychotic-details-depressive">
+                    <div style="font-weight: 600; color: #744210; margin: 4px 0;">При депрессивном эпизоде (F31.58):</div>
+                    <div class="subgroup">
+                        <label><input type="checkbox" id="psych_dep_hallucinations" onchange="onSymptomChange()"> Галлюцинации (слуховые, зрительные, обонятельные, осязательные)</label>
+                        <label><input type="checkbox" id="psych_dep_stupor" onchange="onSymptomChange()"> Депрессивный ступор (выраженная заторможенность, обездвиженность)</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Смешанный эпизод - дополнительные критерии -->
+        <div id="mixedBlock" class="mixed-block">
+            <div style="font-weight: bold; color: #6b46c1; margin-bottom: 6px;">Критерии смешанного эпизода (F31.6):</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="mixed_rapid_switch" onchange="onSymptomChange()"> Быстрая смена маниакальных и депрессивных симптомов (за несколько часов)</label>
+                <label><input type="checkbox" id="mixed_simultaneous" onchange="onSymptomChange()"> Одновременное сочетание маниакальных и депрессивных симптомов</label>
+                <label><input type="checkbox" id="mixed_duration" onchange="onSymptomChange()"> Длительность не менее 2 недель с выраженностью обоих наборов симптомов</label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Панель выбора шифра -->
+    <div class="panel" style="background: #ebf8ff; border-color: #90cdf4;">
+        <h2 style="color: #2b6cb0;">3. Результирующий клинический шифр</h2>
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <span id="autoSuggestBanner" style="font-size:0.9em; font-weight: bold;">🤖 Автоматический анализатор предлагает: <span id="suggestedCodeDisplay">F31.9</span></span>
+            <a href="javascript:void(0)" onclick="resetManual()" id="resetLink" style="display:none; font-size:0.85em; color:#2b6cb0; text-decoration:underline;">[Вернуть авто-выбор]</a>
+        </div>
+
+        <select id="subtypeSelect" onchange="onManualPick()">
+            <option value="F31.0">F31.0 — Гипоманиакальный эпизод</option>
+            <option value="F31.1">F31.1 — Мания без психотических симптомов</option>
+            <option value="F31.23">F31.23 — Мания с конгруэнтным аффекту бредом</option>
+            <option value="F31.24">F31.24 — Мания с неконгруэнтным аффекту бредом</option>
+            <option value="F31.28">F31.28 — Мания с др. психотическими симптомами</option>
+            <option value="F31.30">F31.30 — Легкая/умеренная депрессия без соматических симптомов</option>
+            <option value="F31.31">F31.31 — Легкая/умеренная депрессия с соматическими симптомами</option>
+            <option value="F31.4">F31.4 — Тяжелая депрессия без психотических симптомов</option>
+            <option value="F31.53">F31.53 — Тяжелая депрессия с конгруэнтным бредом</option>
+            <option value="F31.54">F31.54 — Тяжелая депрессия с неконгруэнтным бредом</option>
+            <option value="F31.58">F31.58 — Тяжелая депрессия с др. психотическими симптомами</option>
+            <option value="F31.6">F31.6 — Смешанный эпизод</option>
+            <option value="F31.7">F31.7 — Ремиссия</option>
+            <option value="F31.8">F31.8 — Другие биполярные аффективные расстройства</option>
+            <option value="F31.9">F31.9 — Биполярное аффективное расстройство неуточненное</option>
+        </select>
+        
+        <div id="uiWarningBox" class="ui-warning"></div>
+        <div id="uiErrorBox" class="ui-error"></div>
+    </div>
+</div>
+
+<div class="bottom-panel">
+    <div style="max-width: 100%; margin: 0 auto;">
+        <div class="status-row">
+            <span id="statusBadge" class="status-badge status-error">Критерии не достигнуты</span>
+            <span id="hintText" style="font-size:13px; color:#4a5568; font-weight:bold;">Укажите анамнез и тип эпизода.</span>
+        </div>
+        <textarea id="justificationText" class="not-verified" readonly></textarea>
+        <button class="copy-btn" onclick="copyText()">📋 Скопировать обоснование</button>
+    </div>
+</div>
+
+<script>
+let isManual = false;
+let autoResetEnabled = true;
+
+function getR(name) {
+    let el = document.querySelector(`input[name="${name}"]:checked`);
+    return el ? el.value : null;
+}
+
+function countChecked(selector) {
+    return document.querySelectorAll(selector + ':checked').length;
+}
+
+function getCheckedTexts(selector) {
+    return Array.from(document.querySelectorAll(selector + ':checked')).map(el => {
+        let text = el.parentNode.textContent.trim();
+        let parts = text.split(':');
+        return parts.length > 1 ? parts[1].trim() : text;
+    });
+}
+
+// --- Обработчики событий с автоматическим сбросом ручного режима ---
+function onAnamnesisChange() {
+    // Автоматическая установка флажка "несколько эпизодов"
+    const hasAnamHypomania = document.getElementById('anam_hypomania').checked;
+    const hasAnamMania = document.getElementById('anam_mania').checked;
+    const hasAnamDepression = document.getElementById('anam_depression').checked;
+    const hasAnamMixed = document.getElementById('anam_mixed').checked;
+    const episodeCount = [hasAnamHypomania, hasAnamMania, hasAnamDepression, hasAnamMixed].filter(Boolean).length;
+    const anamMultiple = document.getElementById('anam_multiple');
+    if (episodeCount >= 2 && !anamMultiple.checked) {
+        anamMultiple.checked = true;
+    } else if (episodeCount < 2 && anamMultiple.checked) {
+        anamMultiple.checked = false;
+    }
+    
+    if (isManual) {
+        isManual = false;
+        document.getElementById("resetLink").style.display = "none";
+    }
+    updateUI();
+}
+
+function onEpisodeTypeChange() {
+    if (isManual) {
+        isManual = false;
+        document.getElementById("resetLink").style.display = "none";
+    }
+    updateUI();
+}
+
+function onSymptomChange() {
+    if (isManual) {
+        isManual = false;
+        document.getElementById("resetLink").style.display = "none";
+    }
+    updateUI();
+}
+
+function onPsychoticChange() {
+    if (isManual) {
+        isManual = false;
+        document.getElementById("resetLink").style.display = "none";
+    }
+    updateUI();
+}
+
+// ============================================================
+// ВАЛИДАЦИЯ РУЧНОГО ВЫБОРА ШИФРА
+// ============================================================
+function validateManualCode(finalCode, epType, manicCount, depCoreCount, depAddCount, psyModVal, somMod, mixedRapid, mixedSimult, mixedDur, hasAnamAny) {
+    let errors = [];
+    let warnings = [];
+    
+    // Проверка анамнеза
+    if (!hasAnamAny) {
+        errors.push("Отсутствует подтвержденный аффективный эпизод в анамнезе (критерий Б).");
+        return { errors, warnings };
+    }
+    
+    // --- Валидация по типу эпизода ---
+    if (epType === 'hypomania') {
+        if (manicCount < 3) {
+            errors.push("Для гипомании (F30.0) требуется минимум 3 симптома. Выбрано: " + manicCount);
+        }
+        if (!finalCode.startsWith("F31.0")) {
+            errors.push("При гипоманиакальном эпизоде допустим только шифр F31.0. Выбран: " + finalCode);
+        }
+    }
+    else if (epType === 'mania') {
+        if (manicCount < 4) {
+            errors.push("Для мании (F30.1) требуется минимум 4 симптома. Выбрано: " + manicCount);
+        }
+        if (!finalCode.startsWith("F31.1") && !finalCode.startsWith("F31.2")) {
+            errors.push("При маниакальном эпизоде допустимы шифры F31.1 или F31.2. Выбран: " + finalCode);
+        }
+        // Проверка соответствия психотических симптомов
+        if (psyModVal === 'none' && (finalCode === 'F31.23' || finalCode === 'F31.24' || finalCode === 'F31.28')) {
+            errors.push("Выбран шифр с психотическими симптомами, но отмечено 'Нет психотических симптомов'.");
+        }
+        if (psyModVal === 'congruent' && finalCode !== 'F31.23') {
+            warnings.push("Выбран конгруэнтный бред, но шифр не F31.23.");
+        }
+        if (psyModVal === 'incongruent' && finalCode !== 'F31.24') {
+            warnings.push("Выбран неконгруэнтный бред, но шифр не F31.24.");
+        }
+        if (psyModVal === 'other' && finalCode !== 'F31.28') {
+            warnings.push("Выбраны 'Другие психотические симптомы', но шифр не F31.28.");
+        }
+    }
+    else if (epType === 'dep_mild_mod') {
+        // Легкая/умеренная депрессия
+        const coreValid = depCoreCount >= 2;
+        const addValid = depAddCount >= 2;
+        if (!coreValid) {
+            errors.push("Для легкой/умеренной депрессии (F32.0/F32.1) требуется минимум 2 основных симптома. Выбрано: " + depCoreCount);
+        }
+        if (!addValid) {
+            errors.push("Для легкой/умеренной депрессии (F32.0/F32.1) требуется минимум 2 дополнительных симптома. Выбрано: " + depAddCount);
+        }
+        if (!finalCode.startsWith("F31.3")) {
+            errors.push("При легкой/умеренной депрессии допустимы шифры F31.30 или F31.31. Выбран: " + finalCode);
+        }
+        if (somMod === 'yes' && finalCode !== 'F31.31') {
+            warnings.push("Выбраны соматические симптомы, но шифр не F31.31.");
+        }
+        if (somMod === 'no' && finalCode !== 'F31.30') {
+            warnings.push("Выбрано 'Без соматических симптомов', но шифр не F31.30.");
+        }
+    }
+    else if (epType === 'dep_severe') {
+        // Тяжелая депрессия
+        const coreValid = depCoreCount >= 2;
+        const addValid = depAddCount >= 5;
+        if (!coreValid) {
+            errors.push("Для тяжелой депрессии (F32.2/F32.3) требуется минимум 2 основных симптома. Выбрано: " + depCoreCount);
+        }
+        if (!addValid) {
+            errors.push("Для тяжелой депрессии (F32.2/F32.3) требуется минимум 5 дополнительных симптомов. Выбрано: " + depAddCount);
+        }
+        if (!finalCode.startsWith("F31.4") && !finalCode.startsWith("F31.5")) {
+            errors.push("При тяжелой депрессии допустимы шифры F31.4 или F31.5. Выбран: " + finalCode);
+        }
+        if (psyModVal === 'none' && (finalCode === 'F31.53' || finalCode === 'F31.54' || finalCode === 'F31.58')) {
+            errors.push("Выбран шифр с психотическими симптомами, но отмечено 'Нет психотических симптомов'.");
+        }
+        if (psyModVal === 'congruent' && finalCode !== 'F31.53') {
+            warnings.push("Выбран конгруэнтный бред, но шифр не F31.53.");
+        }
+        if (psyModVal === 'incongruent' && finalCode !== 'F31.54') {
+            warnings.push("Выбран неконгруэнтный бред, но шифр не F31.54.");
+        }
+        if (psyModVal === 'other' && finalCode !== 'F31.58') {
+            warnings.push("Выбраны 'Другие психотические симптомы', но шифр не F31.58.");
+        }
+    }
+    else if (epType === 'mixed') {
+        if (!mixedDur || !(mixedRapid || mixedSimult)) {
+            errors.push("Для смешанного эпизода (F38.00) требуется длительность ≥ 2 недель и быстрая смена или одновременное сочетание симптомов.");
+        }
+        if (finalCode !== 'F31.6') {
+            errors.push("При смешанном эпизоде допустим только шифр F31.6. Выбран: " + finalCode);
+        }
+    }
+    else if (epType === 'remission') {
+        const hasAnamHypomania = document.getElementById('anam_hypomania').checked;
+        const hasAnamMania = document.getElementById('anam_mania').checked;
+        const hasAnamDepression = document.getElementById('anam_depression').checked;
+        const hasAnamMixed = document.getElementById('anam_mixed').checked;
+        const episodeCount = [hasAnamHypomania, hasAnamMania, hasAnamDepression, hasAnamMixed].filter(Boolean).length;
+        if (episodeCount < 2) {
+            errors.push("Для ремиссии (F31.7) требуется минимум 2 аффективных эпизода в анамнезе. Выявлено: " + episodeCount);
+        }
+        if (finalCode !== 'F31.7') {
+            errors.push("При ремиссии допустим только шифр F31.7. Выбран: " + finalCode);
+        }
+    }
+    
+    return { errors, warnings };
+}
+
+function updateUI() {
+    // --- 1. Управление видимостью блоков ---
+    const epType = getR('ep_type');
+    
+    document.getElementById('manicSymptoms').style.display = (epType === 'hypomania' || epType === 'mania' || epType === 'mixed') ? 'block' : 'none';
+    document.getElementById('depressiveSymptoms').style.display = (epType === 'dep_mild_mod' || epType === 'dep_severe' || epType === 'mixed') ? 'block' : 'none';
+    
+    const somBlock = document.getElementById('somaticBlock');
+    somBlock.style.display = (epType === 'dep_mild_mod') ? 'block' : 'none';
+    
+    const psyBlock = document.getElementById('psychoticBlock');
+    psyBlock.style.display = (epType === 'mania' || epType === 'dep_severe') ? 'block' : 'none';
+    
+    const psyMod = getR('psych_mod');
+    const psychDetails = document.getElementById('psychoticDetails');
+    psychDetails.style.display = (psyMod === 'other') ? 'block' : 'none';
+    
+    const manicDetails = document.getElementById('psychoticDetailsManic');
+    const depDetails = document.getElementById('psychoticDetailsDepressive');
+    if (psyMod === 'other') {
+        manicDetails.style.display = (epType === 'mania') ? 'block' : 'none';
+        depDetails.style.display = (epType === 'dep_severe') ? 'block' : 'none';
+    } else {
+        manicDetails.style.display = 'none';
+        depDetails.style.display = 'none';
+    }
+    
+    const mixedBlock = document.getElementById('mixedBlock');
+    mixedBlock.style.display = (epType === 'mixed') ? 'block' : 'none';
+    
+    // --- 2. Сбор данных ---
+    const hasAnamHypomania = document.getElementById('anam_hypomania').checked;
+    const hasAnamMania = document.getElementById('anam_mania').checked;
+    const hasAnamDepression = document.getElementById('anam_depression').checked;
+    const hasAnamMixed = document.getElementById('anam_mixed').checked;
+    const hasAnamAny = hasAnamHypomania || hasAnamMania || hasAnamDepression || hasAnamMixed;
+    const hasAnamMultiple = document.getElementById('anam_multiple').checked;
+    
+    const manicCount = countChecked('.sym-manic');
+    const depCoreCount = countChecked('.sym-dep-core');
+    const depAddCount = countChecked('.sym-dep-add');
+    
+    const somMod = getR('somatic_mod') || 'no';
+    const psyModVal = getR('psych_mod') || 'none';
+    
+    const mixedRapid = document.getElementById('mixed_rapid_switch').checked;
+    const mixedSimult = document.getElementById('mixed_simultaneous').checked;
+    const mixedDur = document.getElementById('mixed_duration').checked;
+    
+    const psychManicHallucinosis = document.getElementById('psych_manic_hallucinosis').checked;
+    const psychManicIncoherent = document.getElementById('psych_manic_incoherent').checked;
+    const psychManicAgitation = document.getElementById('psych_manic_agitation').checked;
+    const psychDepHallucinations = document.getElementById('psych_dep_hallucinations').checked;
+    const psychDepStupor = document.getElementById('psych_dep_stupor').checked;
+    const hasPsychoticDetails = psychManicHallucinosis || psychManicIncoherent || psychManicAgitation || psychDepHallucinations || psychDepStupor;
+    
+    // --- 3. Валидация критериев F30 ---
+    let manicValid = false;
+    if (epType === 'hypomania' && manicCount >= 3) { manicValid = true; }
+    else if (epType === 'mania' && manicCount >= 4) { manicValid = true; }
+    
+    // --- 4. Валидация критериев F32 ---
+    let depValid = false;
+    if (epType === 'dep_mild_mod' || epType === 'dep_severe') {
+        const coreValid = depCoreCount >= 2;
+        let addRequired = 0;
+        if (epType === 'dep_mild_mod') addRequired = 2;
+        else if (epType === 'dep_severe') addRequired = 5;
+        const addValid = depAddCount >= addRequired;
+        depValid = coreValid && addValid;
+    }
+    
+    // --- 5. Валидация смешанного эпизода ---
+    let mixedValid = false;
+    if (epType === 'mixed') {
+        const hasManicSym = countChecked('.sym-manic') >= 1;
+        const hasDepSym = countChecked('.sym-dep-core') >= 1 || countChecked('.sym-dep-add') >= 1;
+        mixedValid = mixedDur && (mixedRapid || mixedSimult) && hasManicSym && hasDepSym;
+    }
+    
+    // --- 6. Валидация ремиссии ---
+    let remissionValid = false;
+    if (epType === 'remission') {
+        const episodeCount = [hasAnamHypomania, hasAnamMania, hasAnamDepression, hasAnamMixed].filter(Boolean).length;
+        remissionValid = episodeCount >= 2;
+    }
+    
+    // --- 7. Проверка: только депрессивные эпизоды ---
+    let onlyDepressionWarning = false;
+    if (hasAnamAny && (epType === 'dep_mild_mod' || epType === 'dep_severe')) {
+        const hasManicHistory = hasAnamHypomania || hasAnamMania || hasAnamMixed;
+        if (!hasManicHistory) {
+            onlyDepressionWarning = true;
+        }
+    }
+    
+    // --- 8. Общая верификация ---
+    let isVerified = false;
+    let missing = [];
+    let calcCode = "F31.9";
+    
+    if (!hasAnamAny) missing.push("анамнез (хотя бы один аффективный эпизод в прошлом)");
+    if (!epType) missing.push("тип текущего эпизода");
+    
+    if (hasAnamAny && epType) {
+        if (epType === 'hypomania') {
+            if (manicValid) { isVerified = true; calcCode = "F31.0"; }
+            else missing.push("минимум 3 симптома гипомании (F30.0)");
+        }
+        else if (epType === 'mania') {
+            if (manicValid) {
+                isVerified = true;
+                if (psyModVal === 'none') calcCode = "F31.1";
+                else if (psyModVal === 'congruent') calcCode = "F31.23";
+                else if (psyModVal === 'incongruent') calcCode = "F31.24";
+                else calcCode = "F31.28";
+            } else missing.push("минимум 4 симптома мании (F30.1)");
+        }
+        else if (epType === 'dep_mild_mod') {
+            if (depValid) {
+                isVerified = true;
+                calcCode = (somMod === 'yes') ? "F31.31" : "F31.30";
+            } else missing.push("критерии легкой/умеренной депрессии (F32.0/F32.1)");
+        }
+        else if (epType === 'dep_severe') {
+            if (depValid) {
+                isVerified = true;
+                if (psyModVal === 'none') calcCode = "F31.4";
+                else if (psyModVal === 'congruent') calcCode = "F31.53";
+                else if (psyModVal === 'incongruent') calcCode = "F31.54";
+                else calcCode = "F31.58";
+            } else missing.push("критерии тяжелой депрессии (F32.2/F32.3)");
+        }
+        else if (epType === 'mixed') {
+            if (mixedValid) { isVerified = true; calcCode = "F31.6"; }
+            else missing.push("критерии смешанного эпизода (F38.00)");
+        }
+        else if (epType === 'remission') {
+            if (remissionValid) { isVerified = true; calcCode = "F31.7"; }
+            else missing.push("для ремиссии нужно минимум 2 эпизода в анамнезе");
+        }
+    }
+    
+    // --- 9. Авто-выбор шифра ---
+    const sel = document.getElementById('subtypeSelect');
+    if (!isManual) sel.value = calcCode;
+    const finalCode = sel.value;
+    
+    // --- 10. Обновление предложения шифра ---
+    const optionText = sel.options[sel.selectedIndex]?.text || finalCode;
+    document.getElementById('suggestedCodeDisplay').textContent = finalCode + ' (' + optionText + ')';
+    
+    // --- 11. Валидация ручного выбора ---
+    let validation = { errors: [], warnings: [] };
+    if (isManual) {
+        validation = validateManualCode(finalCode, epType, manicCount, depCoreCount, depAddCount, psyModVal, somMod, mixedRapid, mixedSimult, mixedDur, hasAnamAny);
+    }
+    
+    // --- 12. Генерация текста обоснования ---
+    let txt = generateJustification(epType, hasAnamAny, hasAnamMultiple, manicCount, depCoreCount, depAddCount, somMod, psyModVal, mixedRapid, mixedSimult, mixedDur, finalCode, isVerified, onlyDepressionWarning, hasPsychoticDetails);
+    
+    // --- 13. Обновление UI ---
+    const tArea = document.getElementById('justificationText');
+    const badge = document.getElementById('statusBadge');
+    const hint = document.getElementById('hintText');
+    const warnBox = document.getElementById('uiWarningBox');
+    const errBox = document.getElementById('uiErrorBox');
+    
+    tArea.value = txt;
+    
+    // --- 14. Определение статуса ---
+    let error = "";
+    let warning = "";
+    
+    // Проверка: только депрессивные эпизоды
+    if (onlyDepressionWarning && isVerified) {
+        error = "⚠️ ВНИМАНИЕ: В анамнезе и текущем эпизоде отмечены только депрессивные состояния. Это не соответствует биполярному аффективному расстройству. Диагноз должен быть рассмотрен как рекуррентное депрессивное расстройство (F33).";
+    }
+    
+    // Ошибки валидации ручного выбора
+    if (validation.errors.length > 0) {
+        error = "⚠️ Ошибка валидации шифра:\n" + validation.errors.join("\n");
+    }
+    
+    // Предупреждения валидации ручного выбора
+    if (validation.warnings.length > 0) {
+        warning = validation.warnings.join(" ");
+    }
+    
+    // Проверка: если выбраны "Другие психотические симптомы", но нет деталей
+    if (psyModVal === 'other' && !hasPsychoticDetails && isVerified) {
+        warning = (warning ? warning + " " : "") + "Выбраны 'Другие психотические симптомы'. Уточните, какие именно симптомы наблюдаются.";
+    }
+    
+    if (error) {
+        errBox.textContent = error;
+        errBox.style.display = "block";
+        warnBox.style.display = "none";
+        badge.className = "status-badge status-error";
+        badge.textContent = "Ошибка диагноза";
+        hint.textContent = "Проверьте критерии";
+        tArea.className = "not-verified";
+    } else if (isVerified) {
+        if (warning) {
+            warnBox.textContent = "⚠️ " + warning;
+            warnBox.style.display = "block";
+            errBox.style.display = "none";
+            badge.className = "status-badge status-success";
+            badge.textContent = "⚠️ Верифицирован с уточнением";
+            hint.textContent = "Код: " + finalCode;
+            tArea.className = "verified";
+        } else {
+            warnBox.style.display = "none";
+            errBox.style.display = "none";
+            badge.className = "status-badge status-success";
+            badge.textContent = "✅ Диагноз верифицирован";
+            hint.textContent = "Код: " + finalCode;
+            tArea.className = "verified";
+        }
+    } else {
+        warnBox.style.display = "none";
+        errBox.style.display = "none";
+        badge.className = "status-badge status-error";
+        badge.textContent = "❌ Критерии не достигнуты";
+        hint.textContent = "Отсутствует: " + missing.join(', ');
+        tArea.className = "not-verified";
+    }
+    
+    tArea.style.height = 'auto';
+    tArea.style.height = tArea.scrollHeight + 4 + 'px';
+}
+
+function generateJustification(epType, hasAnamAny, hasAnamMultiple, manicCount, depCoreCount, depAddCount, somMod, psyMod, mixedRapid, mixedSimult, mixedDur, finalCode, isVerified, onlyDepressionWarning, hasPsychoticDetails) {
+    let parts = [];
+    
+    parts.push("Обоснование диагноза. Психический статус и анамнестические данные пациента определяются картиной биполярного аффективного расстройства.");
+    parts.push("");
+    
+    // Анамнез
+    if (hasAnamAny) {
+        let anamParts = [];
+        if (document.getElementById('anam_hypomania').checked) anamParts.push("гипоманиакальный");
+        if (document.getElementById('anam_mania').checked) anamParts.push("маниакальный");
+        if (document.getElementById('anam_depression').checked) anamParts.push("депрессивный");
+        if (document.getElementById('anam_mixed').checked) anamParts.push("смешанный");
+        
+        let anamText = "В анамнезе достоверно подтверждено наличие ";
+        if (hasAnamMultiple) {
+            anamText += "нескольких аффективных эпизодов: " + anamParts.join(", ") + ".";
+        } else {
+            anamText += "как минимум одного аффективного эпизода (" + anamParts.join(", ") + ").";
+        }
+        parts.push(anamText);
+    }
+    
+    // Проверка на только депрессивные эпизоды
+    if (onlyDepressionWarning) {
+        parts.push("");
+        parts.push("⚠️ ВНИМАНИЕ: В анамнезе и текущем эпизоде отмечены только депрессивные состояния. Это не соответствует биполярному аффективному расстройству.");
+        parts.push("Рекомендуется рассмотреть диагноз рекуррентного депрессивного расстройства (F33).");
+        parts.push("");
+    }
+    
+    // Текущий эпизод
+    if (epType) {
+        let epText = "Текущий эпизод: ";
+        switch(epType) {
+            case 'hypomania':
+                epText += "состояние отвечает критериям гипоманиакального эпизода (F30.0). Выявлено " + manicCount + " из необходимых 3 симптомов.";
+                break;
+            case 'mania':
+                epText += "состояние отвечает критериям маниакального эпизода (F30.1). Выявлено " + manicCount + " из необходимых 4 симптомов.";
+                break;
+            case 'dep_mild_mod':
+                epText += "отмечается депрессивная симптоматика легкой или умеренной степени (F32.0/F32.1). Основных симптомов: " + depCoreCount + "/2, дополнительных: " + depAddCount + "/2.";
+                if (somMod === 'yes') epText += " Присутствуют соматические симптомы.";
+                break;
+            case 'dep_severe':
+                epText += "отмечается тяжелая депрессивная симптоматика (F32.2/F32.3). Основных симптомов: " + depCoreCount + "/2, дополнительных: " + depAddCount + "/5.";
+                break;
+            case 'mixed':
+                epText += "наблюдается смешанный аффективный эпизод: ";
+                let mixedSigns = [];
+                if (mixedRapid) mixedSigns.push("быстрая смена симптомов");
+                if (mixedSimult) mixedSigns.push("одновременное сочетание маниакальных и депрессивных симптомов");
+                epText += mixedSigns.join(", ") + ". Длительность не менее 2 недель.";
+                break;
+            case 'remission':
+                epText += "в настоящее время значимые аффективные расстройства не выявляются (ремиссия).";
+                break;
+            default:
+                epText += "не уточнен.";
+        }
+        parts.push(epText);
+    }
+    
+    // Психотические симптомы
+    if (psyMod && psyMod !== 'none' && (epType === 'mania' || epType === 'dep_severe')) {
+        let psyText = "Психотические симптомы: ";
+        if (psyMod === 'congruent') psyText += "бред конгруэнтен доминирующему аффекту.";
+        else if (psyMod === 'incongruent') psyText += "бред не конгруэнтен аффекту.";
+        else {
+            psyText += "присутствуют другие психотические симптомы. ";
+            let details = [];
+            if (epType === 'mania') {
+                if (document.getElementById('psych_manic_hallucinosis').checked) details.push("галлюциноз");
+                if (document.getElementById('psych_manic_incoherent').checked) details.push("бессвязность речи");
+                if (document.getElementById('psych_manic_agitation').checked) details.push("выраженное психомоторное возбуждение");
+            }
+            if (epType === 'dep_severe') {
+                if (document.getElementById('psych_dep_hallucinations').checked) details.push("галлюцинации");
+                if (document.getElementById('psych_dep_stupor').checked) details.push("депрессивный ступор");
+            }
+            if (details.length > 0) psyText += "Отмечаются: " + details.join(", ") + ".";
+        }
+        parts.push(psyText);
+    }
+    
+    // Перечисление отмеченных симптомов
+    let symps = [];
+    if (epType === 'hypomania' || epType === 'mania' || epType === 'mixed') {
+        getCheckedTexts('.sym-manic').forEach(s => symps.push(s));
+    }
+    if (epType === 'dep_mild_mod' || epType === 'dep_severe' || epType === 'mixed') {
+        getCheckedTexts('.sym-dep-core').forEach(s => symps.push(s));
+        getCheckedTexts('.sym-dep-add').forEach(s => symps.push(s));
+    }
+    if (symps.length > 0) {
+        parts.push("Объективно регистрируются следующие проявления: " + symps.join(", ") + ".");
+    }
+    
+    // Заключение
+    if (isVerified && !onlyDepressionWarning) {
+        parts.push("");
+        const optionText = document.getElementById('subtypeSelect').options[document.getElementById('subtypeSelect').selectedIndex]?.text || finalCode;
+        parts.push("Вывод: Клиническая картина полностью соответствует критериям МКБ-10. Диагноз: " + optionText + ".");
+    } else if (isVerified && onlyDepressionWarning) {
+        parts.push("");
+        parts.push("Диагноз биполярного аффективного расстройства не может быть установлен при наличии только депрессивных эпизодов в анамнезе и текущем состоянии.");
+    }
+    
+    return parts.join("\n");
+}
+
+function onManualPick() {
+    isManual = true;
+    document.getElementById("resetLink").style.display = "inline";
+    updateUI();
+}
+
+function resetManual() {
+    isManual = false;
+    document.getElementById("resetLink").style.display = "none";
+    updateUI();
+}
+
+function copyText() {
+    const tArea = document.getElementById("justificationText");
+    navigator.clipboard.writeText(tArea.value).then(() => {
+        alert("Клиническое обоснование скопировано в буфер обмена.");
+    }).catch(() => {
+        tArea.select();
+        document.execCommand("copy");
+        alert("Клиническое обоснование скопировано в буфер обмена.");
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(el => {
+        el.addEventListener('change', updateUI);
+    });
+    updateUI();
+});
+</script>
+
+</body>
+</html>

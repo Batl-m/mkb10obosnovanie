@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации: F20 — Шизофрения</title>
+<style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; background-color: #f4f6f8; color: #1a202c; height: 100vh; overflow: hidden; }
+    .main-wrapper { display: flex; height: 100vh; width: 100vw; flex-direction: row; }
+    .left-panel-container { flex: 0 0 60%; overflow-y: auto; padding: 20px; min-width: 300px; display: flex; flex-direction: column; }
+    .resizer { flex: 0 0 6px; background: #cbd5e0; cursor: col-resize; transition: background 0.2s; z-index: 10; display: flex; justify-content: center; align-items: center; }
+    .resizer::after { content: "⋮"; color: #718096; font-weight: bold; font-size: 18px; }
+    .resizer:hover, .resizer:active { background: #3182ce; }
+    .right-panel-container { flex: 1 1 40%; min-width: 300px; display: flex; flex-direction: column; background: white; border-left: 1px solid #e2e8f0; padding: 0; box-shadow: -2px 0 10px rgba(0,0,0,0.05); z-index: 5; }
+    .header-title { font-size: 26px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #3182ce; padding-bottom: 12px; margin-bottom: 20px; flex-shrink: 0; }
+    .header-title .code { color: #3182ce; }
+    .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; flex-shrink: 0; }
+    .panel h2 { margin-top: 0; color: #2d3748; font-size: 1.25em; border-left: 4px solid #3182ce; padding-left: 10px; margin-bottom: 15px; }
+    label { display: flex; align-items: flex-start; margin: 5px 0; cursor: pointer; font-weight: 400; line-height: 1.4; font-size: 0.95em; }
+    label strong { color: #2d3748; margin-right: 5px; }
+    input[type="checkbox"], input[type="radio"] { margin-right: 10px; cursor: pointer; width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+    input[type="number"], input[type="text"] { padding: 6px; border: 1px solid #cbd5e0; border-radius: 4px; width: 100%; margin-top: 5px; }
+    .subgroup { margin-left: 10px; padding-left: 12px; border-left: 3px solid #bee3f8; margin-bottom: 15px; }
+    .cat-label { font-weight: 600; color: #2d3748; margin: 10px 0 6px 0; font-size: 0.95em; display: flex; align-items: flex-start; justify-content: space-between; cursor: pointer; padding: 4px 6px; border-radius: 4px; transition: background 0.15s; }
+    .cat-label:hover { background: #ebf8ff; }
+    .cat-label .cat-text { flex: 1; }
+    .toggle-btn { background: #cbd5e0; border: none; border-radius: 4px; padding: 2px 8px; cursor: pointer; font-size: 0.75em; color: #2d3748; margin-left: 8px; flex-shrink: 0; transition: all 0.2s; }
+    .toggle-btn:hover { background: #90cdf4; color: #1a365d; }
+    .subgroup.collapsed { display: none; }
+    .g1-header { font-weight: 700; color: #1a365d; font-size: 1em; margin: 15px 0 8px 0; padding: 8px 12px; background: #ebf8ff; border-left: 4px solid #3182ce; border-radius: 4px; display: flex; align-items: center; justify-content: space-between; }
+    .g1-header .g1-title { flex: 1; }
+    .collapse-controls { display: flex; gap: 8px; margin-bottom: 12px; padding: 8px; background: #f7fafc; border-radius: 6px; border: 1px solid #e2e8f0; }
+    .collapse-controls button { padding: 6px 12px; border: 1px solid #cbd5e0; background: white; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: 600; color: #4a5568; transition: all 0.15s; }
+    .collapse-controls button:hover { background: #ebf8ff; border-color: #90cdf4; color: #2b6cb0; }
+    select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+    select:focus { outline: 2px solid #3182ce; }
+    .modifier-block { background: #fdf2e9; padding: 10px 12px; border: 1px solid #fbd38d; border-radius: 6px; margin-bottom: 10px; }
+    .duration-panel { padding: 12px 16px; }
+    .duration-panel h2 { margin-bottom: 8px; }
+    .duration-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .duration-card { background:#fdf2e9; padding:7px 9px; border:1px solid #fbd38d; border-radius:6px; }
+    .duration-card.observation { background:#fff5f5; border-color:#fc8181; }
+    .duration-title { font-weight:700; font-size:.88em; margin-bottom:3px; }
+    .dual-input { display:flex; gap:7px; align-items:center; margin-top:2px; }
+    .dual-input > div { flex:0 0 auto; }
+    .dual-input label { display:inline-block; font-size:.78em; color:#718096; margin:0 3px 0 0; }
+    .dual-input input { width:58px; margin-top:0; display:inline-block; padding:4px; }
+    .hint-inline { font-size:.72em; color:#718096; margin-top:2px; white-space:nowrap; }
+    /* Курс/ремиссия */
+    .course-panel { padding:12px 16px !important; margin-bottom:12px; }
+    .course-panel h2 { margin-bottom:8px !important; }
+    .course-remission-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .course-col, .remission-col { display: flex; flex-direction: column; }
+    .col-title { font-weight: 700; color: #22543d; font-size: 0.9em; margin-bottom: 4px; padding-bottom: 2px; border-bottom: 1px dashed #cbd5e0; }
+    .course-col label, .remission-col label { margin: 2px 0 !important; font-size: 0.86em; line-height: 1.3; }
+    .course-col label:last-child, .remission-col label:last-child { margin-top: 6px !important; border-top: 1px dashed #cbd5e0; padding-top: 4px; }
+    @media (max-width: 768px) {
+        .course-remission-grid { grid-template-columns: 1fr; }
+        .main-wrapper { flex-direction: column; overflow-y: auto; height: auto; }
+        .left-panel-container { flex: none; width: 100%; overflow-y: visible; min-width: auto; padding-bottom: 20px; }
+        .resizer { height: 12px; width: 100%; cursor: row-resize; flex: 0 0 12px; }
+        .resizer::after { content: "⋯"; display: block; line-height: 8px; }
+        .right-panel-container { flex: none; width: 100%; height: 600px; min-width: auto; position: static; border-left: none; border-top: 1px solid #e2e8f0; }
+    }
+    .right-header { padding: 15px 20px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+    .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+    .status-badge { padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+    .status-error { background: #fed7d7; color: #9b2c2c; }
+    .status-success { background: #c6f6d5; color: #22543d; }
+    .status-warn { background: #feebc8; color: #7b341e; }
+    .status-conflict { background: #fed7d7; color: #9b2c2c; }
+    .status-info { background: #e2e8f0; color: #2d3748; }
+    .textarea-container { flex: 1; padding: 20px; display: flex; flex-direction: column; overflow: hidden; }
+    textarea { flex: 1; width: 100%; padding: 14px; border-radius: 6px; font-size: 14px; line-height: 1.5; font-family: inherit; resize: none; border: 2px solid #cbd5e0; transition: all 0.3s ease; }
+    textarea.not-verified { background-color: #fff0f2; border-color: #fc8181; color: #742a2a; }
+    textarea.verified { background-color: #f0fff4; border-color: #68d391; color: #22543d; }
+    textarea.conflict { background-color: #fff5f5; border-color: #fc8181; color: #742a2a; }
+    textarea.info-mode { background-color: #f7fafc; border-color: #a0aec0; color: #2d3748; }
+    .copy-btn { width: 100%; padding: 12px; background: #3182ce; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 15px; transition: background 0.2s; }
+    .copy-btn:hover { background: #2b6cb0; }
+    .auto-suggest { font-size: 0.95em; font-weight: bold; background: #ebf8ff; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; border: 1px solid #90cdf4; color: #2b6cb0; }
+    .auto-suggest .picked { color: #1a365d; }
+    .reset-link { display: none; margin-left: 10px; font-size: 0.85em; color: #2b6cb0; text-decoration: underline; cursor: pointer; }
+    .counter-pill { display: inline-block; padding: 4px 12px; border-radius: 12px; background: #edf2f7; color: #2d3748; font-size: 0.9em; font-weight: 700; }
+    .counter-pill.ok { background: #c6f6d5; color: #22543d; }
+    .counter-pill.bad { background: #fed7d7; color: #9b2c2c; }
+    .subtype-block { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 15px; margin-bottom: 12px; }
+    .subtype-block > .subtype-title { font-weight: bold; font-size: 1.05em; padding: 4px 0; color: #2d3748; }
+    .subtype-details { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #cbd5e0; }
+    .subtype-details.hidden { display: none; }
+    .auto-hint { background:#fffaf0; padding:8px 12px; border-left:4px solid #ecc94b; border-radius:4px; margin-bottom:12px; font-size:0.9em; }
+    .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<a href="index.html" style="position: absolute; top: 5px; left: 10px; background: #2976c9; color: white; padding: 2px 8px; text-decoration: none; border-radius: 4px; font-size: 10px; z-index: 9999;">← Назад</a>
+<div class="main-wrapper">
+    <div class="left-panel-container" id="leftPanel">
+        <div class="header-title">
+            <span class="code">F20</span> — Шизофрения
+        </div>
+        
+        <div style="background: #ebf8ff; padding: 10px; border-left: 4px solid #3182ce; margin-bottom: 20px; font-size: 0.9em;">
+            <strong>Основной принцип:</strong> Диагноз шизофрении правомерен при наличии характерных симптомов (G1) длительностью не менее 1 месяца, при исключении аффективных эпизодов (G2) и органических/интоксикационных причин. Подтип определяется доминирующей симптоматикой. Тип течения кодируется 5-м знаком, тип ремиссии — 6-м знаком.
+        </div>
+
+        <!-- 0. Источники -->
+        <div class="panel">
+            <h2>0. Источники информации</h2>
+            <div class="subgroup">
+                <label><input type="checkbox" class="info-src" value="сведения пациента" onchange="updateUI()"> Сведения пациента</label>
+                <label><input type="checkbox" class="info-src" value="сведения родителей/законных представителей" onchange="updateUI()"> Сведения родителей/законных представителей</label>
+                <label><input type="checkbox" class="info-src" value="медицинская документация" onchange="updateUI()"> Медицинская документация</label>
+                <label><input type="checkbox" class="info-src" value="данные непосредственного клинического наблюдения" onchange="updateUI()"> Данные непосредственного клинического наблюдения</label>
+                <label><input type="checkbox" class="info-src" value="данные психологического обследования" onchange="updateUI()"> Данные психологического обследования</label>
+                <label><input type="checkbox" class="info-src" value="данные нейрофизиологического/нейровизуализационного обследования" onchange="updateUI()"> Данные нейрофизиологического/нейровизуализационного обследования</label>
+                <label>Другое: <input type="text" id="src_other" oninput="updateUI()" placeholder="Впишите источник..."></label>
+            </div>
+        </div>
+
+        <!-- 1. Длительность -->
+        <div class="panel duration-panel">
+            <h2>1. Длительность эпизода и период наблюдения</h2>
+            <div class="duration-grid">
+                <div class="duration-card">
+                    <div class="duration-title">Длительность текущего психотического эпизода</div>
+                    <div class="dual-input">
+                        <div><label>лет</label><input type="number" id="episodeDurationYears" min="0" max="100" step="1" placeholder="0" oninput="updateUI()"></div>
+                        <div><label>мес.</label><input type="number" id="episodeDurationMonths" min="0" max="11" step="1" placeholder="0" oninput="updateUI()"></div>
+                    </div>
+                    <div class="hint-inline">F20: не менее 1 месяца.</div>
+                </div>
+                <div class="duration-card observation">
+                    <div class="duration-title">Период наблюдения за пациентом</div>
+                    <div class="dual-input">
+                        <div><label>лет</label><input type="number" id="observationPeriodYears" min="0" max="100" step="1" placeholder="0" oninput="updateUI()"></div>
+                        <div><label>мес.</label><input type="number" id="observationPeriodMonths" min="0" max="11" step="1" placeholder="0" oninput="updateUI()"></div>
+                    </div>
+                    <div class="hint-inline">&lt;1 года → тип течения F20.x9.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. G1 -->
+        <div class="panel">
+            <h2>3. Общие критерии G1 (психотические симптомы)</h2>
+            <div style="background:#fffaf0; padding:10px; border-left:4px solid #ecc94b; margin-bottom:15px; font-size:0.9em;">
+                <strong>G1.1:</strong> Минимум ОДИН из симптомов (1)–(4).<br>
+                <strong>G1.2:</strong> И/ИЛИ минимум ДВА из симптомов (1)–(5).<br>
+                <em>Критерии G1.1 и G1.2 могут выполняться одновременно.</em>
+            </div>
+
+            <div class="collapse-controls">
+                <button onclick="toggleAllSubgroups(true)">▼ Развернуть всё</button>
+                <button onclick="toggleAllSubgroups(false)">▲ Свернуть всё</button>
+            </div>
+
+            <div class="g1-header">
+                <span class="g1-title">G1.1 — Минимум 1 подгруппа симптомов из (1)–(4)</span>
+                <span id="g11Counter" class="counter-pill">0</span>
+            </div>
+
+            <div class="cat-label" onclick="toggleSubgroup('sg-g111', event)">
+                <span class="cat-text">G1.1 (1) «Эхо» мысли, вкладывание или отнятие мыслей, или открытость мыслей; наплывы мыслей</span>
+                <button class="toggle-btn" type="button">▲</button>
+            </div>
+            <div class="subgroup collapsed" id="sg-g111">
+                <label><input type="checkbox" class="sym-g111" value="«Эхо» мысли: ощущение, что собственные мысли повторяются или звучат эхом, как будто кто-то воспроизводит их сразу после возникновения в сознании" onchange="updateUI()"> «Эхо» мысли: ощущение, что собственные мысли повторяются или звучат эхом, как будто кто-то воспроизводит их сразу после возникновения в сознании.</label>
+                <label><input type="checkbox" class="sym-g111" value="Вкладывание мыслей: убежденность в том, что чужие мысли насильно помещаются в сознание извне. Возникает ощущение, что кто-то управляет или направляет мыслительный процесс, вставляя идеи, которые не воспринимаются как собственные" onchange="updateUI()"> Вкладывание мыслей: убежденность в том, что чужие мысли насильно помещаются в сознание извне. Возникает ощущение, что кто-то управляет или направляет мыслительный процесс, вставляя идеи, которые не воспринимаются как собственные.</label>
+                <label><input type="checkbox" class="sym-g111" value="Отнятие мыслей: ощущение, что собственные мысли исчезают из сознания по чьей-то внешней воле. Появляется чувство утраты контроля над собственным мышлением, будто кто-то забирает эти мысли" onchange="updateUI()"> Отнятие мыслей: ощущение, что собственные мысли исчезают из сознания по чьей-то внешней воле. Появляется чувство утраты контроля над собственным мышлением, будто кто-то забирает эти мысли.</label>
+                <label><input type="checkbox" class="sym-g111" value="Открытость мыслей: ощущение, что мысли доступны для чтения или восприятия окружающими" onchange="updateUI()"> Открытость мыслей: ощущение, что мысли доступны для чтения или восприятия окружающими.</label>
+                <label><input type="checkbox" class="sym-g111" value="Наплывы мыслей: испытывает ощущение, что мысли приходят с огромной скоростью и в большом количестве, часто меняются без логической связи. Эти мысли трудно или невозможно контролировать, и иногда они становятся столь настойчивыми, что мешают сосредоточиться или завершить один мысленный процесс до того, как начнется следующий" onchange="updateUI()"> Наплывы мыслей: испытывает ощущение, что мысли приходят с огромной скоростью и в большом количестве, часто меняются без логической связи. Эти мысли трудно или невозможно контролировать, и иногда они становятся столь настойчивыми, что мешают сосредоточиться или завершить один мысленный процесс до того, как начнется следующий.</label>
+            </div>
+
+            <div class="cat-label" onclick="toggleSubgroup('sg-g112', event)">
+                <span class="cat-text">G1.1 (2) Бред воздействия или влияния, отчетливо относящийся к движению тела или конечностей или к мыслям, действиям или ощущениям; бредовое восприятие</span>
+                <button class="toggle-btn" type="button">▲</button>
+            </div>
+            <div class="subgroup collapsed" id="sg-g112">
+                <label><input type="checkbox" class="sym-g112" value="Бред воздействия на движение тела или конечностей: убежденность, что кто-то извне управляет движениями тела или конечностей. Ощущается внешняя сила, которая заставляет двигаться или, наоборот, препятствует движению" onchange="updateUI()"> Бред воздействия на движение тела или конечностей: убежденность, что кто-то извне управляет движениями тела или конечностей. Ощущается внешняя сила, которая заставляет двигаться или, наоборот, препятствует движению.</label>
+                <label><input type="checkbox" class="sym-g112" value="Бред воздействия на мысли: ощущение, что на мыслительный процесс оказывается влияние. Уверенность, что кто-то извне заставляет думать определённым образом или формирует в голове нежелательные идеи" onchange="updateUI()"> Бред воздействия на мысли: ощущение, что на мыслительный процесс оказывается влияние. Уверенность, что кто-то извне заставляет думать определённым образом или формирует в голове нежелательные идеи.</label>
+                <label><input type="checkbox" class="sym-g112" value="Бред воздействия на действия: переживание, что все действия контролируются извне. Возникает ощущение, что каждое движение или поступок происходит не по собственной воле, а под чьим-то внешним управлением" onchange="updateUI()"> Бред воздействия на действия: переживание, что все действия контролируются извне. Возникает ощущение, что каждое движение или поступок происходит не по собственной воле, а под чьим-то внешним управлением.</label>
+                <label><input type="checkbox" class="sym-g112" value="Бред воздействия на ощущения: уверенность в том, что чувства или телесные ощущения вызываются или подавляются внешним влиянием. Чувство, что воздействие происходит извне, нарушая естественное восприятие" onchange="updateUI()"> Бред воздействия на ощущения: уверенность в том, что чувства или телесные ощущения вызываются или подавляются внешним влиянием. Чувство, что воздействие происходит извне, нарушая естественное восприятие.</label>
+                <label><input type="checkbox" class="sym-g112" value="Бредовое восприятие: обычные явления или события воспринимаются как имеющие особый, мистический или угрожающий смысл. Убежденность, что обыденные вещи несут в себе скрытые сообщения и имеют прямое отношение к нему" onchange="updateUI()"> Бредовое восприятие: обычные явления или события воспринимаются как имеющие особый, мистический или угрожающий смысл. Убежденность, что обыденные вещи несут в себе скрытые сообщения и имеют прямое отношение к нему.</label>
+            </div>
+
+            <div class="cat-label" onclick="toggleSubgroup('sg-g113', event)">
+                <span class="cat-text">G1.1 (3) Галлюцинаторные «голоса», представляющие собой текущий комментарий поведения больного или обсуждение его между собой, или другие типы галлюцинаторных «голосов», исходящих из какой-либо части тела</span>
+                <button class="toggle-btn" type="button">▲</button>
+            </div>
+            <div class="subgroup collapsed" id="sg-g113">
+                <label><input type="checkbox" class="sym-g113" value="Голоса, комментирующие действия: слышит голоса, которые комментируют действия в реальном времени, описывают повседневные занятия" onchange="updateUI()"> Голоса, комментирующие действия: слышит голоса, которые комментируют действия в реальном времени, описывают повседневные занятия.</label>
+                <label><input type="checkbox" class="sym-g113" value="Голоса, обсуждающие между собой: слышит несколько голосов, которые ведут диалог друг с другом, обсуждая. Разговоры могут носить обсуждающий или осуждающий характер, как будто голоса делятся мнениями о поведении или мыслях" onchange="updateUI()"> Голоса, обсуждающие между собой: слышит несколько голосов, которые ведут диалог друг с другом, обсуждая. Разговоры могут носить обсуждающий или осуждающий характер, как будто голоса делятся мнениями о поведении или мыслях.</label>
+                <label><input type="checkbox" class="sym-g113" value="Голоса, исходящие из определенной части тела: ощущение, что голоса приходят из головы, груди или живота, из внутреннего пространства организма" onchange="updateUI()"> Голоса, исходящие из определенной части тела: ощущение, что голоса приходят из головы, груди или живота, из внутреннего пространства организма.</label>
+                <label><input type="checkbox" class="sym-g113" value="Голоса, дающие указания: появляются голоса, которые командуют, как себя вести, предлагают или заставляют или требуют совершать определенные действия" onchange="updateUI()"> Голоса, дающие указания: появляются голоса, которые командуют, как себя вести, предлагают или заставляют или требуют совершать определенные действия.</label>
+                <label><input type="checkbox" class="sym-g113" value="Голоса с нейтральным содержанием: иногда слышатся голоса, которые не несут угрозы или осуждения" onchange="updateUI()"> Голоса с нейтральным содержанием: иногда слышатся голоса, которые не несут угрозы или осуждения.</label>
+            </div>
+
+            <div class="cat-label" onclick="toggleSubgroup('sg-g114', event)">
+                <span class="cat-text">G1.1 (4) Стойкие бредовые идеи другого рода, которые культурно неадекватны и совершенно невозможны по содержанию, такие как идентификация себя с религиозными или политическими фигурами, заявления о сверхчеловеческих способностях</span>
+                <button class="toggle-btn" type="button">▲</button>
+            </div>
+            <div class="subgroup collapsed" id="sg-g114">
+                <label><input type="checkbox" class="sym-g114" value="Идентификация себя с религиозными фигурами: убежденность, что имеется связь с божественными существами или важными религиозными фигурами, обладание божественными способностями, а жизнь имеет особое значение в контексте религиозных учений" onchange="updateUI()"> Идентификация себя с религиозными фигурами: убежденность, что имеется связь с божественными существами или важными религиозными фигурами, обладание божественными способностями, а жизнь имеет особое значение в контексте религиозных учений.</label>
+                <label><input type="checkbox" class="sym-g114" value="Идентификация себя с политическими фигурами: убежденность, что имеется связь с известными политическими лидерами, выполнение важной политической роли, имеет значительное влияние на мировой порядок" onchange="updateUI()"> Идентификация себя с политическими фигурами: убежденность, что имеется связь с известными политическими лидерами, выполнение важной политической роли, имеет значительное влияние на мировой порядок.</label>
+                <label><input type="checkbox" class="sym-g114" value="Заявления о своих сверхчеловеческих способностях: убежденность в наличии сверхъестественных или магических сил, которые позволяют управлять природой или изменять физические явления, контролировать погоду, исцелять людей" onchange="updateUI()"> Заявления о своих сверхчеловеческих способностях: убежденность в наличии сверхъестественных или магических сил, которые позволяют управлять природой или изменять физические явления, контролировать погоду, исцелять людей.</label>
+                <label><input type="checkbox" class="sym-g114" value="Общение с инопланетянами: убежденность в наличии связи или общении с инопланетными существами, которые дают указания, или что существует миссия по обмену знаниями с инопланетными расами" onchange="updateUI()"> Общение с инопланетянами: убежденность в наличии связи или общении с инопланетными существами, которые дают указания, или что существует миссия по обмену знаниями с инопланетными расами.</label>
+                <label><input type="checkbox" class="sym-g114" value="Понимание своего будущего как исключительного: убежденность в том, что предсказано исключительное будущее событие или процесс, начало новой эры. Идеи о спасении человечества или важных мировых переменах" onchange="updateUI()"> Понимание своего будущего как исключительного: убежденность в том, что предсказано исключительное будущее событие или процесс, начало новой эры. Идеи о спасении человечества или важных мировых переменах.</label>
+            </div>
+
+            <div class="g1-header" style="background:#fffaf0; border-left-color:#ecc94b;">
+                <span class="g1-title">G1.2 — Минимум 2 подгруппы симптомов из (1)–(5)</span>
+                <span id="g12Counter" class="counter-pill">0</span>
+            </div>
+
+            <div class="cat-label" onclick="toggleSubgroup('sg-g121', event)">
+                <span class="cat-text">G1.2 (1) Хронические галлюцинации любого вида, если они имеют место ежедневно на протяжении минимум одного месяца и сопровождаются бредом (который может быть нестойким и полуоформленным) без отчетливого аффективного содержания</span>
+                <button class="toggle-btn" type="button">▲</button>
+            </div>
+            <div class="subgroup collapsed" id="sg-g121">
+                <label><input type="checkbox" class="sym-g121" value="На протяжении более одного месяца ежедневно возникали слуховые галлюцинации, которые сопровождались бредовыми идеями. Бредовые мысли были нестойкими и полуоформленными, но не сопровождались явными аффективными состояниями, такими как тревога или депрессия" onchange="updateUI()"> На протяжении более одного месяца ежедневно возникали слуховые галлюцинации, которые сопровождались бредовыми идеями. Бредовые мысли были нестойкими и полуоформленными, но не сопровождались явными аффективными состояниями, такими как тревога или депрессия.</label>
+                <label><input type="checkbox" class="sym-g121" value="Ежедневное появление зрительных галлюцинаций на протяжении более месяца, сопровождавшихся бредовыми мыслями, которые были неполными и изменчивыми. Эти галлюцинации не сопровождались явными эмоциональными переживаниями, такими как тревога или эйфория" onchange="updateUI()"> Ежедневное появление зрительных галлюцинаций на протяжении более месяца, сопровождавшихся бредовыми мыслями, которые были неполными и изменчивыми. Эти галлюцинации не сопровождались явными эмоциональными переживаниями, такими как тревога или эйфория.</label>
+                <label><input type="checkbox" class="sym-g121" value="Более месяца ежедневно наблюдались тактильные галлюцинации, сопровождавшиеся бредовыми мыслями. Эти бредовые идеи были нестабильными и неоформленными, но не связаны с ярко выраженными эмоциональными реакциями, такими как депрессия или возбуждение" onchange="updateUI()"> Более месяца ежедневно наблюдались тактильные галлюцинации, сопровождавшиеся бредовыми мыслями. Эти бредовые идеи были нестабильными и неоформленными, но не связаны с ярко выраженными эмоциональными реакциями, такими как депрессия или возбуждение.</label>
+                <label><input type="checkbox" class="sym-g121" value="На протяжении более месяца ежедневно возникали обонятельные галлюцинации, которые сопровождались бредом. Бредовые идеи были нестойкими, но эти галлюцинации не вызывали выраженных эмоциональных реакций, таких как тревога или эйфория" onchange="updateUI()"> На протяжении более месяца ежедневно возникали обонятельные галлюцинации, которые сопровождались бредом. Бредовые идеи были нестойкими, но эти галлюцинации не вызывали выраженных эмоциональных реакций, таких как тревога или эйфория.</label>
+                <label><input type="checkbox" class="sym-g121" value="Ежедневные вкусовые галлюцинации, наблюдавшиеся более месяца, сопровождались бредовыми мыслями, которые были нестойкими или неполно оформленными. Однако эти галлюцинации не сопровождались ярко выраженной эмоциональной окраской, такой как депрессия или тревога" onchange="updateUI()"> Ежедневные вкусовые галлюцинации, наблюдавшиеся более месяца, сопровождались бредовыми мыслями, которые были нестойкими или неполно оформленными. Однако эти галлюцинации не сопровождались ярко выраженной эмоциональной окраской, такой как депрессия или тревога.</label>
+                <label><input type="checkbox" class="sym-g121" value="На протяжении более одного месяца ежедневно возникали галлюцинации с бредом, которые не сопровождались явными эмоциональными реакциями, такими как тревога, депрессия или ярко выраженная эйфория, которые обычно сопровождают подобные расстройства" onchange="updateUI()"> На протяжении более одного месяца ежедневно возникали галлюцинации с бредом, которые не сопровождались явными эмоциональными реакциями, такими как тревога, депрессия или ярко выраженная эйфория, которые обычно сопровождают подобные расстройства.</label>
+            </div>
+
+            <div class="cat-label" onclick="toggleSubgroup('sg-g122', event)">
+                <span class="cat-text">G1.2 (2) Перерывы в мышлении, паралогичность, неологизмы, приводящие к разорванности или несообразности в речи</span>
+                <button class="toggle-btn" type="button">▲</button>
+            </div>
+            <div class="subgroup collapsed" id="sg-g122">
+                <label><input type="checkbox" class="sym-g122" value="Неологизмы: в речи часто используются новые слова или выражения, не имеющие общепринятого значения. Эти слова могут быть случайными комбинациями звуков или абстрактными терминами, не воспринимаемыми окружающими как осмысленные. Такие слова используются в контексте, который не соответствует общепринятому значению, что затрудняет понимание речи" onchange="updateUI()"> Неологизмы: в речи часто используются новые слова или выражения, не имеющие общепринятого значения. Эти слова могут быть случайными комбинациями звуков или абстрактными терминами, не воспринимаемыми окружающими как осмысленные. Такие слова используются в контексте, который не соответствует общепринятому значению, что затрудняет понимание речи.</label>
+                <label><input type="checkbox" class="sym-g122" value="Перерывы в мышлении: речь прерывается на разных этапах без видимой причины. Мысли обрываются, паузы между фразами становятся длительными, и последовательность изложения теряется. Это приводит к разрывам в логической структуре речи, затрудняя восприятие и понимание излагаемого" onchange="updateUI()"> Перерывы в мышлении: речь прерывается на разных этапах без видимой причины. Мысли обрываются, паузы между фразами становятся длительными, и последовательность изложения теряется. Это приводит к разрывам в логической структуре речи, затрудняя восприятие и понимание излагаемого.</label>
+                <label><input type="checkbox" class="sym-g122" value="Паралогичное мышление: высказывает мысли, которые не имеют причинно-следственной связи и не соответствуют реальности. Иногда не может логически связать идеи или события. В речи встречаются нелепые суждения или абсурдные утверждения" onchange="updateUI()"> Паралогичное мышление: высказывает мысли, которые не имеют причинно-следственной связи и не соответствуют реальности. Иногда не может логически связать идеи или события. В речи встречаются нелепые суждения или абсурдные утверждения.</label>
+                <label><input type="checkbox" class="sym-g122" value="Разорванность речи: из-за частых перерывов в мышлении и использования неологизмов речь становится несогласованной и трудной для восприятия. Смыслы, которые пытаются быть переданы, становятся разрозненными и не связанными между собой, что делает коммуникацию затруднительной и приводит к потере логической связи между высказываниями" onchange="updateUI()"> Разорванность речи: из-за частых перерывов в мышлении и использования неологизмов речь становится несогласованной и трудной для восприятия. Смыслы, которые пытаются быть переданы, становятся разрозненными и не связанными между собой, что делает коммуникацию затруднительной и приводит к потере логической связи между высказываниями.</label>
+                <label><input type="checkbox" class="sym-g122" value="Несообразность в речи: наблюдается отсутствие внутренней логики и последовательности в высказываниях. Переходы от одной мысли к другой происходят без ясной связи, что приводит к трудностям в понимании и восприятии сказанного. Речь становится неупорядоченной и трудно воспринимаемой" onchange="updateUI()"> Несообразность в речи: наблюдается отсутствие внутренней логики и последовательности в высказываниях. Переходы от одной мысли к другой происходят без ясной связи, что приводит к трудностям в понимании и восприятии сказанного. Речь становится неупорядоченной и трудно воспринимаемой.</label>
+            </div>
+
+            <div class="cat-label" onclick="toggleSubgroup('sg-g123', event)">
+                <span class="cat-text">G1.2 (3) Кататоническое поведение, такое как возбуждение, застывание или восковая гибкость, негативизм, мутизм и ступор</span>
+                <button class="toggle-btn" type="button">▲</button>
+            </div>
+            <div class="subgroup collapsed" id="sg-g123">
+                <label><input type="checkbox" class="sym-g123" value="Возбуждение: проявление чрезмерной физической активности, часто агрессивной, беспокойной или иррациональной. Был трудно успокаиваем и неадекватно реагировал на ситуацию" onchange="updateUI()"> Возбуждение: проявление чрезмерной физической активности, часто агрессивной, беспокойной или иррациональной. Был трудно успокаиваем и неадекватно реагировал на ситуацию.</label>
+                <label><input type="checkbox" class="sym-g123" value="Застывание: оставался в фиксированной позе или положении длительное время, без признаков нормальной активности или реакции на внешние стимулы" onchange="updateUI()"> Застывание: оставался в фиксированной позе или положении длительное время, без признаков нормальной активности или реакции на внешние стимулы.</label>
+                <label><input type="checkbox" class="sym-g123" value="Восковая гибкость: сохранял предложенные позы, как восковая фигура. Если помогали принять определенную позу, оставался в ней, несмотря на неудобства" onchange="updateUI()"> Восковая гибкость: сохранял предложенные позы, как восковая фигура. Если помогали принять определенную позу, оставался в ней, несмотря на неудобства.</label>
+                <label><input type="checkbox" class="sym-g123" value="Негативизм: активно сопротивлялся действиям других людей или попыткам изменить его состояние. Отказывался выполнять простые просьбы или делал противоположное тому, что ему говорили" onchange="updateUI()"> Негативизм: активно сопротивлялся действиям других людей или попыткам изменить его состояние. Отказывался выполнять простые просьбы или делал противоположное тому, что ему говорили.</label>
+                <label><input type="checkbox" class="sym-g123" value="Мутизм: неспособность или отказ говорить, несмотря на отсутствие физических причин для молчания. Мог слышать и понимать других, но не отвечал или не разговаривал" onchange="updateUI()"> Мутизм: неспособность или отказ говорить, несмотря на отсутствие физических причин для молчания. Мог слышать и понимать других, но не отвечал или не разговаривал.</label>
+                <label><input type="checkbox" class="sym-g123" value="Ступор: становился неподвижным и не реагировал на внешние стимулы, часто с потерей способности двигаться или взаимодействовать с окружающими" onchange="updateUI()"> Ступор: становился неподвижным и не реагировал на внешние стимулы, часто с потерей способности двигаться или взаимодействовать с окружающими.</label>
+            </div>
+
+            <div class="cat-label" onclick="toggleSubgroup('sg-g124', event)">
+                <span class="cat-text">G1.2 (4) «Негативные» симптомы, такие как выраженная апатия, речевое обеднение и сглаженность или неадекватность эмоциональных реакций (должно быть очевидным, что они не обусловлены депрессией или нейролептической терапией)</span>
+                <button class="toggle-btn" type="button">▲</button>
+            </div>
+            <div class="subgroup collapsed" id="sg-g124">
+                <label><input type="checkbox" class="sym-g124" value="Выраженная апатия: наблюдается заметное снижение интереса к привычным активностям. Утратилась мотивация к социальным взаимодействиям, не проявляет интереса к личной гигиене или уходу за собой. Привычные увлечения и хобби больше не вызывают интереса" onchange="updateUI()"> Выраженная апатия: наблюдается заметное снижение интереса к привычным активностям. Утратилась мотивация к социальным взаимодействиям, не проявляет интереса к личной гигиене или уходу за собой. Привычные увлечения и хобби больше не вызывают интереса.</label>
+                <label><input type="checkbox" class="sym-g124" value="Речевое обеднение: речь стала ограниченной. Отвечает односложно, часто использует минимальное количество слов для выражения мысли. Заметно снижение разнообразия и объема высказываний, коммуникация становится трудной и ограниченной" onchange="updateUI()"> Речевое обеднение: речь стала ограниченной. Отвечает односложно, часто использует минимальное количество слов для выражения мысли. Заметно снижение разнообразия и объема высказываний, коммуникация становится трудной и ограниченной.</label>
+                <label><input type="checkbox" class="sym-g124" value="Сглаженность эмоциональных реакций: эмоции значительно ослаблены. На положительные события не реагирует с обычным радушием, не проявляет радости. В ответ на отрицательные события эмоциональная реакция также минимальна, что делает его реакции «плоскими» и маловыразительными" onchange="updateUI()"> Сглаженность эмоциональных реакций: эмоции значительно ослаблены. На положительные события не реагирует с обычным радушием, не проявляет радости. В ответ на отрицательные события эмоциональная реакция также минимальна, что делает его реакции «плоскими» и маловыразительными.</label>
+                <label><input type="checkbox" class="sym-g124" value="Неадекватность эмоциональных реакций: эмоциональные отклики несоразмерны происходящему или неуместны. Может проявить смех в неподобающих ситуациях или избыточные эмоции при малозначимых событиях" onchange="updateUI()"> Неадекватность эмоциональных реакций: эмоциональные отклики несоразмерны происходящему или неуместны. Может проявить смех в неподобающих ситуациях или избыточные эмоции при малозначимых событиях.</label>
+            </div>
+
+            <div class="cat-label" onclick="toggleSubgroup('sg-g125', event)">
+                <span class="cat-text">G1.2 (5) Достоверные и выраженные изменения общего качества поведения, проявляющиеся:</span>
+                <button class="toggle-btn" type="button">▲</button>
+            </div>
+            <div class="subgroup collapsed" id="sg-g125">
+                <label><input type="checkbox" class="sym-g125" value="Потерей интересов: утрата или значительное снижение интереса к деятельности, которая ранее была значимой. Больной перестаёт проявлять интерес к хобби, работе, общению с близкими и повседневным занятиям" onchange="updateUI()"> 1. Потерей интересов: утрата или значительное снижение интереса к деятельности, которая ранее была значимой. Больной перестаёт проявлять интерес к хобби, работе, общению с близкими и повседневным занятиям.</label>
+                <label><input type="checkbox" class="sym-g125" value="Бесцельностью: поведение становится нецеленаправленным, лишённым ясной мотивации и продуктивности. Действия могут быть хаотичными, бессмысленными, без видимой цели или практического результата" onchange="updateUI()"> 2. Бесцельностью: поведение становится нецеленаправленным, лишённым ясной мотивации и продуктивности. Действия могут быть хаотичными, бессмысленными, без видимой цели или практического результата.</label>
+                <label><input type="checkbox" class="sym-g125" value="Погруженностью в собственные переживания, аутизм: больной отгорожен от внешнего мира, сосредоточен на внутренних переживаниях. Утрачивается интерес к окружающему, контакты с другими людьми формализуются или прекращаются, наблюдается аутистическая отгороженность" onchange="updateUI()"> 3. Погруженностью в собственные переживания, аутизм: больной отгорожен от внешнего мира, сосредоточен на внутренних переживаниях. Утрачивается интерес к окружающему, контакты с другими людьми формализуются или прекращаются, наблюдается аутистическая отгороженность.</label>
+            </div>
+        </div>
+
+        <!-- 4. G2 -->
+        <div class="panel">
+            <h2>4. Критерии исключения (G2)</h2>
+            <div class="modifier-block" style="background:#fff5f5; border-color:#fc8181;">
+                <label style="font-weight:bold;">G2.1. Аффективные эпизоды:</label>
+                <label><input type="radio" name="affective" value="none" onchange="updateUI()" checked> Аффективных эпизодов не выявлено.</label>
+                <label><input type="radio" name="affective" value="after" onchange="updateUI()"> G1 возникли ДО аффективного эпизода.</label>
+                <label><input type="radio" name="affective" value="before" onchange="updateUI()"> Аффективные симптомы ДО или одновременно с G1 (пересмотр в пользу F30-F39).</label>
+            </div>
+            <div class="modifier-block" style="background:#fff5f5; border-color:#fc8181;">
+                <label style="font-weight:bold;">G2.2. Органические и интоксикационные причины:</label>
+                <label><input type="checkbox" id="exclOrganic" onchange="updateUI()"> Исключено органическое заболевание мозга (F00-F09).</label>
+                <label><input type="checkbox" id="exclSubstance" onchange="updateUI()"> Исключена интоксикация/зависимость/отмена (F1x).</label>
+            </div>
+        </div>
+
+        <!-- 5. Выбор подтипа -->
+        <div class="panel" style="background: #ebf8ff; border-color: #90cdf4;">
+            <h2 style="color: #2b6cb0;">5. Выбор подтипа шизофрении</h2>
+            <div class="auto-suggest">
+                🤖 Авто-предложение подтипа: <span class="picked" id="suggestedSubtypeDisplay">—</span>
+                <a class="reset-link" id="resetLink" onclick="resetManual()">[вернуть авто-выбор]</a>
+            </div>
+            <select id="subtypeSelect" onchange="onSubtypeChange()">
+                <option value="none">-- Выберите подтип --</option>
+                <option value="F20.0">F20.0 — Параноидная шизофрения</option>
+                <option value="F20.1">F20.1 — Гебефренная шизофрения</option>
+                <option value="F20.2">F20.2 — Кататоническая шизофрения</option>
+                <option value="F20.3">F20.3 — Недифференцированная шизофрения</option>
+                <option value="F20.4">F20.4 — Постшизофреническая депрессия</option>
+                <option value="F20.5">F20.5 — Резидуальная (остаточная) шизофрения</option>
+                <option value="F20.6">F20.6 — Простой тип шизофрении</option>
+                <option value="F20.8">F20.8 — Другой тип шизофрении</option>
+                <option value="F20.9">F20.9 — Шизофрения неуточненная</option>
+            </select>
+            <div id="subtypeCriteriaContainer" style="margin-top:15px;"></div>
+        </div>
+
+        <!-- 6. Тип течения и тип ремиссии -->
+        <div class="panel course-panel" style="background:#f0fff4; border-color:#68d391;">
+            <h2 style="border-color:#38a169; color:#22543d;">6. Тип течения и тип ремиссии</h2>
+            <div class="course-remission-grid">
+                <div class="course-col">
+                    <div class="col-title">Тип течения (5-й знак)</div>
+                    <label><input type="radio" name="course" value="none" onchange="updateUI()" checked> Не указан.</label>
+                    <label><input type="radio" name="course" value="0" onchange="updateUI()"> <strong>0</strong> — Непрерывный.</label>
+                    <label><input type="radio" name="course" value="1" onchange="updateUI()"> <strong>1</strong> — Эпизодический с нарастающим дефектом.</label>
+                    <label><input type="radio" name="course" value="2" onchange="updateUI()"> <strong>2</strong> — Эпизодический со стабильным дефектом.</label>
+                    <label><input type="radio" name="course" value="3" onchange="updateUI()"> <strong>3</strong> — Эпизодический ремиттирующий (рекуррентный).</label>
+                    <label><input type="radio" name="course" value="7" onchange="updateUI()"> <strong>7</strong> — Другой тип течения.</label>
+                    <label><input type="radio" name="course" value="9" onchange="updateUI()"> <strong>9</strong> — Период наблюдения &lt;1 года.</label>
+                </div>
+                <div class="remission-col">
+                    <div class="col-title">Тип ремиссии (6-й знак)</div>
+                    <label><input type="radio" name="remission" value="none" onchange="updateUI()" checked> Не указан.</label>
+                    <label><input type="radio" name="remission" value="4" onchange="updateUI()"> <strong>4</strong> — Неполная ремиссия.</label>
+                    <label><input type="radio" name="remission" value="5" onchange="updateUI()"> <strong>5</strong> — Полная ремиссия.</label>
+                    <label><input type="radio" name="remission" value="6" onchange="updateUI()"> <strong>6</strong> — Отсутствие ремиссии.</label>
+                    <label><input type="radio" name="remission" value="8" onchange="updateUI()"> <strong>8</strong> — Другой тип ремиссии.</label>
+                    <label><input type="radio" name="remission" value="9" onchange="updateUI()"> <strong>9</strong> — Ремиссия БДУ.</label>
+                </div>
+            </div>
+            <div style="margin-top:10px; font-size:0.9em; color:#4a5568;">
+                Итоговый код: <strong id="finalCodeDisplay">F20.9</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="resizer" id="dragMe"></div>
+
+    <div class="right-panel-container" id="rightPanel">
+        <div class="right-header">
+            <div class="status-row">
+                <span id="statusBadge" class="status-badge status-error">Ожидание ввода</span>
+            </div>
+            <div id="hintText" style="font-size:13px; color:#4a5568; font-weight:bold;">Заполните критерии G1, G2 и выберите подтип.</div>
+            <div id="conflictContainer" style="margin-top: 10px; display: none; max-height:150px; overflow-y:auto;">
+                <div id="conflictBox" style="background: #fff5f5; border: 1px solid #fc8181; border-radius: 4px; padding: 8px; color: #9b2c2c; font-size:0.85em;">
+                    <div id="conflictTitle" style="font-weight: bold;">⚠️ Обнаружены противоречия:</div>
+                    <div id="conflictMessages" style="white-space: pre-line; margin-top: 5px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="textarea-container">
+            <textarea id="justificationText" class="not-verified" readonly placeholder="Текст обоснования формируется автоматически..."></textarea>
+            <button class="copy-btn" onclick="copyText()">📋 Скопировать обоснование</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// ГЛОБАЛЬНЫЕ
+// ============================================================
+let isManualCode = false;
+
+// ============================================================
+// СВОРАЧИВАНИЕ ПОДГРУПП
+// ============================================================
+function toggleSubgroup(subgroupId, event) {
+    const sg = document.getElementById(subgroupId);
+    if (!sg) return;
+    const isCollapsed = sg.classList.contains('collapsed');
+    const label = sg.previousElementSibling;
+    const btn = label ? label.querySelector('.toggle-btn') : null;
+    if (isCollapsed) {
+        sg.classList.remove('collapsed');
+        if (btn) btn.textContent = '▼';
+    } else {
+        sg.classList.add('collapsed');
+        if (btn) btn.textContent = '▲';
+        sg.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(cb => { cb.checked = false; });
+    }
+    updateUI();
+}
+
+function toggleAllSubgroups(expand) {
+    document.querySelectorAll('.subgroup[id^="sg-"]').forEach(sg => {
+        const label = sg.previousElementSibling;
+        const btn = label ? label.querySelector('.toggle-btn') : null;
+        if (expand) {
+            sg.classList.remove('collapsed');
+            if (btn) btn.textContent = '▼';
+        } else {
+            sg.classList.add('collapsed');
+            if (btn) btn.textContent = '▲';
+            sg.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(cb => { cb.checked = false; });
+        }
+    });
+    updateUI();
+}
+
+// ============================================================
+// RESIZER
+// ============================================================
+const resizer = document.getElementById('dragMe');
+const leftSide = document.getElementById('leftPanel');
+let x = 0, y = 0, leftWidth = 0, leftHeight = 0, isResizing = false;
+
+const mouseMoveHandler = function(e) {
+    if (!isResizing) return;
+    if (window.innerWidth <= 768) {
+        const dy = e.clientY - y;
+        const newHeight = ((leftHeight + dy) * 100) / resizer.parentNode.getBoundingClientRect().height;
+        if (newHeight > 10 && newHeight < 90) leftSide.style.flex = `0 0 ${newHeight}%`;
+    } else {
+        const dx = e.clientX - x;
+        const newWidth = ((leftWidth + dx) * 100) / resizer.parentNode.getBoundingClientRect().width;
+        if (newWidth > 15 && newWidth < 85) leftSide.style.flex = `0 0 ${newWidth}%`;
+    }
+};
+const mouseUpHandler = function() {
+    isResizing = false;
+    document.removeEventListener('mousemove', mouseMoveHandler);
+    document.removeEventListener('mouseup', mouseUpHandler);
+    document.body.style.cursor = 'default';
+};
+resizer.addEventListener('mousedown', function(e) {
+    isResizing = true;
+    x = e.clientX; y = e.clientY;
+    leftWidth = leftSide.getBoundingClientRect().width;
+    leftHeight = leftSide.getBoundingClientRect().height;
+    document.addEventListener('mousemove', mouseMoveHandler);
+    document.addEventListener('mouseup', mouseUpHandler);
+    document.body.style.cursor = window.innerWidth <= 768 ? 'row-resize' : 'col-resize';
+});
+
+// ============================================================
+// ВСПОМОГАТЕЛЬНЫЕ
+// ============================================================
+function getR(name) { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : null; }
+function chk(id) { const el = document.getElementById(id); return el ? el.checked : false; }
+function val(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function getNum(id) { const el = document.getElementById(id); return el && el.value !== '' ? parseFloat(el.value) : null; }
+function getCheckedValues(sel) { return Array.from(document.querySelectorAll(sel + ':checked')).map(n => n.value); }
+function getCheckedCount(sel) { return document.querySelectorAll(sel + ':checked').length; }
+
+function setCounter(id, count, need) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = count + '/' + need;
+    el.classList.remove('ok','bad');
+    if (count >= need) el.classList.add('ok');
+    else if (count > 0) el.classList.add('bad');
+}
+
+function getTotalMonths(yearsId, monthsId) {
+    const years = getNum(yearsId) || 0;
+    const months = getNum(monthsId) || 0;
+    const total = years * 12 + months;
+    return total > 0 ? total : null;
+}
+
+function formatDuration(totalMonths) {
+    if (totalMonths === null) return null;
+    const years = Math.floor(totalMonths / 12);
+    const months = totalMonths % 12;
+    const parts = [];
+    if (years > 0) parts.push(`${years} ${years === 1 ? 'год' : (years >= 2 && years <= 4 ? 'года' : 'лет')}`);
+    if (months > 0) parts.push(`${months} ${months === 1 ? 'месяц' : (months >= 2 && months <= 4 ? 'месяца' : 'месяцев')}`);
+    return parts.length > 0 ? parts.join(' ') : '0 мес.';
+}
+
+// ============================================================
+// G1
+// ============================================================
+function checkG1Criteria() {
+    const g111 = getCheckedCount('.sym-g111');
+    const g112 = getCheckedCount('.sym-g112');
+    const g113 = getCheckedCount('.sym-g113');
+    const g114 = getCheckedCount('.sym-g114');
+    const g121 = getCheckedCount('.sym-g121');
+    const g122 = getCheckedCount('.sym-g122');
+    const g123 = getCheckedCount('.sym-g123');
+    const g124 = getCheckedCount('.sym-g124');
+    const g125 = getCheckedCount('.sym-g125');
+    
+    const g11GroupCount = [g111 > 0, g112 > 0, g113 > 0, g114 > 0].filter(Boolean).length;
+    const g12GroupCount = [g121 > 0, g122 > 0, g123 > 0, g124 > 0, g125 > 0].filter(Boolean).length;
+    
+    const g11HasAny = g11GroupCount >= 1;
+    const g12HasTwo = g12GroupCount >= 2;
+    const g1Satisfied = g11HasAny || g12HasTwo;
+    
+    return {
+        g111, g112, g113, g114, g121, g122, g123, g124, g125,
+        g11GroupCount, g12GroupCount,
+        g11HasAny, g12HasTwo, g1Satisfied,
+        g111Vals: getCheckedValues('.sym-g111'),
+        g112Vals: getCheckedValues('.sym-g112'),
+        g113Vals: getCheckedValues('.sym-g113'),
+        g114Vals: getCheckedValues('.sym-g114'),
+        g121Vals: getCheckedValues('.sym-g121'),
+        g122Vals: getCheckedValues('.sym-g122'),
+        g123Vals: getCheckedValues('.sym-g123'),
+        g124Vals: getCheckedValues('.sym-g124'),
+        g125Vals: getCheckedValues('.sym-g125')
+    };
+}
+
+function checkDuration() {
+    const episodeMonths = getTotalMonths('episodeDurationYears', 'episodeDurationMonths');
+    const observationMonths = getTotalMonths('observationPeriodYears', 'observationPeriodMonths');
+    return {
+        episodeMonths, observationMonths,
+        episodeOk: episodeMonths !== null && episodeMonths >= 1,
+        observationOk: observationMonths !== null && observationMonths >= 12,
+        episodeMissing: episodeMonths === null,
+        observationMissing: observationMonths === null
+    };
+}
+
+// ============================================================
+// АВТО-ПРЕДЛОЖЕНИЕ ПОДТИПА
+// ============================================================
+function suggestSubtype(g1) {
+    const duration = checkDuration();
+    const affective = getR('affective');
+    
+    if (!g1.g1Satisfied) {
+        return { code: 'none', reason: '' };
+    }
+    
+    // Ядра симптоматики
+    const hasDelusions = (g1.g112 + g1.g114) > 0;
+    const hasHallucinations = (g1.g113 + g1.g121) > 0;
+    const hasThoughtDisorderG111 = g1.g111 > 0;
+    const hasPositive = hasDelusions || hasHallucinations || hasThoughtDisorderG111;
+    
+    // ИЗМЕНЕНО: F20.0 требует И бред, И галлюцинации одновременно
+    const hasBothDelusionsAndHallucinations =
+        ((g1.g112 + g1.g114) > 0) && ((g1.g113 + g1.g121) > 0);
+    
+    const hasCatatonia = g1.g123 > 0;
+    
+    const hasEmotionalDisorder = g1.g124 > 0;
+    const hasBehavioralDisorder = g1.g125 > 0;
+    const hasFormalThoughtDisorder = g1.g122 > 0;
+    const hasHebefrenicCore = hasEmotionalDisorder && (hasBehavioralDisorder || hasFormalThoughtDisorder);
+    
+    const hasOnlyNegativeAndBehavioral =
+        (g1.g124 > 0 || g1.g125 > 0) &&
+        !hasPositive &&
+        !hasCatatonia &&
+        !hasFormalThoughtDisorder;
+    
+    // F20.6
+    if (hasOnlyNegativeAndBehavioral) {
+        if (duration.episodeMonths !== null && duration.episodeMonths >= 12) {
+            return {
+                code: 'F20.6',
+                reason: 'Картина напоминает F20.6: только негативные симптомы и/или изменения поведения, ' +
+                        'без бреда, галлюцинаций, кататонии и формальных расстройств мышления; ' +
+                        'длительность эпизода ≥12 мес. Откройте блок F20.6 для подтверждения критериев А, Б, В.'
+            };
+        }
+        if (duration.episodeMonths === null) {
+            return {
+                code: 'F20.3',
+                reason: 'Картина напоминает F20.6 (только негативные/поведенческие симптомы), ' +
+                        'но для подтверждения простого типа требуется длительность ≥12 мес. ' +
+                        'Пока ориентировочно — F20.3.'
+            };
+        }
+    }
+    
+    // F20.2
+    if (hasCatatonia && !hasPositive && !hasHebefrenicCore) {
+        return {
+            code: 'F20.2',
+            reason: 'Преобладают кататонические симптомы без доминирующих бреда, галлюцинаций и ' +
+                    'гебефренических нарушений. Откройте блок F20.2 для подтверждения критерия Б (≥2 недель).'
+        };
+    }
+    
+    // F20.1
+    if (hasHebefrenicCore && !hasPositive && !hasCatatonia) {
+        return {
+            code: 'F20.1',
+            reason: 'Выявлено гебефреническое ядро: эмоциональные нарушения (сглаженность/неадекватность) ' +
+                    'в сочетании с бесцельным/несуразным поведением или формальным расстройством мышления. ' +
+                    'Откройте блок F20.1 для подтверждения критериев Б, В, Г.'
+        };
+    }
+    
+    // F20.0 — требует одновременного наличия бреда И галлюцинаций
+    if (hasBothDelusionsAndHallucinations && !hasCatatonia && !hasHebefrenicCore) {
+        return {
+            code: 'F20.0',
+            reason: 'Одновременно присутствуют бред и галлюцинации без доминирующей кататонии и ' +
+                    'гебефренических нарушений. Откройте блок F20.0 для подтверждения критериев Б и В.'
+        };
+    }
+    
+    // F20.4
+    if (affective === 'after' && hasPositive) {
+        return {
+            code: 'F20.4',
+            reason: 'В анамнезе психотический эпизод, в настоящее время — аффективный эпизод. ' +
+                    'Откройте блок F20.4 для подтверждения критериев А–Д.'
+        };
+    }
+    
+    // F20.3
+    const coreCount = [hasPositive, hasCatatonia, hasHebefrenicCore].filter(Boolean).length;
+    if (coreCount >= 2) {
+        return {
+            code: 'F20.3',
+            reason: 'Смешанная симптоматика, объединяющая признаки более чем одного из подтипов ' +
+                    'F20.0–F20.2. Направление — F20.3 (недифференцированная).'
+        };
+    }
+    
+    return {
+        code: 'F20.3',
+        reason: 'G1 выполнен, но картина не укладывается ни в один из основных подтипов. ' +
+                'Направление — F20.3.'
+    };
+}
+
+// ============================================================
+// СБОРКА ПОЛНОГО КОДА (с типом течения и типом ремиссии)
+// ============================================================
+function getCourseDigit() {
+    const course = getR('course');
+    if (!course || course === 'none') return '';
+    return course;
+}
+
+function getRemissionDigit() {
+    const remission = getR('remission');
+    if (!remission || remission === 'none') return '';
+    return remission;
+}
+
+function getFullCode() {
+    const baseCode = document.getElementById('subtypeSelect').value;
+    if (baseCode === 'none') return 'F20.9';
+    // baseCode = "F20.0"
+    const course = getCourseDigit();
+    const remission = getRemissionDigit();
+    // Если указан хотя бы тип течения — добавляем 5-й знак
+    if (!course) return baseCode;
+    let code = baseCode + course;
+    if (remission) code += remission;
+    return code;
+}
+
+function updateFinalCodeDisplay() {
+    const display = document.getElementById('finalCodeDisplay');
+    display.textContent = getFullCode();
+}
+
+// ============================================================
+// РЕНДЕР КРИТЕРИЕВ ПОДТИПА
+// ============================================================
+function renderSubtypeCriteria(subtypeCode) {
+    const container = document.getElementById('subtypeCriteriaContainer');
+    container.innerHTML = '';
+    
+    const templates = {
+        'F20.0': `
+            <div class="subtype-block">
+                <div class="subtype-title">Критерии F20.0 — Параноидная шизофрения</div>
+                <div class="subgroup">
+                    <div style="font-weight:bold; margin-bottom:8px;">Б. Должны быть выражены бред и галлюцинации:</div>
+                    <label><input type="checkbox" class="sym-F200Б" value="Бред преследования: присутствует чувство преследования со стороны окружающих или неизвестных сил, которые желают причинить вред" onchange="updateUI()"> Бред преследования: присутствует чувство преследования со стороны окружающих или неизвестных сил, которые желают причинить вред.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Бред значения и отношения: имеется уверенность в том, что окружающие люди или события имеют особое, часто негативное значение, направленное непосредственно на данного человека" onchange="updateUI()"> Бред значения и отношения: имеется уверенность в том, что окружающие люди или события имеют особое, часто негативное значение, направленное непосредственно на данного человека.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Бред высокого родства: наблюдается уверенность в родстве с известной или значимой личностью" onchange="updateUI()"> Бред высокого родства: наблюдается уверенность в родстве с известной или значимой личностью.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Бред особой миссии: имеется уверенность в наличии у себя особой миссии или предназначения, часто связанного с великими делами или спасением мира" onchange="updateUI()"> Бред особой миссии: имеется уверенность в наличии у себя особой миссии или предназначения, часто связанного с великими делами или спасением мира.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Бред телесного изменения: присутствует ощущение, что тело изменяется, трансформируется или деформируется каким-то образом" onchange="updateUI()"> Бред телесного изменения: присутствует ощущение, что тело изменяется, трансформируется или деформируется каким-то образом.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Бред ревности: неподтвержденная уверенность в неверности партнера" onchange="updateUI()"> Бред ревности: неподтвержденная уверенность в неверности партнера.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Бред воздействия: имеется уверенность, что оказывается влияние или воздействие внешней силы" onchange="updateUI()"> Бред воздействия: имеется уверенность, что оказывается влияние или воздействие внешней силы.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Бред отношения: имеется уверенность, что окружающие люди или события относятся к данному человеку или имеют к нему особое внимание или намерения, часто с негативным контекстом" onchange="updateUI()"> Бред отношения: имеется уверенность, что окружающие люди или события относятся к данному человеку или имеют к нему особое внимание или намерения, часто с негативным контекстом.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Голоса угрожающего характера: слышит голоса, которые угрожают причинить вред" onchange="updateUI()"> Голоса угрожающего характера: слышит голоса, которые угрожают причинить вред.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Голоса императивного характера: голоса, которые дают команды или приказы, часто требующие выполнения опасных или неадекватных действий" onchange="updateUI()"> Голоса императивного характера: голоса, которые дают команды или приказы, часто требующие выполнения опасных или неадекватных действий.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Голоса комментирующего характера: слышит голоса, которые комментируют действия или мысли, часто в негативном или уничижительном тоне" onchange="updateUI()"> Голоса комментирующего характера: слышит голоса, которые комментируют действия или мысли, часто в негативном или уничижительном тоне.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Голоса повторяющегося характера: слышит повторяющиеся фразы или звуки, которые не имеют реального источника" onchange="updateUI()"> Голоса повторяющегося характера: слышит повторяющиеся фразы или звуки, которые не имеют реального источника.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Обонятельные галлюцинации: присутствует чувство запахов, которых на самом деле нет" onchange="updateUI()"> Обонятельные галлюцинации: присутствует чувство запахов, которых на самом деле нет.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Вкусовые галлюцинации: ощущение вкусов, которых на самом деле нет" onchange="updateUI()"> Вкусовые галлюцинации: ощущение вкусов, которых на самом деле нет.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Ощущения сексуального характера, которые не имеют реальной причины" onchange="updateUI()"> Ощущения сексуального характера, которые не имеют реальной причины.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Ощущения прикосновения, которые кажутся реальными, но не имеют объективной причины" onchange="updateUI()"> Ощущения прикосновения, которые кажутся реальными, но не имеют объективной причины.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Галлюцинации слухового характера: слышит звуки или музыку, которые не имеют реального источника" onchange="updateUI()"> Галлюцинации слухового характера: слышит звуки или музыку, которые не имеют реального источника.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Галлюцинации зрительного характера: видит объекты или людей, которых на самом деле нет" onchange="updateUI()"> Галлюцинации зрительного характера: видит объекты или людей, которых на самом деле нет.</label>
+                    <label><input type="checkbox" class="sym-F200Б" value="Кинестетические галлюцинации: ощущения движения или изменений в теле, которых не существует в реальности" onchange="updateUI()"> Кинестетические галлюцинации: ощущения движения или изменений в теле, которых не существует в реальности.</label>
+                    <div style="font-weight:bold; margin-top:12px; margin-bottom:8px;">В. Эмоциональная сглаженность или неадекватность, кататонические симптомы или разорванная речь не должны доминировать в клинической картине:</div>
+                    <label><input type="checkbox" id="F200В" onchange="updateUI()"> Указанные симптомы не доминируют в клинической картине.</label>
+                </div>
+            </div>
+        `,
+        'F20.1': `
+            <div class="subtype-block">
+                <div class="subtype-title">Критерии F20.1 — Гебефренная шизофрения</div>
+                <div class="subgroup">
+                    <div style="font-weight:bold; margin-bottom:8px;">Б. Должно отмечаться (1) или (2):</div>
+                    <label><input type="radio" name="F201Б" value="Эмоциональная сглаженность" onchange="updateUI()"> (1) Отчетливая и продолжительная эмоциональная сглаженность.</label>
+                    <label><input type="radio" name="F201Б" value="Эмоциональная неадекватность" onchange="updateUI()"> (2) Отчетливая и продолжительная эмоциональная неадекватность.</label>
+                    <div style="font-weight:bold; margin-top:12px; margin-bottom:8px;">В. Должно отмечаться (1) и/или (2):</div>
+                    <label><input type="checkbox" class="sym-F201В" value="Поведение, характеризующееся больше бесцельностью и несуразностью, чем целенаправленностью" onchange="updateUI()"> (1) Поведение, характеризующееся больше бесцельностью и несуразностью, чем целенаправленностью.</label>
+                    <label><input type="checkbox" class="sym-F201В" value="Отчетливое расстройство мышления, проявляющееся разорванной речью" onchange="updateUI()"> (2) Отчетливое расстройство мышления, проявляющееся разорванной речью.</label>
+                    <div style="font-weight:bold; margin-top:12px; margin-bottom:8px;">Г. Если в клинической картине присутствуют галлюцинации или бред:</div>
+                    <label><input type="checkbox" id="F201Г" onchange="updateUI()"> Галлюцинации или бред не доминируют в клинической картине.</label>
+                </div>
+            </div>
+        `,
+        'F20.2': `
+            <div class="subtype-block">
+                <div class="subtype-title">Критерии F20.2 — Кататоническая шизофрения</div>
+                <div class="subgroup">
+                    <div style="font-weight:bold; margin-bottom:8px;">Б. В течение минимум двух недель отчетливо определяется один или более из следующих кататонических симптомов:</div>
+                    <label><input type="checkbox" class="sym-F202Б" value="Ступор: значительное снижение реактивности на внешние стимулы и уменьшение спонтанных движений и активности" onchange="updateUI()"> Ступор: значительное снижение реактивности на внешние стимулы и уменьшение спонтанных движений и активности.</label>
+                    <label><input type="checkbox" class="sym-F202Б" value="Возбуждение: моторная активность без видимой цели, на которую не оказывают влияния внешние стимулы" onchange="updateUI()"> Возбуждение: моторная активность без видимой цели, на которую не оказывают влияния внешние стимулы.</label>
+                    <label><input type="checkbox" class="sym-F202Б" value="Застывание: произвольное принятие и сохранение неадекватных или причудливых поз" onchange="updateUI()"> Застывание: произвольное принятие и сохранение неадекватных или причудливых поз.</label>
+                    <label><input type="checkbox" class="sym-F202Б" value="Негативизм: сопротивление без видимых мотивов всем инструкциям и попыткам сдвинуть с места, или даже движение в противоположном направлении" onchange="updateUI()"> Негативизм: сопротивление без видимых мотивов всем инструкциям и попыткам сдвинуть с места, или даже движение в противоположном направлении.</label>
+                    <label><input type="checkbox" class="sym-F202Б" value="Ригидность: сохранение ригидной позы несмотря на попытки изменить ее" onchange="updateUI()"> Ригидность: сохранение ригидной позы несмотря на попытки изменить ее.</label>
+                    <label><input type="checkbox" class="sym-F202Б" value="Восковая гибкость: сохранение членов тела в положении, которое ему придается другими людьми" onchange="updateUI()"> Восковая гибкость: сохранение членов тела в положении, которое ему придается другими людьми.</label>
+                    <label><input type="checkbox" class="sym-F202Б" value="Автоматическая подчиняемость: автоматическое выполнение инструкций" onchange="updateUI()"> Автоматическая подчиняемость: автоматическое выполнение инструкций.</label>
+                </div>
+            </div>
+        `,
+        'F20.3': `
+            <div class="subtype-block">
+                <div class="subtype-title">Критерии F20.3 — Недифференцированная шизофрения</div>
+                <div class="subgroup">
+                    <label><input type="radio" name="F203Б" value="Симптоматика недостаточна для выявления критериев любого из подтипов F20.0, F20.1, F20.2, F20.4 или F20.5" onchange="updateUI()"> Симптоматика недостаточна для выявления критериев любого из подтипов F20.0, F20.1, F20.2, F20.4 или F20.5.</label>
+                    <label><input type="radio" name="F203Б" value="Симптомов так много, что выявляются критерии более чем одного из подтипов шизофрении" onchange="updateUI()"> Симптомов так много, что выявляются критерии более чем одного из подтипов шизофрении.</label>
+                </div>
+            </div>
+        `,
+        'F20.4': `
+            <div class="subtype-block">
+                <div class="subtype-title">Критерии F20.4 — Постшизофреническая депрессия</div>
+                <div class="subgroup">
+                    <label><input type="checkbox" id="F204А" onchange="updateUI()"> А. Общие критерии шизофрении отсутствуют в настоящее время, но выявлялись в последние 12 месяцев.</label>
+                    <div style="font-weight:bold; margin-top:10px; margin-bottom:6px;">Б. Сохраняется некоторая симптоматика из общих критериев шизофрении:</div>
+                    <label><input type="checkbox" class="sym-F204Б" value="Хронические галлюцинации, сопровождающиеся бредом" onchange="updateUI()"> Хронические галлюцинации, сопровождающиеся бредом.</label>
+                    <label><input type="checkbox" class="sym-F204Б" value="Перерывы в мышлении, неологизмы" onchange="updateUI()"> Перерывы в мышлении, неологизмы.</label>
+                    <label><input type="checkbox" class="sym-F204Б" value="Кататоническое поведение" onchange="updateUI()"> Кататоническое поведение.</label>
+                    <label><input type="checkbox" class="sym-F204Б" value="Негативные симптомы" onchange="updateUI()"> Негативные симптомы.</label>
+                    <label style="margin-top:10px;"><input type="checkbox" id="F204В" onchange="updateUI()"> В. Депрессивные симптомы наблюдаются более двух недель.</label>
+                    <div style="font-weight:bold; margin-top:10px; margin-bottom:6px;">Г. Как минимум два из трёх:</div>
+                    <label><input type="checkbox" class="sym-F204Г" value="Депрессивное настроение" onchange="updateUI()"> Депрессивное настроение.</label>
+                    <label><input type="checkbox" class="sym-F204Г" value="Снижение интереса или удовольствия от деятельности" onchange="updateUI()"> Снижение интереса или удовольствия от деятельности.</label>
+                    <label><input type="checkbox" class="sym-F204Г" value="Снижение энергии и повышение утомляемости" onchange="updateUI()"> Снижение энергии и повышение утомляемости.</label>
+                    <div style="font-weight:bold; margin-top:10px; margin-bottom:6px;">Д. Дополнительные симптомы (всего Г+Д ≥ 4):</div>
+                    <label><input type="checkbox" class="sym-F204Д" value="Снижение уверенности и самооценки" onchange="updateUI()"> Снижение уверенности и самооценки.</label>
+                    <label><input type="checkbox" class="sym-F204Д" value="Беспричинное чувство самоосуждения или вины" onchange="updateUI()"> Беспричинное чувство самоосуждения или вины.</label>
+                    <label><input type="checkbox" class="sym-F204Д" value="Повторяющиеся мысли о смерти или суициде" onchange="updateUI()"> Повторяющиеся мысли о смерти или суициде.</label>
+                    <label><input type="checkbox" class="sym-F204Д" value="Уменьшение способности концентрироваться" onchange="updateUI()"> Уменьшение способности концентрироваться.</label>
+                    <label><input type="checkbox" class="sym-F204Д" value="Нарушение психомоторной активности" onchange="updateUI()"> Нарушение психомоторной активности.</label>
+                    <label><input type="checkbox" class="sym-F204Д" value="Нарушение сна" onchange="updateUI()"> Нарушение сна.</label>
+                    <label><input type="checkbox" class="sym-F204Д" value="Изменение аппетита" onchange="updateUI()"> Изменение аппетита.</label>
+                </div>
+            </div>
+        `,
+        'F20.5': `
+            <div class="subtype-block">
+                <div class="subtype-title">Критерии F20.5 — Резидуальная (остаточная) шизофрения</div>
+                <div class="subgroup">
+                    <label><input type="checkbox" id="F205А" onchange="updateUI()"> А. Общие критерии шизофрении (F20.0–F20.3) отчетливо наблюдались в прошлом, но в настоящее время они отсутствуют.</label>
+                    <div style="font-weight:bold; margin-top:10px; margin-bottom:6px;">Б. На протяжении предшествующих 12 месяцев должны присутствовать минимум 4 из числа следующих «негативных» симптомов:</div>
+                    <label><input type="checkbox" class="sym-F205Б" value="Психомоторная заторможенность или гипоактивность" onchange="updateUI()"> Психомоторная заторможенность или гипоактивность.</label>
+                    <label><input type="checkbox" class="sym-F205Б" value="Отчетливая эмоциональная сглаженность" onchange="updateUI()"> Отчетливая эмоциональная сглаженность.</label>
+                    <label><input type="checkbox" class="sym-F205Б" value="Пассивность и отсутствие инициативы" onchange="updateUI()"> Пассивность и отсутствие инициативы.</label>
+                    <label><input type="checkbox" class="sym-F205Б" value="Обеднение речи по объему или содержанию" onchange="updateUI()"> Обеднение речи по объему или содержанию.</label>
+                    <label><input type="checkbox" class="sym-F205Б" value="Бедность невербального общения, определяемая по мимическому выражению лица, контактности во взгляде, модуляции голоса или позы" onchange="updateUI()"> Бедность невербального общения, определяемая по мимическому выражению лица, контактности во взгляде, модуляции голоса или позы.</label>
+                    <label><input type="checkbox" class="sym-F205Б" value="Низкая социальная продуктивность, плохой уход за собой" onchange="updateUI()"> Низкая социальная продуктивность, плохой уход за собой.</label>
+                    <label style="margin-top:10px;">Длительность негативных симптомов (мес.): <input type="number" id="F205duration" min="0" max="600" step="1" placeholder="≥12" oninput="updateUI()"></label>
+                </div>
+            </div>
+        `,
+        'F20.6': `
+            <div class="subtype-block">
+                <div class="subtype-title">Критерии F20.6 — Простой тип шизофрении</div>
+                <div class="subgroup">
+                    <div style="font-weight:bold; margin-bottom:6px;">А. Медленное прогрессирующее развитие на протяжении не менее года всех трех признаков:</div>
+                    <label><input type="checkbox" class="sym-F206А" value="Отчетливое изменение преморбидной личности, проявляющееся потерей влечений и интересов, бездеятельностью и бесцельным поведением, самопоглощенностью и социальной аутизацией" onchange="updateUI()"> Отчетливое изменение преморбидной личности, проявляющееся потерей влечений и интересов, бездеятельностью и бесцельным поведением, самопоглощенностью и социальной аутизацией.</label>
+                    <label><input type="checkbox" class="sym-F206А" value="Постепенное появление и углубление «негативных» симптомов: выраженная апатия, обеднение речи, гипоактивность, эмоциональная сглаженность, пассивность и отсутствие инициативы, бедность невербального общения" onchange="updateUI()"> Постепенное появление и углубление «негативных» симптомов: выраженная апатия, обеднение речи, гипоактивность, эмоциональная сглаженность, пассивность и отсутствие инициативы, бедность невербального общения.</label>
+                    <label><input type="checkbox" class="sym-F206А" value="Отчетливое снижение социальной, учебной или профессиональной продуктивности" onchange="updateUI()"> Отчетливое снижение социальной, учебной или профессиональной продуктивности.</label>
+                    <div style="font-weight:bold; margin-top:12px; margin-bottom:6px;">Б. Отсутствие симптомов, характерных для других типов шизофрении:</div>
+                    <label><input type="checkbox" id="F206Б" onchange="updateUI()"> Отсутствие в какое бы то ни было время позитивных симптомов, на которые указывалось в G1 общих критериев, а также галлюцинаций или достаточно полно сформировавшихся бредовых идей любого вида. Клинический случай никогда не отвечал критериям любого другого типа шизофрении или любого другого психотического расстройства.</label>
+                    <div style="font-weight:bold; margin-top:12px; margin-bottom:6px;">В. Отсутствие данных за деменцию или органическое психическое расстройство:</div>
+                    <label><input type="checkbox" id="F206В" onchange="updateUI()"> Отсутствие данных за деменцию или органическое психическое расстройство.</label>
+                </div>
+            </div>
+        `,
+        'F20.8': `
+            <div class="subtype-block">
+                <div class="subtype-title">Критерии F20.8 — Другой тип шизофрении</div>
+                <div class="subgroup">
+                    <label><input type="radio" name="F208Б" value="Ипохондрическая шизофрения" onchange="updateUI()"> Ипохондрическая шизофрения. Характеризуется преобладанием ипохондрических переживаний с психотическим содержанием. Отсутствуют адекватные медицинские подтверждения физических симптомов.</label>
+                    <label><input type="radio" name="F208Б" value="Сенестопатическая шизофрения" onchange="updateUI()"> Сенестопатическая шизофрения. Основу клинической картины составляют причудливые сенестопатические феномены.</label>
+                    <label><input type="radio" name="F208Б" value="Детский тип шизофрении" onchange="updateUI()"> Детский тип шизофрении. Характеризуется ранним началом заболевания, нарушением эмоциональной и социальной сфер, а также когнитивным и речевым развитием. Могут наблюдаться галлюцинации с причудливым содержанием и прогрессирующее нарастание негативных симптомов.</label>
+                    <label><input type="radio" name="F208Б" value="Атипичные формы шизофрении" onchange="updateUI()"> Атипичные формы шизофрении. Включают смешанные или нетипичные симптомы, такие как экзотические бредовые идеи, одновременное наличие нескольких типов галлюцинаций и нерегулярное течение заболевания с эпизодами обострения.</label>
+                    <label><input type="radio" name="F208Б" value="Другие установленные типы шизофрении" onchange="updateUI()"> Другие установленные типы шизофрении. Включают редкие формы, такие как преобладание когнитивных нарушений, доминирующая тревожно-депрессивная симптоматика или затяжное течение с мягкой симптоматикой.</label>
+                    <label style="margin-top:8px;">Свободное описание (если нужно): <input type="text" id="F208other" placeholder="Уточните..." oninput="updateUI()"></label>
+                </div>
+            </div>
+        `,
+        'F20.9': `
+            <div class="subtype-block">
+                <div class="subtype-title">F20.9 — Шизофрения неуточненная</div>
+                <div class="subgroup">
+                    <p style="font-size:0.9em; color:#4a5568;">Клиническая картина соответствует общим критериям F20, но недостаточно данных для определения конкретного подтипа. Уточните критерии F20.0–F20.8.</p>
+                </div>
+            </div>
+        `
+    };
+    
+    if (subtypeCode && templates[subtypeCode]) {
+        container.innerHTML = templates[subtypeCode];
+    }
+}
+
+// ============================================================
+// ОБРАБОТЧИК СМЕНЫ ПОДТИПА
+// ============================================================
+function onSubtypeChange() {
+    isManualCode = true;
+    const subtypeCode = document.getElementById('subtypeSelect').value;
+    renderSubtypeCriteria(subtypeCode);
+    updateUI();
+}
+
+function resetManual() {
+    isManualCode = false;
+    updateUI();
+}
+
+// ============================================================
+// ВАЛИДАЦИЯ
+// ============================================================
+function validateF20() {
+    const g1 = checkG1Criteria();
+    const duration = checkDuration();
+    const affective = getR('affective');
+    const exclOrganic = chk('exclOrganic');
+    const exclSubstance = chk('exclSubstance');
+    const course = getR('course');
+    const remission = getR('remission');
+    
+    const result = {
+        isValid: false,
+        status: 'error',
+        statusText: 'Критерии не достигнуты',
+        hint: 'Заполните критерии.',
+        blockTextGen: false,
+        blockReason: '',
+        suggestedCode: 'none',
+        suggestedReason: '',
+        conflicts: []
+    };
+    
+    if (!g1.g1Satisfied) {
+        result.blockTextGen = true;
+        result.blockReason = 'Не выполнены общие критерии G1 (нужен минимум 1 симптом из G1.1 или 2 из G1.2).';
+        return result;
+    }
+    
+    if (duration.episodeMissing) {
+        result.conflicts.push('ℹ️ Длительность текущего эпизода не указана. Для подтверждения F20 требуется минимум 1 мес.');
+    } else if (!duration.episodeOk) {
+        result.conflicts.push(`⚠️ Длительность эпизода ${formatDuration(duration.episodeMonths)} меньше требуемого минимума (1 мес.).`);
+    }
+    
+    // Проверки типа течения и периода наблюдения
+    if (course && course !== 'none' && course !== '9') {
+        if (duration.observationMissing) {
+            result.conflicts.push('⚠️ Указан тип течения (0/1/2/3/7), но не указан период наблюдения. Для определения типа течения требуется наблюдение ≥12 мес.');
+        } else if (duration.observationMonths < 12) {
+            result.conflicts.push(`⚠️ Указан тип течения "${course}", но период наблюдения (${formatDuration(duration.observationMonths)}) меньше 12 мес. Тип течения не может быть определён (требуется код F20.x9).`);
+        }
+    }
+    if (course === '9' && duration.observationMonths !== null && duration.observationMonths >= 12) {
+        result.conflicts.push(`⚠️ Указан тип течения "9" (период наблюдения <1 года), но период наблюдения составляет ${formatDuration(duration.observationMonths)} (≥12 мес.). Тип течения может быть определён.`);
+    }
+    
+    // Проверки типа ремиссии
+    if (remission && remission !== 'none') {
+        // Ремиссия может быть указана только при отсутствии острого эпизода. 
+        // Если острая симптоматика G1 активна и указана ремиссия — это противоречие.
+        // Но в рамках данной формы это отметим мягко, т.к. ремиссия может быть по текущему эпизоду.
+        if (remission === '5' && g1.g1Satisfied) {
+            // Полная ремиссия при выполненном G1 — противоречие (G1 должен отсутствовать)
+            result.conflicts.push('ℹ️ Указан тип ремиссии "5" (полная ремиссия), но при этом выполнены общие критерии G1. Полная ремиссия предполагает отсутствие активной психотической симптоматики — уточните.');
+        }
+    }
+    
+    if (affective === 'before') result.conflicts.push('⚠️ Аффективные симптомы возникли до или одновременно с G1 — требуется пересмотр в пользу F30-F39.');
+    if (!exclOrganic) result.conflicts.push('⚠️ Не исключено органическое заболевание мозга (F00-F09).');
+    if (!exclSubstance) result.conflicts.push('⚠️ Не исключена интоксикация/зависимость/отмена (F1x).');
+    
+    const suggested = suggestSubtype(g1);
+    result.suggestedCode = suggested.code;
+    result.suggestedReason = suggested.reason;
+    
+    if (suggested.code === 'none') {
+        result.suggestedCode = 'none';
+        result.suggestedReason = 'Подтип не определён.';
+    }
+    
+    const finalCode = document.getElementById('subtypeSelect').value;
+    
+    // ---- F20.0 ----
+    if (finalCode === 'F20.0') {
+        const f200B = getCheckedCount('.sym-F200Б');
+        const f200V = chk('F200В');
+        if (f200B === 0) result.conflicts.push('⚠️ F20.0: не отмечены бред/галлюцинации в блоке Б.');
+        if (!f200V) result.conflicts.push('⚠️ F20.0: не подтверждено, что другие симптомы не доминируют (критерий В).');
+        const hasDelusionsG1 = (g1.g112 + g1.g114) > 0;
+        const hasHallucinationsG1 = (g1.g113 + g1.g121) > 0;
+        if (!hasDelusionsG1 || !hasHallucinationsG1) {
+            result.conflicts.push('⚠️ F20.0: в общей панели G1 должны быть одновременно отмечены И бред, И галлюцинации (критерий Б F20.0). Сейчас: бред — ' + (hasDelusionsG1 ? 'есть' : 'нет') + ', галлюцинации — ' + (hasHallucinationsG1 ? 'есть' : 'нет') + '.');
+        }
+        if (g1.g111 > 0) {
+            result.conflicts.push('ℹ️ F20.0: одновременно с бредом/галлюцинациями отмечены симптомы G1.1(1) («эхо»/вкладывание/отнятие/открытость мыслей, наплывы). Это не противоречит F20.0 — критерий В ограничивает лишь доминирование эмоциональной сглаженности, кататонии и разорванной речи.');
+        }
+        if (g1.g124 > 0 && g1.g125 > 0) {
+            result.conflicts.push('ℹ️ F20.0: отмечены симптомы негативного спектра и изменения поведения. Убедитесь, что бред и галлюцинации доминируют в клинической картине (критерий В F20.0).');
+        }
+    }
+    
+    // ---- F20.1 ----
+    if (finalCode === 'F20.1') {
+        const f201B = getR('F201Б');
+        const f201V = getCheckedCount('.sym-F201В');
+        if (!f201B) result.conflicts.push('⚠️ F20.1: не выбран критерий Б.');
+        if (f201V === 0) result.conflicts.push('⚠️ F20.1: не выбран критерий В.');
+        if (g1.g124 === 0) {
+            result.conflicts.push('⚠️ F20.1: в общей панели G1 не отмечены эмоциональные нарушения (сглаженность/неадекватность, подгруппа G1.2(4)).');
+        }
+        if (g1.g125 === 0 && g1.g122 === 0) {
+            result.conflicts.push('⚠️ F20.1: в общей панели G1 не отмечены бесцельность/аутизация (G1.2(5)) или формальное расстройство мышления (G1.2(2)).');
+        }
+        const hasPositiveG1 = (g1.g111 + g1.g112 + g1.g113 + g1.g114 + g1.g121) > 0;
+        if (hasPositiveG1) {
+            result.conflicts.push('ℹ️ F20.1: в общей панели G1 отмечены позитивные симптомы. Это допустимо, если они не доминируют в клинической картине (критерий Г F20.1).');
+        }
+    }
+    
+    // ---- F20.2 ----
+    if (finalCode === 'F20.2') {
+        const f202B = getCheckedCount('.sym-F202Б');
+        if (f202B === 0) result.conflicts.push('⚠️ F20.2: не отмечены кататонические симптомы в блоке Б.');
+        if (g1.g123 === 0) {
+            result.conflicts.push('⚠️ F20.2: в общей панели G1 не отмечена кататония (подгруппа G1.2(3)).');
+        }
+        const hasPositiveG1 = (g1.g111 + g1.g112 + g1.g113 + g1.g114 + g1.g121) > 0;
+        if (hasPositiveG1) {
+            result.conflicts.push('ℹ️ F20.2: в общей панели G1 отмечены позитивные симптомы. Это допустимо, если кататония доминирует в клинической картине.');
+        }
+    }
+    
+    // ---- F20.3 ----
+    if (finalCode === 'F20.3') {
+        const f203B = getR('F203Б');
+        if (!f203B) result.conflicts.push('⚠️ F20.3: не выбран критерий Б.');
+    }
+    
+    // ---- F20.4 ----
+    if (finalCode === 'F20.4') {
+        const f204A = chk('F204А');
+        const f204B = getCheckedCount('.sym-F204Б');
+        const f204V = chk('F204В');
+        const f204G = getCheckedCount('.sym-F204Г');
+        const f204D = getCheckedCount('.sym-F204Д');
+        if (!f204A) result.conflicts.push('⚠️ F20.4: не подтверждено, что G1 отсутствуют сейчас.');
+        if (f204B === 0) result.conflicts.push('⚠️ F20.4: не отмечена сохраняющаяся симптоматика.');
+        if (!f204V) result.conflicts.push('⚠️ F20.4: не подтверждено, что депрессивные симптомы >2 нед.');
+        if (f204G < 2) result.conflicts.push('⚠️ F20.4: нужно минимум 2 симптома из Г.');
+        if ((f204G + f204D) < 4) result.conflicts.push('⚠️ F20.4: всего Г+Д должно быть ≥4.');
+    }
+    
+    // ---- F20.5 ----
+    if (finalCode === 'F20.5') {
+        const f205A = chk('F205А');
+        const f205B = getCheckedCount('.sym-F205Б');
+        const f205Dur = getNum('F205duration');
+        if (!f205A) result.conflicts.push('⚠️ F20.5: не подтверждено, что G1 были в прошлом.');
+        if (f205B < 4) result.conflicts.push('⚠️ F20.5: нужно минимум 4 негативных симптома.');
+        if (f205Dur === null || f205Dur < 12) result.conflicts.push('⚠️ F20.5: длительность должна быть ≥12 мес.');
+    }
+    
+    // ---- F20.6 ----
+    if (finalCode === 'F20.6') {
+        const f206A = getCheckedCount('.sym-F206А');
+        const f206B = chk('F206Б');
+        const f206V = chk('F206В');
+        if (f206A < 3) result.conflicts.push('⚠️ F20.6: нужно 3 признака из А.');
+        if (!f206B) result.conflicts.push('⚠️ F20.6: не подтверждено отсутствие позитивных симптомов.');
+        if (!f206V) result.conflicts.push('⚠️ F20.6: не исключены деменция/органическое расстройство.');
+        if ((g1.g111 + g1.g112 + g1.g113 + g1.g114) > 0 || g1.g121 > 0) result.conflicts.push('⚠️ F20.6: выявлены позитивные симптомы.');
+        if (duration.episodeMonths === null) {
+            result.conflicts.push('⚠️ F20.6: длительность эпизода не указана. Для простого типа требуется ≥12 мес.');
+        } else if (duration.episodeMonths < 12) {
+            result.conflicts.push(`⚠️ F20.6: длительность эпизода (${formatDuration(duration.episodeMonths)}) меньше требуемых 12 мес. Для простого типа необходимо прогрессирование симптоматики на протяжении не менее года.`);
+        }
+    }
+    
+    // ---- F20.8 ----
+    if (finalCode === 'F20.8') {
+        const f208B = getR('F208Б');
+        if (!f208B) result.conflicts.push('⚠️ F20.8: не выбран вариант.');
+    }
+    
+    // ---- Итоговый статус ----
+    if (result.conflicts.length > 0) {
+        const realConflicts = result.conflicts.filter(c => c.startsWith('⚠️'));
+        const notes = result.conflicts.filter(c => c.startsWith('ℹ️'));
+        if (realConflicts.length > 0) {
+            result.status = 'conflict';
+            result.statusText = `⚠️ Противоречия (${realConflicts.length})`;
+            result.hint = 'Обнаружены клинические противоречия.';
+        } else {
+            result.status = 'info';
+            result.statusText = `ℹ️ Замечание (${notes.length})`;
+            result.hint = 'Есть замечания, требующие уточнения.';
+        }
+    } else if (suggested.code === 'none' || finalCode === 'none') {
+        result.status = 'info';
+        result.statusText = 'ℹ️ Базовое обоснование готово';
+        result.hint = 'G1 и G2 заполнены. Уточните критерии подтипа.';
+    } else if (duration.episodeMissing) {
+        result.status = 'info';
+        result.statusText = 'ℹ️ Требуется длительность эпизода';
+        result.hint = 'Укажите длительность для подтверждения F20.';
+    } else {
+        result.status = 'success';
+        result.statusText = '✅ Критерии выполнены';
+        result.hint = 'Все критерии соответствуют выбранному подтипу.';
+    }
+    
+    result.isValid = true;
+    return result;
+}
+
+// ============================================================
+// ОБНОВЛЕНИЕ UI
+// ============================================================
+function updateUI() {
+    ['episodeDurationYears', 'episodeDurationMonths', 'observationPeriodYears', 'observationPeriodMonths'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value && parseFloat(el.value) < 0) el.value = 0;
+    });
+    ['episodeDurationMonths', 'observationPeriodMonths'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value && parseFloat(el.value) > 11) el.value = 11;
+    });
+
+    const g1 = checkG1Criteria();
+    setCounter('g11Counter', g1.g11GroupCount, 1);
+    setCounter('g12Counter', g1.g12GroupCount, 2);
+
+    const suggested = suggestSubtype(g1);
+    document.getElementById('suggestedSubtypeDisplay').textContent = 
+        suggested.code !== 'none' ? suggested.code + ' (' + suggested.reason + ')' : '—';
+
+    const sel = document.getElementById('subtypeSelect');
+    const prevValue = sel.value;
+    if (!isManualCode && suggested.code !== 'none') sel.value = suggested.code;
+    
+    if (sel.value !== prevValue || !document.getElementById('subtypeCriteriaContainer').innerHTML.trim()) {
+        renderSubtypeCriteria(sel.value);
+        if (!isManualCode && suggested.code !== 'none') {
+            const container = document.getElementById('subtypeCriteriaContainer');
+            const hint = document.createElement('div');
+            hint.className = 'auto-hint';
+            hint.innerHTML = `<strong>🤖 Автопредложение: ${suggested.code}.</strong> ${suggested.reason}`;
+            container.insertBefore(hint, container.firstChild);
+        }
+    }
+
+    document.getElementById('resetLink').style.display = isManualCode ? 'inline' : 'none';
+    updateFinalCodeDisplay();
+
+    const validation = validateF20();
+    const badge = document.getElementById('statusBadge');
+    const hint = document.getElementById('hintText');
+    const tArea = document.getElementById('justificationText');
+    badge.className = 'status-badge status-' + validation.status;
+    badge.textContent = validation.statusText;
+    hint.textContent = validation.hint;
+
+    // Контейнер конфликтов/замечаний
+    const cCont = document.getElementById('conflictContainer');
+    const cBox = document.getElementById('conflictBox');
+    const cTitle = document.getElementById('conflictTitle');
+    if (validation.conflicts.length > 0) {
+        const hasRealConflicts = validation.conflicts.some(c => c.startsWith('⚠️'));
+        if (hasRealConflicts) {
+            cBox.style.background = '#fff5f5';
+            cBox.style.borderColor = '#fc8181';
+            cBox.style.color = '#9b2c2c';
+            cTitle.textContent = '⚠️ Обнаружены противоречия:';
+        } else {
+            cBox.style.background = '#ebf8ff';
+            cBox.style.borderColor = '#90cdf4';
+            cBox.style.color = '#2b6cb0';
+            cTitle.textContent = 'ℹ️ Замечания:';
+        }
+        cCont.style.display = 'block';
+        document.getElementById('conflictMessages').innerHTML = validation.conflicts.join('<br>');
+    } else {
+        cCont.style.display = 'none';
+    }
+
+    if (typeof generateJustificationText === 'function') {
+        const text = generateJustificationText(validation, g1);
+        if (validation.blockTextGen) {
+            tArea.value = '';
+            tArea.className = 'not-verified';
+        } else if (validation.conflicts.some(c => c.startsWith('⚠️'))) {
+            tArea.value = text;
+            tArea.className = 'conflict';
+        } else if (validation.status === 'info') {
+            tArea.value = text;
+            tArea.className = 'info-mode';
+        } else {
+            tArea.value = text;
+            tArea.className = 'verified';
+        }
+    }
+}
+
+// ============================================================
+// ГЕНЕРАЦИЯ ТЕКСТА
+// ============================================================
+function generateJustificationText(validation, g1) {
+    if (validation.blockTextGen) return '';
+    
+    const parts = [];
+    const duration = checkDuration();
+    const affective = getR('affective');
+    const exclOrganic = chk('exclOrganic');
+    const exclSubstance = chk('exclSubstance');
+    const finalCode = document.getElementById('subtypeSelect').value;
+    const course = getR('course');
+    const remission = getR('remission');
+    
+    let srcs = getCheckedValues('.info-src');
+    if (val('src_other')) srcs.push(val('src_other'));
+    if (srcs.length > 0) parts.push(`Источники информации: ${srcs.join(', ')}.`);
+    
+    parts.push(`\nОбоснование диагноза.`);
+    parts.push(`\n1. На основании выявленных общих критериев шизофрении:`);
+    
+    if (g1.g11HasAny) {
+        parts.push(`\nВыполнен критерий G1.1 (минимум 1 симптом из подгрупп (1)–(4)):`);
+        if (g1.g111 > 0) {
+            parts.push(`\nРасстройства мышления («эхо» мысли, вкладывание/отнятие, открытость, наплывы):`);
+            g1.g111Vals.forEach(v => parts.push(`— ${v}.`));
+        }
+        if (g1.g112 > 0) {
+            parts.push(`\nБред воздействия или влияния; бредовое восприятие:`);
+            g1.g112Vals.forEach(v => parts.push(`— ${v}.`));
+        }
+        if (g1.g113 > 0) {
+            parts.push(`\nГаллюцинаторные «голоса»:`);
+            g1.g113Vals.forEach(v => parts.push(`— ${v}.`));
+        }
+        if (g1.g114 > 0) {
+            parts.push(`\nСтойкие бредовые идеи (культурно неадекватные):`);
+            g1.g114Vals.forEach(v => parts.push(`— ${v}.`));
+        }
+    }
+    
+    if (g1.g12GroupCount > 0) {
+        if (g1.g12HasTwo) {
+            parts.push(`\nВыполнен критерий G1.2 (минимум 2 подгруппы симптомов из (1)–(5)):`);
+        } else if (g1.g11HasAny) {
+            parts.push(`\nДополнительно отмечены симптомы, относящиеся к G1.2 (самостоятельно критерий G1.2 не достигает порога в 2 подгруппы):`);
+        }
+        if (g1.g121 > 0) {
+            parts.push(`\nХронические галлюцинации (ежедневно ≥1 мес.) с бредом без аффекта:`);
+            g1.g121Vals.forEach(v => parts.push(`— ${v}.`));
+        }
+        if (g1.g122 > 0) {
+            parts.push(`\nПерерывы в мышлении, паралогичность, неологизмы, разорванность речи:`);
+            g1.g122Vals.forEach(v => parts.push(`— ${v}.`));
+        }
+        if (g1.g123 > 0) {
+            parts.push(`\nКататоническое поведение:`);
+            g1.g123Vals.forEach(v => parts.push(`— ${v}.`));
+        }
+        if (g1.g124 > 0) {
+            parts.push(`\nНаблюдается «негативная» симптоматика:`);
+            g1.g124Vals.forEach(v => parts.push(`— ${v}.`));
+        }
+        if (g1.g125 > 0) {
+            parts.push(`\nДостоверные и выраженные изменения общего качества поведения, проявляющиеся:`);
+            g1.g125Vals.forEach(v => parts.push(`— ${v}.`));
+        }
+    }
+
+    if (g1.g11HasAny && g1.g12HasTwo) {
+        parts.push(`\nТаким образом, одновременно выполнены критерии G1.1 и G1.2.`);
+    }
+    
+    if (duration.episodeMonths !== null) {
+        parts.push(`\nЭпизод длился ${formatDuration(duration.episodeMonths)} (не менее одного месяца).`);
+    } else {
+        parts.push(`\nДлительность эпизода не указана (требуется уточнение — для подтверждения F20 необходимо не менее одного месяца).`);
+    }
+    
+    if (duration.observationMonths !== null) {
+        parts.push(`\nПериод наблюдения за пациентом составил ${formatDuration(duration.observationMonths)}.`);
+    } else {
+        parts.push(`\nПериод наблюдения за пациентом не указан.`);
+    }
+    
+    if (affective === 'none') parts.push(`\n2. Случай не отвечает критериям аффективного эпизода.`);
+    else if (affective === 'after') parts.push(`\n2. Случай отвечает критериям аффективного эпизода, но общие критерии шизофрении возникли до развития расстройства настроения.`);
+    else if (affective === 'before') parts.push(`\n2. ⚠️ Случай отвечает критериям аффективного эпизода, и аффективные симптомы возникли до или одновременно с общими критериями шизофрении. Требуется пересмотр диагноза в пользу F30-F39.`);
+    
+    if (exclOrganic || exclSubstance) {
+        parts.push(`\n3. Расстройство не может быть приписано органическому заболеванию мозга (F00-F09) или алкогольной или наркотической интоксикации (F1x.0), зависимости (F1x.2) или состоянию отмены (F1x.3 и F1x.4).`);
+    } else {
+        parts.push(`\n3. ⚠️ Не исключены органическое заболевание мозга (F00-F09) и/или интоксикация/зависимость/отмена (F1x). Требуется дообследование.`);
+    }
+    
+    const subtypeOption = document.querySelector(`#subtypeSelect option[value="${finalCode}"]`);
+    const subtypeText = subtypeOption ? subtypeOption.text : finalCode;
+    
+    if (finalCode === 'F20.0') {
+        const f200B = getCheckedValues('.sym-F200Б');
+        const f200V = chk('F200В');
+        if (f200B.length > 0) parts.push(`\n4. Учитывая выраженность следующих симптомов: ${f200B.join(', ')}.`);
+        if (f200V) parts.push(`\n5. Остальные симптомы (эмоциональная сглаженность/неадекватность, кататония, разорванная речь) не доминируют в клинической картине.`);
+    } else if (finalCode === 'F20.1') {
+        const f201B = getR('F201Б');
+        const f201V = getCheckedValues('.sym-F201В');
+        const f201G = chk('F201Г');
+        const hebSymptoms = [];
+        if (f201B) hebSymptoms.push(`отчетливая и продолжительная ${f201B.toLowerCase()}`);
+        f201V.forEach(v => hebSymptoms.push(v));
+        if (hebSymptoms.length > 0) parts.push(`\n4. Учитывая выраженность следующих симптомов: ${hebSymptoms.join(', ')}.`);
+        if (f201G) parts.push(`\n5. Галлюцинации или бред не доминируют в клинической картине.`);
+    } else if (finalCode === 'F20.2') {
+        const f202B = getCheckedValues('.sym-F202Б');
+        if (f202B.length > 0) parts.push(`\n4. Учитывая выраженность следующих кататонических симптомов (в течение минимум двух недель): ${f202B.join(', ')}.`);
+    } else if (finalCode === 'F20.3') {
+        const f203B = getR('F203Б');
+        if (f203B) parts.push(`\n4. Учитывая, что ${f203B.toLowerCase()}.`);
+    } else if (finalCode === 'F20.4') {
+        const f204B = getCheckedValues('.sym-F204Б');
+        const f204G = getCheckedValues('.sym-F204Г');
+        const f204D = getCheckedValues('.sym-F204Д');
+        parts.push(`\n4. Общие критерии шизофрении отсутствуют в настоящее время, но выявлялись в последние 12 месяцев.`);
+        if (f204B.length > 0) parts.push(`\nСохраняется некоторая симптоматика из общих критериев: ${f204B.join(', ')}.`);
+        parts.push(`\nДепрессивные симптомы наблюдаются более двух недель.`);
+        if (f204G.length > 0) parts.push(`\nОсновные депрессивные симптомы: ${f204G.join(', ')}.`);
+        if (f204D.length > 0) parts.push(`\nДополнительные симптомы: ${f204D.join(', ')}.`);
+    } else if (finalCode === 'F20.5') {
+        const f205B = getCheckedValues('.sym-F205Б');
+        parts.push(`\n4. Общие критерии шизофрении (F20.0–F20.3) отчетливо наблюдались в прошлом, но в настоящее время они отсутствуют.`);
+        if (f205B.length > 0) parts.push(`\nНа протяжении предшествующих 12 месяцев присутствуют «негативные» симптомы: ${f205B.join(', ')}.`);
+    } else if (finalCode === 'F20.6') {
+        const f206A = getCheckedValues('.sym-F206А');
+        parts.push(`\n4. Медленное прогрессирующее развитие на протяжении не менее года: ${f206A.join(', ')}.`);
+        parts.push(`\n5. Отсутствуют позитивные симптомы, галлюцинации или бредовые идеи. Отсутствуют данные за деменцию или органическое психическое расстройство.`);
+    } else if (finalCode === 'F20.8') {
+        const f208B = getR('F208Б');
+        const f208Other = val('F208other');
+        if (f208B) parts.push(`\n4. Учитывая наличие клинической картины, соответствующей: ${f208B}.`);
+        if (f208Other) parts.push(`\nУточнение: ${f208Other}.`);
+    } else {
+        parts.push(`\n4. Симптоматика соответствует общим критериям шизофрении, но недостаточно данных для определения конкретного подтипа.`);
+    }
+    
+    // Тип течения
+    if (course && course !== 'none') {
+        const courseTextsFull = {
+            '0': 'Заболевание протекает непрерывно, со стойким проявлением психотических симптомов без значимых периодов ремиссии.',
+            '1': 'Заболевание протекает в виде эпизодов обострения психотических симптомов, которые чередуются с периодами ремиссии. После каждого эпизода сохраняются или нарастают утрата когнитивных и социальных функций, изменения эмоционально-волевой сферы.',
+            '2': 'Заболевание протекает в виде эпизодов обострения психотических симптомов, чередующихся с периодами ремиссии. После каждого эпизода сохраняется стабильный дефект в когнитивных и социальных функциях, который не прогрессирует, но и не улучшается.',
+            '3': 'Заболевание протекает в виде эпизодов обострения психотических симптомов с полным восстановлением между ними (ремиттирующий, рекуррентный тип).',
+            '7': 'Тип течения заболевания — другой (не укладывается в перечисленные выше варианты).',
+            '9': 'Период наблюдения за пациентом составляет менее одного года, в связи с чем тип течения заболевания не определён.'
+        };
+        parts.push(`\n${courseTextsFull[course] || ''}`);
+    }
+    
+    // Тип ремиссии
+    if (remission && remission !== 'none') {
+        const remissionTexts = {
+            '4': 'Ремиссия неполная.',
+            '5': 'Ремиссия полная.',
+            '6': 'Ремиссия отсутствует.',
+            '8': 'Тип ремиссии — другой.',
+            '9': 'Ремиссия БДУ (без дополнительных уточнений).'
+        };
+        parts.push(`\n${remissionTexts[remission] || ''}`);
+    }
+    
+    // Финальный шифр
+    let finalFullCode = finalCode === 'none' ? 'F20.9' : finalCode;
+    if (course && course !== 'none') {
+        finalFullCode += course;
+        if (remission && remission !== 'none') {
+            finalFullCode += remission;
+        }
+    }
+    
+    // Формулировка диагноза
+    let diagnosisName = '';
+    if (finalCode === 'none') {
+        diagnosisName = 'Шизофрения неуточненная';
+    } else {
+        const parts2 = subtypeText.split('—');
+        diagnosisName = parts2[1] ? parts2[1].trim() : subtypeText;
+    }
+    
+    const courseShortTexts = {
+        '0': 'непрерывный тип течения',
+        '1': 'эпизодический с нарастающим дефектом тип течения',
+        '2': 'эпизодический со стабильным дефектом тип течения',
+        '3': 'эпизодический ремиттирующий (рекуррентный) тип течения',
+        '7': 'другой тип течения',
+        '9': 'период наблюдения менее года'
+    };
+    
+    const remissionShortTexts = {
+        '4': 'неполная ремиссия',
+        '5': 'полная ремиссия',
+        '6': 'отсутствие ремиссии',
+        '8': 'другой тип ремиссии',
+        '9': 'ремиссия БДУ'
+    };
+    
+    let finalLine = `\nУстановлен диагноз: ${diagnosisName}`;
+    if (course && course !== 'none') {
+        finalLine += `, ${courseShortTexts[course]}`;
+        if (remission && remission !== 'none') {
+            finalLine += ` (${remissionShortTexts[remission]})`;
+        }
+    }
+    finalLine += `. ${finalFullCode}`;
+    parts.push(finalLine);
+    
+    if (isManualCode) parts.push(`\n(Шифр верифицирован/выбран клиницистом вручную).`);
+    
+    return parts.join('\n');
+}
+
+// ============================================================
+// КОПИРОВАНИЕ
+// ============================================================
+function copyText() {
+    const tArea = document.getElementById('justificationText');
+    if (!tArea.value) {
+        alert("Невозможно скопировать: текст обоснования пуст.");
+        return;
+    }
+    navigator.clipboard.writeText(tArea.value).then(() => {
+        alert('Текст скопирован в буфер обмена.');
+    }).catch(() => {
+        tArea.select();
+        document.execCommand('copy');
+        alert('Текст скопирован.');
+    });
+}
+
+// ============================================================
+// ИНИЦИАЛИЗАЦИЯ
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('input, select').forEach(el => {
+        el.addEventListener('change', () => updateUI());
+    });
+    updateUI();
+});
+</script>
+</body>
+</html>

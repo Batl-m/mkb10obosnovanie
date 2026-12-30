@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации диагнозов: Рубрика F05</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px 20px 480px 20px;
+            background-color: #f0f4f8;
+            color: #1a202c;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .back-btn {
+            display: inline-block;
+            background: #2b6cb0;
+            color: white;
+            padding: 6px 14px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .back-btn:hover {
+            background: #1a4f7a;
+        }
+        h1 {
+            color: #1a202c;
+            border-bottom: 3px solid #2b6cb0;
+            padding-bottom: 10px;
+        }
+        .panel {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border: 1px solid #e2e8f0;
+        }
+        .panel h2, .panel h3 {
+            margin-top: 0;
+            color: #2d3748;
+        }
+        .panel h3 {
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 6px;
+        }
+        .form-group {
+            margin-bottom: 14px;
+        }
+        label {
+            display: block;
+            margin: 5px 0;
+            cursor: pointer;
+            font-weight: 400;
+            line-height: 1.5;
+        }
+        label strong {
+            color: #2d3748;
+        }
+        input[type="checkbox"], input[type="radio"] {
+            margin-right: 10px;
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .subgroup {
+            margin-left: 28px;
+            padding-left: 12px;
+            border-left: 3px solid #bee3f8;
+        }
+        .subgroup label {
+            font-size: 0.95em;
+            display: flex;
+            align-items: flex-start;
+        }
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e0;
+            font-size: 16px;
+            background-color: #fffbeb;
+            font-weight: 500;
+            color: #1a202c;
+            cursor: pointer;
+        }
+        select:focus {
+            outline: 2px solid #2b6cb0;
+            outline-offset: 1px;
+        }
+        /* Светло-желтый фон для выпадающих списков */
+        select.light-yellow {
+            background-color: #fffbeb;
+            border-color: #d4a843;
+        }
+        select.light-yellow:focus {
+            border-color: #b8860b;
+            box-shadow: 0 0 0 3px rgba(212, 168, 67, 0.2);
+        }
+        .required-hint {
+            color: #e53e3e;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        .optional-hint {
+            color: #718096;
+            font-size: 0.85em;
+            font-style: italic;
+        }
+        .note-box {
+            background: #f7fafc;
+            border-left: 4px solid #2b6cb0;
+            padding: 12px 16px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-size: 0.92em;
+            color: #4a5568;
+        }
+
+        /* Фиксированная нижняя панель */
+        .bottom-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 3px solid #2b6cb0;
+            padding: 14px 20px;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.07);
+            z-index: 9999;
+        }
+        .bottom-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .status-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+        .status-badge {
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 14px;
+            display: inline-block;
+        }
+        .status-error {
+            background: #fed7d7;
+            color: #9b2c2c;
+            border: 1px solid #fc8181;
+        }
+        .status-warning {
+            background: #fefcbf;
+            color: #975a16;
+            border: 1px solid #f6ad55;
+        }
+        .status-success {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 1px solid #68d391;
+        }
+        .hint-text {
+            color: #4a5568;
+            font-size: 14px;
+            font-style: italic;
+        }
+        .hint-text .missing {
+            color: #e53e3e;
+            font-weight: 600;
+        }
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            max-height: 200px;
+            padding: 12px 14px;
+            border-radius: 6px;
+            font-size: 16px;
+            line-height: 1.5;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            resize: none;
+            overflow-y: auto;
+            box-sizing: border-box;
+            border: 2px solid #cbd5e0;
+            transition: background 0.3s, border-color 0.3s;
+        }
+        textarea.not-verified {
+            background: #fff5f5;
+            border-color: #fc8181;
+            color: #742a2a;
+        }
+        textarea.verified {
+            background: #f0fff4;
+            border-color: #68d391;
+            color: #22543d;
+        }
+        .copy-btn {
+            width: 100%;
+            padding: 10px;
+            background: #2b6cb0;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background 0.2s;
+        }
+        .copy-btn:hover {
+            background: #1a4f7a;
+        }
+        .copy-btn:active {
+            transform: scale(0.98);
+        }
+
+        .criteria-section {
+            margin-bottom: 16px;
+        }
+        .criteria-section .subgroup {
+            margin-top: 6px;
+        }
+        .criteria-label {
+            font-weight: 600;
+            color: #2d3748;
+        }
+        .delirium-type-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px 30px;
+            margin: 10px 0 6px 0;
+        }
+        .delirium-type-group label {
+            display: inline-flex;
+            align-items: center;
+            font-weight: 500;
+        }
+        .cause-select-wrapper {
+            margin-top: 14px;
+            padding: 12px 16px;
+            background: #edf2f7;
+            border-radius: 6px;
+            border: 1px solid #cbd5e0;
+        }
+        .cause-select-wrapper label {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 4px;
+        }
+        .cause-select-wrapper select {
+            background: white;
+        }
+        .e-sub-item {
+            margin-left: 10px;
+            border-left: 2px solid #e2e8f0;
+            padding-left: 14px;
+        }
+        .e-sub-item label {
+            font-size: 0.95em;
+            display: flex;
+            align-items: flex-start;
+        }
+        .sub-subgroup {
+            margin-left: 20px;
+            padding-left: 10px;
+            border-left: 2px dashed #d4e2f0;
+        }
+        .sub-subgroup label {
+            font-size: 0.92em;
+        }
+        .inline-label {
+            display: inline-flex !important;
+            align-items: center !important;
+            margin-right: 20px !important;
+        }
+        .flex-wrap-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 20px;
+            margin: 4px 0;
+        }
+        .select-group {
+            margin-bottom: 12px;
+        }
+        .select-group label {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 4px;
+        }
+        .select-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e0;
+            font-size: 16px;
+            background-color: #fffbeb;
+            font-weight: 500;
+            color: #1a202c;
+            cursor: pointer;
+        }
+        .select-group select:focus {
+            outline: 2px solid #2b6cb0;
+            outline-offset: 1px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="index.html" class="back-btn">← На главную</a>
+    
+    <h2> F05 — Делирий, не обусловленный алкоголем и другими ПАВ</h2>
+
+    <div class="panel">
+       
+        
+        <!-- Четвертый знак - выпадающий список -->
+        <div class="select-group">
+            <label for="deliriumTypeSelect">Четвертый знак (уточнение фона):</label>
+            <select id="deliriumTypeSelect" class="light-yellow">
+                <option value="F05.0">F05.0 — Делирий, не возникающий на фоне деменции</option>
+                <option value="F05.1">F05.1 — Делирий, возникший на фоне деменции</option>
+                <option value="F05.8">F05.8 — Другой делирий</option>
+                <option value="F05.9">F05.9 — Делирий неуточненный</option>
+            </select>
+        </div>
+
+        <!-- Пятый знак - выпадающий список -->
+        <div class="select-group">
+            <label for="etiologySelect">Пятый знак — этиологическая причина (соматическая связь):</label>
+            <select id="etiologySelect" class="light-yellow">
+                <option value="NOT_SELECTED">-- Выберите код этиологии --</option>
+                <option value="0">.0 — в связи с травмой головного мозга</option>
+                <option value="1">.1 — в связи с сосудистым заболеванием головного мозга</option>
+                <option value="2">.2 — в связи с эпилепсией</option>
+                <option value="3">.3 — в связи с новообразованием (опухолью) головного мозга</option>
+                <option value="4">.4 — в связи с ВИЧ-инфекцией</option>
+                <option value="5">.5 — в связи с нейросифилисом</option>
+                <option value="6">.6 — в связи с другими вирусными и бактериальными нейроинфекциями</option>
+                <option value="7">.7 — в связи с другими заболеваниями</option>
+                <option value="8">.8 — в связи со смешанными заболеваниями</option>
+                <option value="9">.9 — в связи с неуточненным заболеванием</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Критерии МКБ-10 для F05</h2>
+
+        <!-- Критерий А -->
+        <div class="criteria-section">
+            <div class="criteria-label">А. Расстройство сознания <span class="required-hint">(обязательно)</span></div>
+            <label><input type="checkbox" id="critA"> Снижение ясности осознавания окружающего с уменьшением способности направлять, концентрировать, поддерживать или переводить внимание</label>
+        </div>
+
+        <!-- Критерий Б -->
+        <div class="criteria-section">
+            <div class="criteria-label">Б. Нарушение когнитивной деятельности <span class="required-hint">(обязательны оба)</span></div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critB1"> Б1. Нарушение непосредственного воспроизведения и памяти на недавние события (при относительно сохранной памяти на отдаленные события)</label>
+                <label><input type="checkbox" id="critB2"> Б2. Дезориентировка во времени, в месте или собственной личности</label>
+            </div>
+        </div>
+
+        <!-- Критерий В - РАЗГРУППИРОВАН -->
+        <div class="criteria-section">
+            <div class="criteria-label">В. Психомоторные расстройства <span class="required-hint">(минимум 1)</span></div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critV1"> В1. Быстрые непредсказуемые переходы от гиперактивности к гипоактивности</label>
+                <label><input type="checkbox" id="critV2"> В2. Замедление реакций</label>
+                <label><input type="checkbox" id="critV3a"> В3а. Ускорение речи</label>
+                <label><input type="checkbox" id="critV3b"> В3б. Заторможенность речи</label>
+                <label><input type="checkbox" id="critV4"> В4. Повышенный рефлекс четверохолмия</label>
+            </div>
+            <div style="font-size:0.85em; color:#718096; margin-top:4px; padding-left:28px;">
+                <em>Для критерия В3 достаточно наличия ускорения ИЛИ заторможенности речи</em>
+            </div>
+        </div>
+
+        <!-- Критерий Г - РАЗГРУППИРОВАН -->
+        <div class="criteria-section">
+            <div class="criteria-label">Г. Расстройство цикла сон-бодрствование <span class="required-hint">(минимум 1)</span></div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critG1a"> Г1а. Бессонница (вплоть до полной потери сна)</label>
+                <label><input type="checkbox" id="critG1b"> Г1б. Дневная сонливость</label>
+                <label><input type="checkbox" id="critG1c"> Г1в. Инверсия цикла сон-бодрствование</label>
+                <label><input type="checkbox" id="critG2"> Г2. Утяжеление симптоматики в ночное время</label>
+                <label><input type="checkbox" id="critG3"> Г3. Беспокойные сны и кошмары, которые после пробуждения могут продолжаться в форме галлюцинаций и иллюзий</label>
+            </div>
+            <div style="font-size:0.85em; color:#718096; margin-top:4px; padding-left:28px;">
+                <em>Для критерия Г1 достаточно наличия бессонницы И/ИЛИ дневной сонливости И/ИЛИ инверсии цикла</em>
+            </div>
+        </div>
+
+        <!-- Критерий Д -->
+        <div class="criteria-section">
+            <div class="criteria-label">Д. Быстрое развитие и суточные колебания симптоматики <span class="required-hint">(обязательно)</span></div>
+            <label><input type="checkbox" id="critD"> Быстрое развитие (часы-дни) и флуктуирующий характер симптомов в течение суток</label>
+        </div>
+
+        <!-- Критерий Е - РАЗГРУППИРОВАН -->
+        <div class="criteria-section">
+            <div class="criteria-label">Е. Объективные данные и/или анамнестические сведения <span class="required-hint">(минимум 1)</span></div>
+            <div class="subgroup">
+                <div style="font-weight: 500; color: #2d3748; margin: 4px 0 2px 0;">Объективные данные физического и неврологического обследования и лабораторных тестов:</div>
+                <div class="e-sub-item">
+                    <label><input type="checkbox" id="critE1a"> Данные физикального обследования, выявляющие соматическую патологию, обоснованно считающуюся причиной делирия</label>
+                    <label><input type="checkbox" id="critE1b"> Данные неврологического обследования с объективной очаговой неврологической симптоматикой</label>
+                    <label><input type="checkbox" id="critE1c"> Данные неврологического обследования с объективной диффузной неврологической симптоматикой</label>
+                    <div style="font-weight: 500; color: #2d3748; margin: 6px 0 2px 0;">Лабораторные тесты:</div>
+                    <div class="sub-subgroup">
+                        <label><input type="checkbox" id="critE1d1"> Лабораторные тесты, подтверждающие метаболические нарушения</label>
+                        <label><input type="checkbox" id="critE1d2"> Лабораторные тесты, подтверждающие инфекционные нарушения</label>
+                        <label><input type="checkbox" id="critE1d3"> Лабораторные тесты, подтверждающие другие системные нарушения</label>
+                    </div>
+                    <label><input type="checkbox" id="critE1e"> Электроэнцефалография (ЭЭГ) с характерным замедлением основной активности</label>
+                    <label><input type="checkbox" id="critE1f"> Данные нейровизуализации (КТ, МРТ), подтверждающие церебральное поражение</label>
+                </div>
+                <div style="font-weight: 500; color: #2d3748; margin: 8px 0 2px 0;">Анамнестические сведения:</div>
+                <div class="e-sub-item">
+                    <label><input type="checkbox" id="critE2a"> Анамнестические сведения о церебральном заболевании (инсульт, травма, инфекция, эпилепсия, опухоль)</label>
+                    <label><input type="checkbox" id="critE2b"> Анамнестические сведения о системном заболевании (инфекционном, метаболическом, эндокринном), обоснованно считающемся причиной делирия</label>
+                </div>
+            </div>
+            <div style="font-size: 0.85em; color: #4a5568; margin-top: 6px; padding: 8px 12px; background: #f7fafc; border-radius: 4px;">
+                <strong>Примечание:</strong> Согласно МКБ-10, для критерия Е достаточно наличия объективных данных <strong>И/ИЛИ</strong> анамнестических сведений.
+            </div>
+        </div>
+
+        <!-- Дополнительные (необязательные) признаки - РАЗГРУППИРОВАНЫ -->
+        <div class="criteria-section" style="margin-top: 20px; border-top: 1px dashed #cbd5e0; padding-top: 16px;">
+            <div class="criteria-label">Дополнительные признаки <span class="optional-hint">(необязательные, для расширения описания)</span></div>
+            <div class="note-box">
+                <strong>Примечание МКБ-10:</strong> Эмоциональные расстройства, нарушения восприятия и транзиторные бредовые расстройства типичны, но не являются специфическим подтверждением диагноза.
+            </div>
+            <div class="subgroup">
+                <div style="font-weight: 500; color: #2d3748; margin: 4px 0 2px 0;">Эмоциональные расстройства:</div>
+                <div class="sub-subgroup">
+                    <label><input type="checkbox" id="optEmotion1"> Депрессия</label>
+                    <label><input type="checkbox" id="optEmotion2"> Тревога</label>
+                    <label><input type="checkbox" id="optEmotion3"> Страх</label>
+                    <label><input type="checkbox" id="optEmotion4"> Раздражительность</label>
+                    <label><input type="checkbox" id="optEmotion5"> Эйфория</label>
+                    <label><input type="checkbox" id="optEmotion6"> Апатия</label>
+                    <label><input type="checkbox" id="optEmotion7"> Удивленная растерянность</label>
+                </div>
+                <div style="font-weight: 500; color: #2d3748; margin: 6px 0 2px 0;">Нарушения восприятия:</div>
+                <div class="sub-subgroup">
+                    <label><input type="checkbox" id="optPerception1"> Иллюзии</label>
+                    <label><input type="checkbox" id="optPerception2"> Галлюцинации: -зрительные</label>
+                    <label><input type="checkbox" id="optPerception4"> -слуховые</label>
+                    <label><input type="checkbox" id="optPerception3"> -другие модальности</label>
+                </div>
+                <label><input type="checkbox" id="optDelusion"> Транзиторные бредовые расстройства</label>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Нижняя фиксированная панель -->
+<div class="bottom-panel">
+    <div class="bottom-inner">
+        <div class="status-row">
+            <span id="statusBadge" class="status-badge status-error">Диагноз не верифицирован</span>
+            <span id="hintText" class="hint-text"></span>
+        </div>
+        <textarea id="justificationText" class="not-verified" readonly placeholder="Текст клинического обоснования сформируется автоматически..."></textarea>
+        <button class="copy-btn" onclick="copyJustification()">📋 Скопировать обоснование</button>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// 1. ОПРЕДЕЛЕНИЕ ДАННЫХ
+// ============================================================
+const etiologyTexts = {
+    "0": "в связи с травмой головного мозга",
+    "1": "в связи с сосудистым заболеванием головного мозга",
+    "2": "в связи с эпилепсией",
+    "3": "в связи с новообразованием (опухолью) головного мозга",
+    "4": "в связи с ВИЧ-инфекцией",
+    "5": "в связи с нейросифилисом",
+    "6": "в связи с другими вирусными и бактериальными нейроинфекциями",
+    "7": "в связи с другими заболеваниями",
+    "8": "в связи со смешанными заболеваниями",
+    "9": "в связи с неуточненным заболеванием"
+};
+
+// ============================================================
+// 2. ФУНКЦИИ ВЕРИФИКАЦИИ
+// ============================================================
+function isChecked(id) {
+    const el = document.getElementById(id);
+    return el ? el.checked : false;
+}
+
+function getSelectedDeliriumType() {
+    const sel = document.getElementById('deliriumTypeSelect');
+    return sel ? sel.value : 'F05.0';
+}
+
+function getEtiologyCode() {
+    const sel = document.getElementById('etiologySelect');
+    return sel ? sel.value : 'NOT_SELECTED';
+}
+
+function getEtiologyText(code) {
+    return etiologyTexts[code] || '[этиология не указана]';
+}
+
+function validateCriteria() {
+    // Критерий А
+    const A = isChecked('critA');
+
+    // Критерий Б (оба)
+    const B1 = isChecked('critB1');
+    const B2 = isChecked('critB2');
+    const B = B1 && B2;
+
+    // Критерий В (минимум 1)
+    const V1 = isChecked('critV1');
+    const V2 = isChecked('critV2');
+    const V3a = isChecked('critV3a');
+    const V3b = isChecked('critV3b');
+    const V4 = isChecked('critV4');
+    const V = V1 || V2 || V3a || V3b || V4;
+
+    // Критерий Г (минимум 1)
+    const G1a = isChecked('critG1a');
+    const G1b = isChecked('critG1b');
+    const G1c = isChecked('critG1c');
+    const G2 = isChecked('critG2');
+    const G3 = isChecked('critG3');
+    const G = G1a || G1b || G1c || G2 || G3;
+
+    // Критерий Д
+    const D = isChecked('critD');
+
+    // Критерий Е (минимум 1)
+    const E1a = isChecked('critE1a');
+    const E1b = isChecked('critE1b');
+    const E1c = isChecked('critE1c');
+    const E1d1 = isChecked('critE1d1');
+    const E1d2 = isChecked('critE1d2');
+    const E1d3 = isChecked('critE1d3');
+    const E1e = isChecked('critE1e');
+    const E1f = isChecked('critE1f');
+    const E2a = isChecked('critE2a');
+    const E2b = isChecked('critE2b');
+    const E = E1a || E1b || E1c || E1d1 || E1d2 || E1d3 || E1e || E1f || E2a || E2b;
+
+    // Этиология выбрана
+    const etioCode = getEtiologyCode();
+    const etioSelected = etioCode !== 'NOT_SELECTED';
+
+    // Все условия для полной верификации
+    const isVerified = A && B && V && G && D && E && etioSelected;
+
+    // Сбор недостающих критериев для подсказок
+    const missing = [];
+    if (!A) missing.push('А — расстройство сознания');
+    if (!B1 || !B2) {
+        const parts = [];
+        if (!B1) parts.push('Б1 (нарушение памяти на недавние события)');
+        if (!B2) parts.push('Б2 (дезориентировка)');
+        missing.push('Б — оба признака нарушения когнитивной деятельности: ' + parts.join(' и '));
+    }
+    if (!V) missing.push('В — минимум одно психомоторное расстройство');
+    if (!G) missing.push('Г — минимум один признак расстройства цикла сон-бодрствование');
+    if (!D) missing.push('Д — быстрое развитие и суточные колебания симптоматики');
+    if (!E) missing.push('Е — минимум один объективный или анамнестический признак');
+    if (!etioSelected) missing.push('выбор этиологического кода (пятый знак)');
+
+    return { 
+        isVerified, missing, 
+        A, B, B1, B2, V, G, D, E, 
+        V1, V2, V3a, V3b, V4, 
+        G1a, G1b, G1c, G2, G3,
+        E1a, E1b, E1c, E1d1, E1d2, E1d3, E1e, E1f, E2a, E2b
+    };
+}
+
+// ============================================================
+// 3. ФОРМИРОВАНИЕ ТЕКСТА ОБОСНОВАНИЯ
+// ============================================================
+function generateJustification(result) {
+    const etioCode = getEtiologyCode();
+    const etioText = getEtiologyText(etioCode);
+    const deliriumType = getSelectedDeliriumType();
+
+    const { 
+        A, B, B1, B2, V, G, D, E,
+        V1, V2, V3a, V3b, V4,
+        G1a, G1b, G1c, G2, G3,
+        E1a, E1b, E1c, E1d1, E1d2, E1d3, E1e, E1f, E2a, E2b
+    } = result;
+
+    let parts = [];
+
+    parts.push("Обоснование диагноза. Клиническая картина пациента соответствует критериям делирия органической природы.");
+
+    // Критерий А
+    if (A) {
+        parts.push("В психическом статусе определяется расстройство сознания в виде снижения ясности осознавания окружающего с отчетливым уменьшением способности направлять, концентрировать, поддерживать или переводить внимание (критерий А).");
+    }
+
+    // Критерий Б
+    if (B) {
+        let bParts = [];
+        if (B1) bParts.push("нарушение непосредственного воспроизведения и памяти на недавние события при относительной сохранности памяти на отдаленные события");
+        if (B2) bParts.push("дезориентировка во времени, месте или собственной личности");
+        parts.push("Когнитивные нарушения представлены сочетанием: " + bParts.join("; ") + " (критерий Б).");
+    }
+
+    // Критерий В
+    if (V) {
+        let vParts = [];
+        if (V1) vParts.push("быстрые непредсказуемые переходы от гиперактивности к гипоактивности");
+        if (V2) vParts.push("замедление реакций");
+        if (V3a) vParts.push("ускорение речи");
+        if (V3b) vParts.push("заторможенность речи");
+        if (V4) vParts.push("повышенный рефлекс четверохолмия");
+        
+        let vText = "";
+        if (vParts.length === 1) {
+            vText = "отмечается " + vParts[0];
+        } else if (vParts.length === 2) {
+            vText = "отмечаются " + vParts[0] + " и " + vParts[1];
+        } else {
+            const last = vParts.pop();
+            vText = "отмечаются " + vParts.join(", ") + " и " + last;
+        }
+        parts.push("В психомоторной сфере " + vText + " (критерий В).");
+    }
+
+    // Критерий Г
+    if (G) {
+        let gParts = [];
+        if (G1a) gParts.push("бессонница (вплоть до полной потери сна)");
+        if (G1b) gParts.push("дневная сонливость");
+        if (G1c) gParts.push("инверсия цикла сон-бодрствование");
+        if (G2) gParts.push("утяжеление симптоматики в ночное время");
+        if (G3) gParts.push("беспокойные сны и кошмары с возможным продолжением в форме галлюцинаций и иллюзий после пробуждения");
+        
+        let gText = "";
+        if (gParts.length === 1) {
+            gText = "выявляется " + gParts[0];
+        } else if (gParts.length === 2) {
+            gText = "выявляются " + gParts[0] + " и " + gParts[1];
+        } else {
+            const last = gParts.pop();
+            gText = "выявляются " + gParts.join(", ") + " и " + last;
+        }
+        parts.push("Расстройство цикла сон-бодрствование: " + gText + " (критерий Г).");
+    }
+
+    // Критерий Д
+    if (D) {
+        parts.push("Отмечается быстрое развитие симптоматики (в течение часов-дней) с характерными суточными колебаниями выраженности расстройств (критерий Д).");
+    }
+
+    // Критерий Е
+    if (E) {
+        let eObjParts = [];
+        let eLabParts = [];
+        let eAnamParts = [];
+        
+        // Физикальное и неврологическое обследование
+        if (E1a) eObjParts.push("данные физикального обследования, выявляющие соматическую патологию, обоснованно считающуюся причиной делирия");
+        if (E1b) eObjParts.push("данные неврологического обследования с объективной очаговой неврологической симптоматикой");
+        if (E1c) eObjParts.push("данные неврологического обследования с объективной диффузной неврологической симптоматикой");
+        
+        // Лабораторные тесты
+        if (E1d1) eLabParts.push("лабораторные тесты, подтверждающие метаболические нарушения");
+        if (E1d2) eLabParts.push("лабораторные тесты, подтверждающие инфекционные нарушения");
+        if (E1d3) eLabParts.push("лабораторные тесты, подтверждающие другие системные нарушения");
+        
+        // Инструментальные методы
+        if (E1e) eObjParts.push("электроэнцефалография с характерным замедлением основной активности");
+        if (E1f) eObjParts.push("данные нейровизуализации (КТ, МРТ), подтверждающие церебральное поражение");
+        
+        // Анамнестические данные
+        if (E2a) eAnamParts.push("анамнестические сведения о церебральном заболевании ");
+        if (E2b) eAnamParts.push("анамнестические сведения о системном заболевании ");
+        
+        // Объединяем все части
+        let allEParts = [];
+        if (eObjParts.length > 0) allEParts.push(eObjParts.join("; "));
+        if (eLabParts.length > 0) allEParts.push(eLabParts.join("; "));
+        if (eAnamParts.length > 0) allEParts.push(eAnamParts.join("; "));
+        
+        let eFullText = "";
+        if (allEParts.length === 1) {
+            eFullText = allEParts[0];
+        } else if (allEParts.length === 2) {
+            eFullText = allEParts[0] + "; " + allEParts[1];
+        } else if (allEParts.length === 3) {
+            eFullText = allEParts[0] + "; " + allEParts[1] + "; " + allEParts[2];
+        }
+        
+        if (eFullText) {
+            parts.push("Наличие органического субстрата подтверждено: " + eFullText + " (критерий Е).");
+        }
+    }
+
+    // Дополнительные признаки
+    const optEmotions = [
+        { id: 'optEmotion1', text: 'депрессия' },
+        { id: 'optEmotion2', text: 'тревога' },
+        { id: 'optEmotion3', text: 'страх' },
+        { id: 'optEmotion4', text: 'раздражительность' },
+        { id: 'optEmotion5', text: 'эйфория' },
+        { id: 'optEmotion6', text: 'апатия' },
+        { id: 'optEmotion7', text: 'удивленная растерянность' }
+    ];
+    const optPerceptions = [
+        { id: 'optPerception1', text: 'иллюзии' },
+        { id: 'optPerception2', text: 'зрительные галлюцинации' },
+	{ id: 'optPerception4', text: 'слуховые галлюцинации' },
+        { id: 'optPerception3', text: 'галлюцинации других модальностей' }
+    ];
+    const optDelusion = isChecked('optDelusion');
+
+    let optParts = [];
+    let emotionParts = optEmotions.filter(e => isChecked(e.id)).map(e => e.text);
+    let perceptionParts = optPerceptions.filter(e => isChecked(e.id)).map(e => e.text);
+    
+    if (emotionParts.length > 0) {
+        let emText = "";
+        if (emotionParts.length === 1) {
+            emText = emotionParts[0];
+        } else if (emotionParts.length === 2) {
+            emText = emotionParts[0] + " и " + emotionParts[1];
+        } else {
+            const last = emotionParts.pop();
+            emText = emotionParts.join(", ") + " и " + last;
+        }
+        optParts.push("эмоциональные расстройства в виде " + emText);
+    }
+    
+    if (perceptionParts.length > 0) {
+        let percText = "";
+        if (perceptionParts.length === 1) {
+            percText = perceptionParts[0];
+        } else if (perceptionParts.length === 2) {
+            percText = perceptionParts[0] + " и " + perceptionParts[1];
+        } else {
+            const last = perceptionParts.pop();
+            percText = perceptionParts.join(", ") + " и " + last;
+        }
+        optParts.push("нарушения восприятия в виде " + percText);
+    }
+    
+    if (optDelusion) {
+        optParts.push("транзиторные бредовые расстройства");
+    }
+
+    if (optParts.length > 0) {
+        let optText = "";
+        if (optParts.length === 1) {
+            optText = optParts[0];
+        } else if (optParts.length === 2) {
+            optText = optParts[0] + " и " + optParts[1];
+        } else {
+            const last = optParts.pop();
+            optText = optParts.join(", ") + " и " + last;
+        }
+        parts.push("Дополнительно в структуре статуса наблюдаются: " + optText + ".");
+    }
+
+    // Дифференциальный диагноз и заключение
+    parts.push("Выявленный симптомокомплекс не обусловлен употреблением психоактивных веществ.");
+
+    // Итоговый диагноз
+    const fullCode = deliriumType + '.' + etioCode;
+    const diagnosisMap = {
+        'F05.0': 'Делирий, не возникающий на фоне деменции',
+        'F05.1': 'Делирий, возникший на фоне деменции',
+        'F05.8': 'Другой делирий',
+        'F05.9': 'Делирий неуточненный'
+    };
+    const diagnosisText = diagnosisMap[deliriumType] || deliriumType;
+
+    parts.push(`Установлен клинический диагноз: ${diagnosisText}, ${etioText} [Код МКБ-10: ${fullCode}].`);
+
+    return parts.join(' ');
+}
+
+// ============================================================
+// 4. ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
+// ============================================================
+function updateUI() {
+    const result = validateCriteria();
+    const badge = document.getElementById('statusBadge');
+    const hint = document.getElementById('hintText');
+    const textArea = document.getElementById('justificationText');
+
+    if (result.isVerified) {
+        badge.textContent = '✅ Диагноз верифицирован';
+        badge.className = 'status-badge status-success';
+        hint.textContent = 'Полное соответствие критериям МКБ-10 для F05.';
+        textArea.value = generateJustification(result);
+        textArea.className = 'verified';
+    } else {
+        badge.textContent = '❌ Диагноз не верифицирован';
+        badge.className = 'status-badge status-error';
+        if (result.missing.length > 0) {
+            hint.innerHTML = 'Необходимо: <span class="missing">' + result.missing.join('; ') + '</span>.';
+        } else {
+            hint.textContent = 'Заполните обязательные критерии.';
+        }
+        textArea.value = generateJustification(result);
+        textArea.className = 'not-verified';
+    }
+
+    textArea.style.height = 'auto';
+    textArea.style.height = Math.min(textArea.scrollHeight, 200) + 'px';
+}
+
+// ============================================================
+// 5. КОПИРОВАНИЕ
+// ============================================================
+function copyJustification() {
+    const textArea = document.getElementById('justificationText');
+    const text = textArea.value;
+
+    if (!text || text.trim() === '') {
+        alert('Нет текста для копирования. Заполните критерии диагноза.');
+        return;
+    }
+
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        const originalText = btn.textContent;
+        btn.textContent = '✅ Скопировано!';
+        btn.style.background = '#38a169';
+        setTimeout(() => {
+            btn.textContent = originalText;
+            btn.style.background = '#2b6cb0';
+        }, 2000);
+    }).catch(() => {
+        textArea.select();
+        textArea.setSelectionRange(0, 99999);
+        try {
+            document.execCommand('copy');
+            alert('Текст скопирован в буфер обмена.');
+        } catch (err) {
+            alert('Не удалось скопировать. Выделите текст и нажмите Ctrl+C.');
+        }
+    });
+}
+
+// ============================================================
+// 6. ПОДПИСКА НА СОБЫТИЯ
+// ============================================================
+function attachEvents() {
+    // Все чекбоксы
+    const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+    checkboxes.forEach(el => {
+        el.addEventListener('change', updateUI);
+    });
+
+    // Выпадающие списки
+    document.getElementById('deliriumTypeSelect').addEventListener('change', updateUI);
+    document.getElementById('etiologySelect').addEventListener('change', updateUI);
+
+    // Первоначальное обновление
+    updateUI();
+}
+
+document.addEventListener('DOMContentLoaded', attachEvents);
+</script>
+
+</body>
+</html>

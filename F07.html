@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Обоснование диагноза органических расстройств личности (F07)</title>
+<style>
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f4f9;
+}
+.wrapper {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 40px 10px 340px 10px;
+}
+h1, h2, h3 { text-align: center; color: #333; }
+fieldset {
+    border: 1px solid #ccc;
+    margin-bottom: 18px;
+    padding: 14px;
+    border-radius: 7px;
+    background: #fff;
+}
+legend { font-weight: bold; color: #333; }
+label {
+    cursor: pointer;
+    display: block;
+    margin: 6px 0;
+}
+input[type="checkbox"], input[type="radio"] { margin-right: 8px; }
+.suboption {
+    margin-left: 1.8em;
+    font-size: .95em;
+    color: #444;
+}
+.result-block {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 999;
+    background: #fff;
+    padding: 15px 20px;
+    min-height: 80px;
+    max-height: 260px;
+    overflow-y: auto;
+    box-shadow: 0 -3px 10px rgba(0,0,0,0.15);
+    border-top: 2px solid #ccc;
+    font-size: 1.02em;
+}
+.result-err { background: #fdecea; border-color: #f3c8c8; color: #b22222; }
+.result-warn { background: #fffde7; border-color: #fff59d; color: #b78103; }
+.result-ok { background: #e8f5e9; border-color: #bde3be; color: #186418; }
+#etiology-section {
+    margin-top: 25px;
+    margin-bottom: 25px;
+}
+.etiology-type-row {
+    font-weight: bold;
+    font-size: 1.05em;
+    margin-bottom: 15px;
+}
+.etiology-block {
+    margin-bottom: 18px;
+    padding: 5px 0;
+}
+.collapsed { display: none !important; }
+.etiology-block legend { color: #2976c9; }
+.attn-red { color: #b22222; font-weight: bold; }
+.attn-list-red { color: #b22222; margin: 5px 0 0 20px; padding: 0; }
+.copy-btn-container {
+    margin-top: 10px;
+    text-align: right;
+}
+.copy-btn {
+    background-color: #2976c9;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.2s;
+}
+.copy-btn:hover { background-color: #1e5699; }
+</style>
+</head>
+<body>
+
+<a href="index.html" style="position: absolute; top: 10px; left: 10px; background: #2976c9; color: white; padding: 4px 8px; text-decoration: none; border-radius: 4px; font-size: 12px; z-index: 9999;">← Назад</a>
+
+<div class="wrapper">
+<h1>Органические расстройства личности и поведения (F07)</h1>
+<h3 style="color: #555; font-weight: normal; margin-top: -10px;">Критерии верификации и автоматическое обоснование диагноза</h3>
+
+<form id="f07-form" autocomplete="off">
+    <!-- Общие критерии G -->
+    <fieldset>
+        <legend>Общие критерии рубрики F07</legend>
+        <p style="margin: 5px 0; font-weight: bold;">G1. Сведения о церебральном заболевании, повреждении или дисфункции головного мозга (выберите минимум один пункт):</p>
+        <div class="suboption" style="margin-bottom: 12px;">
+            <label><input type="checkbox" id="g1-obj" class="g-crit"> объективные данные (физикального/неврологического обследования, лабораторных тестов, МРТ/КТ/ЭЭГ)</label>
+            <label><input type="checkbox" id="g1-anam" class="g-crit"> достоверные анамнестические сведения о перенесенной церебральной патологии</label>
+        </div>
+        
+        <label><input type="checkbox" id="g2-clear" class="g-crit"> <b>G2.</b> Отсутствие состояний помрачения сознания и отсутствие существенного (выраженного) нарушения памяти (т.е. критерии деменции или амнестического синдрома не выполняются).</label>
+        <label><input type="checkbox" id="g3-noalt" class="g-crit"> <b>G3.</b> Отсутствие достаточных данных в пользу альтернативной обусловленности личностного или поведенческого расстройства (исключены неорганические расстройства личности секции F6-).</label>
+    </fieldset>
+
+    <!-- Выбор нозологического подтипа -->
+    <div id="etiology-section">
+        <h3>Диагностический подтип (МКБ-10)</h3>
+        <div class="etiology-type-row">
+            <label><input type="radio" name="etiology" class="etiology-radio" value="f070"> F07.0 — Органическое расстройство личности</label>
+            <label><input type="radio" name="etiology" class="etiology-radio" value="f071"> F07.1 — Постэнцефалитический синдром</label>
+            <label><input type="radio" name="etiology" class="etiology-radio" value="f072"> F07.2 — Посткоммоционный синдром</label>
+            <label><input type="radio" name="etiology" class="etiology-radio" value="f078"> F07.8 — Другие органические расстройства личности и поведения</label>
+            <label><input type="radio" name="etiology" class="etiology-radio" value="f079"> F07.9 — Неуточненное органическое расстройство</label>
+        </div>
+
+        <!-- СКВОЗНОЙ БЛОК: Уточнение причинной этиологии -->
+        <div id="cause-container" class="collapsed" style="margin-bottom: 20px; padding: 15px; background: #edf4fc; border-radius: 6px; border: 1px solid #b3d1f2;">
+            <p style="margin: 0 0 8px 0; font-weight: bold; color: #1e5699;">Уточнение причины расстройства (5-й знак кода):</p>
+            <select id="f07-cause" style="width: 100%; padding: 8px; font-size: 1em; border-radius: 4px; border: 1px solid #99bcde; background-color: #fff; color: #333; cursor: pointer;">
+                <option value="0">.X0 — в связи с травмой головного мозга</option>
+                <option value="1">.X1 — в связи с сосудистым заболеванием головного мозга</option>
+                <option value="2">.X2 — в связи с эпилепсией</option>
+                <option value="3">.X3 — в связи с новообразованием (опухолью) головного мозга</option>
+                <option value="4">.X4 — в связи с вирусом иммунодефицита человека (ВИЧ-инфекция)</option>
+                <option value="5">.X5 — в связи с нейросифилисом</option>
+                <option value="6">.X6 — в связи с другими вирусными и бактериальными нейроинфекциями</option>
+                <option value="7">.X7 — в связи с другими заболеваниями</option>
+                <option value="8">.X8 — в связи со смешанными заболеваниями</option>
+                <option value="9" selected>.X9 — в связи с неуточненным заболеванием</option>
+            </select>
+        </div>
+
+        <!-- Блок F07.0 -->
+        <div class="etiology-block collapsed" id="et-f070">
+            <fieldset>
+                <legend>Критерии для F07.0 (Органическое расстройство личности)</legend>
+                <label><input type="checkbox" id="f070-dur"> <b>Б. Длительность:</b> Изменения отмечаются на протяжении 6 месяцев или более.</label>
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+                <p style="margin: 5px 0; font-weight: 500;">Выберите присутствующие клинические признаки (необходимо ≥ 3):</p>
+                
+                <label><input type="checkbox" class="f070-sign" data-sign="1" value="снижение способности поддерживать целенаправленную деятельность"> 1) Постоянно сниженная способность поддерживать целенаправленную деятельность.</label>
+                
+                <label class="f070-sign" data-sign="2"> 2) Эмоциональные изменения:</label>
+                <div class="suboption">
+                    <label><input type="checkbox" class="f070-sub-emot" value="эмоциональная лабильность"> а) эмоциональная лабильность</label>
+                    <label><input type="checkbox" class="f070-sub-emot" value="эйфория, плоские и неуместные шутки"> б) эйфория и плоские неуместные шутки</label>
+                    <label><input type="checkbox" class="f070-sub-emot" id="sign-2v" value="раздражительность, вспышки гнева и проявления агрессии"> в) раздражительность, вспышки гнева/агрессии</label>
+                    <label><input type="checkbox" class="f070-sub-emot" id="sign-2g" value="выраженная апатия"> г) апатия</label>
+                </div>
+
+                <label><input type="checkbox" class="f070-sign" data-sign="3" id="sign-3" value="расторможение влечений и потребностей без учета социальных норм и последствий"> 3) Расторможение влечений без учета последствий и социальных норм.</label>
+                
+                <label class="f070-sign" data-sign="4"> 4) Когнитивные нарушения:</label>
+                <div class="suboption">
+                    <label><input type="checkbox" class="f070-sub-cog" value="излишняя подозрительность, параноидные идеи"> а) излишняя подозрительность, параноидные идеи</label>
+                    <label><input type="checkbox" class="f070-sub-cog" value="повышенная заинтересованность одной абстрактной темой"> б) повышенная заинтересованность одной абстрактной темой</label>
+                    <label><input type="checkbox" class="f070-sub-cog" value="ригидная категоризация поступков окружающих"> в) ригидная категоризация поступков окружающих</label>
+                </div>
+
+                <label class="f070-sign" data-sign="5"> 5) Выраженное изменение речи:</label>
+                <div class="suboption">
+                    <label><input type="checkbox" class="f070-sub-speech" value="обстоятельность речи"> а) обстоятельность речи</label>
+                    <label><input type="checkbox" class="f070-sub-speech" value="вязкость речи"> б) вязкость речи</label>
+                    <label><input type="checkbox" class="f070-sub-speech" value="гиперграфия"> в) гиперграфия</label>
+                </div>
+
+                <label class="f070-sign" data-sign="6"> 6) Изменение сексуального поведения:</label>
+                <div class="suboption">
+                    <label><input type="checkbox" class="f070-sub-sex" value="выраженная гипосексуальность"> а) выраженная гипосексуальность</label>
+                    <label><input type="checkbox" class="f070-sub-sex" value="выраженная гиперсексуальность"> б) выраженная гиперсексуальность</label>
+                    <label><input type="checkbox" class="f070-sub-sex" value="инверсия половых предпочтений"> в) инверсия половых предпочтений</label>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+                <p style="margin: 5px 0; font-weight: 500;">Клинический вариант по МКБ-10:</p>
+                <div class="suboption">
+                    <label><input type="radio" name="f070-variant" value="auto" checked> Автоматическое определение по патопсихологическому профилю</label>
+                    <label><input type="radio" name="f070-variant" value="labile"> Лабильный тип</label>
+                    <label><input type="radio" name="f070-variant" value="disinhibited"> Расторможенный тип</label>
+                    <label><input type="radio" name="f070-variant" value="aggressive"> Агрессивный тип</label>
+                    <label><input type="radio" name="f070-variant" value="apathetic"> Апатический тип</label>
+                    <label><input type="radio" name="f070-variant" value="paranoid"> Параноидный тип</label>
+                    <label><input type="radio" name="f070-variant" value="mixed"> Смешанный тип</label>
+                </div>
+            </fieldset>
+        </div>
+
+        <!-- Блок F07.1 -->
+        <div class="etiology-block collapsed" id="et-f071">
+            <fieldset>
+                <legend>Критерии для F07.1 (Постэнцефалитический синдром)</legend>
+                <p style="margin: 5px 0; font-weight: 500;">Б. Резидуальные неврологические симптомы (необходимо ≥ 1):</p>
+                <label><input type="checkbox" class="f071-neuro" value="органический паралич"> Центральные или периферические параличи</label>
+                <label><input type="checkbox" class="f071-neuro" value="нейросенсорная глухота"> Глухота</label>
+                <label><input type="checkbox" class="f071-neuro" value="афазия"> Афазия</label>
+                <label><input type="checkbox" class="f071-neuro" value="конструктивная апраксия"> Конструктивная апраксия</label>
+                <label><input type="checkbox" class="f071-neuro" value="акалькулия"> Акалькулия</label>
+                
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+                <label><input type="checkbox" id="f071-crit-v"> <b>В. Обратимость:</b> Длительность состояния редко превышает 24 месяца.</label>
+                
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+                <p style="margin: 5px 0; font-weight: 500;">Сопутствующая неспецифическая симптоматика:</p>
+                <label><input type="checkbox" class="f071-extra" value="общее недомогание"> Общее недомогание</label>
+                <label><input type="checkbox" class="f071-extra" value="апатия"> Апатия</label>
+                <label><input type="checkbox" class="f071-extra" value="раздражительность"> Раздражительность</label>
+                <label><input type="checkbox" class="f071-extra" value="некоторое снижение когнитивного функционирования (трудности усвоения нового материала)"> Трудности усвоения нового материала</label>
+                <label><input type="checkbox" class="f071-extra" value="нарушение циркадианного ритма сна и бодрствования"> Расстройства ритма сна-бодрствования</label>
+                <label><input type="checkbox" class="f071-extra" value="изменение полового поведения"> Изменение полового поведения</label>
+            </fieldset>
+        </div>
+
+        <!-- Блок F07.2 -->
+        <div class="etiology-block collapsed" id="et-f072">
+            <fieldset>
+                <legend>Критерии для F07.2 (Посткоммоционный синдром)</legend>
+                <label><input type="checkbox" id="f072-trauma"> <b>Б. Анамнез ЧМТ:</b> Зафиксирована травма головы с потерей сознания в анамнезе (в период до 4 недель).</label>
+                
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+                <p style="margin: 5px 0; font-weight: 500;">В. Клинические признаки (необходимо ≥ 3):</p>
+                
+                <label class="f072-sign"> 1) Соматические жалобы:</label>
+                <div class="suboption">
+                    <label><input type="checkbox" class="f072-sub-somatic" value="головная боль"> а) головная боль</label>
+                    <label><input type="checkbox" class="f072-sub-somatic" value="головокружение"> б) головокружение</label>
+                    <label><input type="checkbox" class="f072-sub-somatic" value="повышенная утомляемость"> в) повышенная утомляемость</label>
+                    <label><input type="checkbox" class="f072-sub-somatic" value="непереносимость шума (гиперакузия)"> г) непереносимость шума (гиперакузия)</label>
+                </div>
+
+                <label class="f072-sign"> 2) Эмоциональные изменения:</label>
+                <div class="suboption">
+                    <label><input type="checkbox" class="f072-sub-emotional" value="раздражительность"> а) раздражительность</label>
+                    <label><input type="checkbox" class="f072-sub-emotional" value="эмоциональная лабильность"> б) эмоциональная лабильность</label>
+                    <label><input type="checkbox" class="f072-sub-emotional" value="субклиническая депрессия"> в) субклиническая депрессия</label>
+                    <label><input type="checkbox" class="f072-sub-emotional" value="тревога"> г) тревога</label>
+                </div>
+
+                <label><input type="checkbox" class="f072-sign" value="субъективные жалобы на когнитивные трудности"> 3) Субъективные когнитивные жалобы (снижение концентрации внимания, мнестическая истощаемость при отсутствии объективного дефекта).</label>
+                <label><input type="checkbox" class="f072-sign" value="инсомния (диссомния)"> 4) Бессонница.</label>
+                <label><input type="checkbox" class="f072-sign" value="снижение толерантности к алкоголю"> 5) Снижение толерантности к алкоголю.</label>
+                <label><input type="checkbox" class="f072-sign" value="ипохондрическая фиксация на симптомах и страх стойкого повреждения мозга с принятием роли больного"> 6) Ипохондрическая фиксация, страх хронического поражения.</label>
+            </fieldset>
+        </div>
+
+        <!-- Блок F07.8 -->
+        <div class="etiology-block collapsed" id="et-f078">
+            <fieldset>
+                <legend>F07.8 Другие органические расстройства личности и поведения</legend>
+                <p style="margin: 5px 0; font-weight: bold; color: #2976c9;">Клинические проявления (выберите присутствующие, акцент на аффективную сферу, минимум 2):</p>
+                
+                <label><input type="checkbox" class="f078-sign" value="эмоциональная лабильность (резкие перепады настроения, раздражительность, плаксивость)"> 1) Эмоциональная лабильность</label>
+                
+                <label class="f078-sign" data-sign="affective"> 2) Аффективные нарушения:</label>
+                <div class="suboption">
+                    <label><input type="checkbox" class="f078-sub-affective" value="депрессивные состояния, четко связанные с органическим поражением мозга"> а) депрессивные состояния</label>
+                    <label><input type="checkbox" class="f078-sub-affective" value="маниакальные состояния, четко связанные с органическим поражением мозга"> б) маниакальные состояния</label>
+                </div>
+
+                <label><input type="checkbox" class="f078-sign" value="снижение критики (неспособность адекватно оценивать собственное поведение и его последствия)"> 3) Снижение критики</label>
+                <label><input type="checkbox" class="f078-sign" value="импульсивность (склонность к внезапным действиям без учета отдаленных последствий)"> 4) Импульсивность</label>
+                <label><input type="checkbox" class="f078-sign" value="социальная дезадаптация (выраженные трудности в межличностных отношениях, деструкция привычных социальных ролей)"> 5) Социальная дезадаптация</label>
+                
+                <label class="f078-sign" data-sign="cognitive"> 6) Когнитивные нарушения:</label>
+                <div class="suboption">
+                    <label><input type="checkbox" class="f078-sub-cognitive" value="снижение памяти"> а) снижение памяти</label>
+                    <label><input type="checkbox" class="f078-sub-cognitive" value="снижение концентрации внимания"> б) снижение концентрации внимания</label>
+                    <label><input type="checkbox" class="f078-sub-cognitive" value="трудности в планировании и организации деятельности"> в) трудности в планировании и организации деятельности</label>
+                </div>
+
+                <label><input type="checkbox" class="f078-sign" value="изменение личности (отчетливая утрата прежних черт характера, появление новых, не свойственных ранее особенностей)"> 7) Изменение личности</label>
+                
+                <p style="margin: 12px 0 4px 0; font-weight: 500;">Уточнение клинического варианта / очаговости (необязательно):</p>
+                <input type="text" id="f078-spec" style="width:100%; box-sizing: border-box; padding: 6px; border: 1px solid #ccc; border-radius: 4px;" placeholder="например: органическое аффективное расстройство вследствие поражения правого полушария мозга">
+            </fieldset>
+        </div>
+
+        <!-- Блок F07.9 -->
+        <div class="etiology-block collapsed" id="et-f079">
+            <fieldset>
+                <legend>F07.9 Неуточненное органическое расстройство (Органический психосиндром)</legend>
+                <p style="margin: 5px 0; font-weight: bold; color: #2976c9;">Признаки общего органического психосиндрома (диффузные изменения, минимум 2):</p>
+                <label><input type="checkbox" class="f079-sign" value="общая интеллектуальная недостаточность (снижение уровня мышления, выраженные трудности в абстрактно-логических операциях)"> 1) Общая интеллектуальная недостаточность</label>
+                
+                <label class="f079-sign"> 2) Расстройства памяти и внимания:</label>
+                <div class="suboption">
+                    <label><input type="checkbox" class="f079-sub-cognitive" value="выраженные нарушения кратковременной памяти"> а) нарушения кратковременной памяти</label>
+                    <label><input type="checkbox" class="f079-sub-cognitive" value="выраженные нарушения долговременной памяти"> б) нарушения долговременной памяти</label>
+                    <label><input type="checkbox" class="f079-sub-cognitive" value="повышенная рассеянность"> в) повышенная рассеянность</label>
+                </div>
+
+                <label><input type="checkbox" class="f079-sign" value="эмоциональная тупость (отчетливое снижение эмоциональной отзывчивости, нивелирование эмоционального резонанса, апатия)"> 3) Эмоциональная тупость</label>
+                
+                <label class="f079-sign"> 4) Поведенческие расстройства:</label>
+                <div class="suboption">
+                    <label><input type="checkbox" class="f079-sub-behavioral" value="немотивированная агрессивность"> а) немотивированная агрессивность</label>
+                    <label><input type="checkbox" class="f079-sub-behavioral" value="взрывчатость"> б) взрывчатость</label>
+                    <label><input type="checkbox" class="f079-sub-behavioral" value="социально неадекватные и неоправданные поступки"> в) социально неадекватные поступки</label>
+                </div>
+
+                <label><input type="checkbox" class="f079-sign" value="снижение мотивации (полное или частичное отсутствие интереса к деятельности, глубокая утрата инициативы)"> 5) Снижение мотивации</label>
+                <label><input type="checkbox" class="f079-sign" value="развернутый органический психосиндром (тотальный комплекс сочетанных когнитивных, эмоциональных и личностных нарушений)"> 6) Органический психосиндром</label>
+            </fieldset>
+        </div>
+
+    </div>
+</form>
+</div>
+
+<!-- Фиксированный блок результатов -->
+<div id="result-block" class="result-block result-err"></div>
+
+<script>
+function qs(sel) { return document.querySelector(sel); }
+function qsa(sel) { return Array.from(document.querySelectorAll(sel)); }
+
+// ============================================================
+// ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ ДЛЯ ОБНОВЛЕНИЯ МАСТЕР-ЧЕКБОКСОВ
+// ============================================================
+function updateMasterCheckbox(masterSelector, subSelector) {
+    const master = qs(masterSelector);
+    if (!master) return;
+    const subs = qsa(subSelector);
+    const anyChecked = subs.some(cb => cb.checked);
+    if (anyChecked && !master.checked) {
+        master.checked = true;
+    } else if (!anyChecked && master.checked) {
+        master.checked = false;
+    }
+}
+
+// ============================================================
+// АВТОМАТИЧЕСКАЯ АКТИВАЦИЯ/ДЕАКТИВАЦИЯ МАСТЕР-ЧЕКБОКСОВ ДЛЯ F07.0
+// ============================================================
+function updateF070Masters() {
+    updateMasterCheckbox('.f070-sign[data-sign="2"]', '.f070-sub-emot');
+    updateMasterCheckbox('.f070-sign[data-sign="4"]', '.f070-sub-cog');
+    updateMasterCheckbox('.f070-sign[data-sign="5"]', '.f070-sub-speech');
+    updateMasterCheckbox('.f070-sign[data-sign="6"]', '.f070-sub-sex');
+}
+
+qsa('.f070-sub-emot').forEach(cb => {
+    cb.addEventListener('change', () => { updateF070Masters(); updateResult(); });
+});
+qsa('.f070-sub-cog').forEach(cb => {
+    cb.addEventListener('change', () => { updateF070Masters(); updateResult(); });
+});
+qsa('.f070-sub-speech').forEach(cb => {
+    cb.addEventListener('change', () => { updateF070Masters(); updateResult(); });
+});
+qsa('.f070-sub-sex').forEach(cb => {
+    cb.addEventListener('change', () => { updateF070Masters(); updateResult(); });
+});
+
+// ============================================================
+// АВТОМАТИЧЕСКАЯ АКТИВАЦИЯ/ДЕАКТИВАЦИЯ МАСТЕР-ЧЕКБОКСОВ ДЛЯ F07.2
+// ============================================================
+function updateF072Masters() {
+    updateMasterCheckbox('.f072-sign', '.f072-sub-somatic');
+    updateMasterCheckbox('.f072-sign', '.f072-sub-emotional');
+}
+
+qsa('.f072-sub-somatic').forEach(cb => {
+    cb.addEventListener('change', () => { updateF072Masters(); updateResult(); });
+});
+qsa('.f072-sub-emotional').forEach(cb => {
+    cb.addEventListener('change', () => { updateF072Masters(); updateResult(); });
+});
+
+// ============================================================
+// АВТОМАТИЧЕСКАЯ АКТИВАЦИЯ/ДЕАКТИВАЦИЯ МАСТЕР-ЧЕКБОКСОВ ДЛЯ F07.8
+// ============================================================
+function updateF078Masters() {
+    // Обновляем только мастер-чекбоксы для аффективных и когнитивных нарушений
+    // НЕ ТРОГАЕМ первый флажок "эмоциональная лабильность" (он самостоятельный)
+    const affMaster = qsa('.f078-sign[data-sign="affective"]')[0];
+    const cogMaster = qsa('.f078-sign[data-sign="cognitive"]')[0];
+    
+    // Аффективные нарушения
+    if (affMaster) {
+        const subs = qsa('.f078-sub-affective');
+        const anyChecked = subs.some(cb => cb.checked);
+        if (anyChecked && !affMaster.checked) {
+            affMaster.checked = true;
+        } else if (!anyChecked && affMaster.checked) {
+            affMaster.checked = false;
+        }
+    }
+    
+    // Когнитивные нарушения
+    if (cogMaster) {
+        const subs = qsa('.f078-sub-cognitive');
+        const anyChecked = subs.some(cb => cb.checked);
+        if (anyChecked && !cogMaster.checked) {
+            cogMaster.checked = true;
+        } else if (!anyChecked && cogMaster.checked) {
+            cogMaster.checked = false;
+        }
+    }
+}
+
+qsa('.f078-sub-affective').forEach(cb => {
+    cb.addEventListener('change', () => { updateF078Masters(); updateResult(); });
+});
+qsa('.f078-sub-cognitive').forEach(cb => {
+    cb.addEventListener('change', () => { updateF078Masters(); updateResult(); });
+});
+
+// ============================================================
+// АВТОМАТИЧЕСКАЯ АКТИВАЦИЯ/ДЕАКТИВАЦИЯ МАСТЕР-ЧЕКБОКСОВ ДЛЯ F07.9
+// ============================================================
+function updateF079Masters() {
+    updateMasterCheckbox('.f079-sign', '.f079-sub-cognitive');
+    updateMasterCheckbox('.f079-sign', '.f079-sub-behavioral');
+}
+
+qsa('.f079-sub-cognitive').forEach(cb => {
+    cb.addEventListener('change', () => { updateF079Masters(); updateResult(); });
+});
+qsa('.f079-sub-behavioral').forEach(cb => {
+    cb.addEventListener('change', () => { updateF079Masters(); updateResult(); });
+});
+
+// ============================================================
+// ОТОБРАЖЕНИЕ БЛОКОВ ПОДТИПОВ
+// ============================================================
+function updateEtiologyBlocks() {
+    const activeEtiology = qs('input[name="etiology"]:checked')?.value || '';
+    const causeContainer = qs('#cause-container');
+    
+    if (activeEtiology) {
+        causeContainer.classList.remove('collapsed');
+    } else {
+        causeContainer.classList.add('collapsed');
+    }
+
+    ['f070', 'f071', 'f072', 'f078', 'f079'].forEach(code => {
+        const blk = qs('#et-' + code);
+        if (!blk) return;
+        if (activeEtiology === code) {
+            blk.classList.remove('collapsed');
+        } else {
+            blk.classList.add('collapsed');
+        }
+    });
+}
+
+// ============================================================
+// СБОР НЕДОСТАЮЩИХ КРИТЕРИЕВ
+// ============================================================
+function collectMissing() {
+    const missing = [];
+    const hasG1Obj = qs('#g1-obj').checked;
+    const hasG1Anam = qs('#g1-anam').checked;
+
+    if (!hasG1Obj && !hasG1Anam) {
+        missing.push('G1: требуются объективные данные ИЛИ достоверные анамнестические сведения о церебральной патологии');
+    }
+    if (!qs('#g2-clear').checked) {
+        missing.push('G2: отсутствие помрачения сознания и выраженных дефектов памяти');
+    }
+    if (!qs('#g3-noalt').checked) {
+        missing.push('G3: исключение неорганической этиологии расстройства (секция F6-)');
+    }
+    return missing;
+}
+
+// ============================================================
+// ОСНОВНАЯ ФУНКЦИЯ ОБНОВЛЕНИЯ
+// ============================================================
+function updateResult() {
+    const block = qs('#result-block');
+    const missingG = collectMissing();
+    const activeEtiology = qs('input[name="etiology"]:checked')?.value || '';
+
+    if (missingG.length > 0) {
+        block.innerHTML = "<b>Общие критерии рубрики F07 не подтверждены.</b><br>" +
+            "<span class='attn-red'>Недостающие базовые признаки:</span><ul class='attn-list-red'><li>" + 
+            missingG.join("</li><li>") + "</li></ul>";
+        block.className = "result-block result-err";
+        return;
+    }
+
+    if (!activeEtiology) {
+        block.innerHTML = "Общие критерии F07 (G1, G2, G3) соблюдены. <br><b>Выберите конкретный диагностический подтип выше для автоматического расчета.</b>";
+        block.className = "result-block result-ok";
+        return;
+    }
+
+    const causeTexts = {
+        "0": " в связи с травмой головного мозга",
+        "1": " в связи с сосудистым заболеванием головного мозга",
+        "2": " в связи с эпилепсией",
+        "3": " в связи с новообразованием (опухолью) головного мозга",
+        "4": " в связи с вирусом иммунодефицита человека (ВИЧ-инфекция)",
+        "5": " в связи с нейросифилисом",
+        "6": " в связи с другими вирусными и бактериальными нейроинфекциями",
+        "7": " в связи с другими заболеваниями",
+        "8": " в связи со смешанными заболеваниями",
+        "9": " в связи с неуточненным заболеванием"
+    };
+
+    const causeCode = qs('#f07-cause').value;
+    const currentCauseText = causeTexts[causeCode];
+
+    const g1Obj = qs('#g1-obj').checked;
+    const g1Anam = qs('#g1-anam').checked;
+    let g1Text = "";
+
+    if (g1Obj && g1Anam) {
+        g1Text = "На основании объективных клинико-лабораторных и инструментальных данных, результатов специализированных обследований, а также достоверных анамнестических сведений ";
+    } else if (g1Obj) {
+        g1Text = "На основании объективных клинико-лабораторных и инструментальных данных, а также результатов специализированных обследований ";
+    } else if (g1Anam) {
+        g1Text = "На основании подробных и достоверных анамнестических сведений о перенесенной церебральной патологии ";
+    }
+
+    let justificationText = g1Text + "подтверждено наличие заболевания (повреждения или дисфункции) головного мозга. При этом у пациента отсутствуют признаки помрачения сознания, грубые амнестические расстройства и критерии деменции. Исключена альтернативная (неорганическая) обусловленность имеющихся нарушений. ";
+    
+    let specificValid = false;
+    let errorDetail = "";
+    let baseCode = "";
+    let finalDiagnosis = "";
+
+    // ============================================================
+    // ОБРАБОТКА F07.0
+    // ============================================================
+    if (activeEtiology === 'f070') {
+        baseCode = "F07.0";
+        finalDiagnosis = "Органическое расстройство личности";
+        const hasDur = qs('#f070-dur').checked;
+        
+        let groupChecks = [];
+        let groupTexts = [];
+        
+        if (qsa('.f070-sign[data-sign="1"]')[0]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("снижение способности поддерживать целенаправленную деятельность");
+        }
+        
+        const hasEmot = qsa('.f070-sub-emot:checked').length > 0;
+        if (hasEmot) {
+            groupChecks.push(true);
+            let subEm = qsa('.f070-sub-emot:checked').map(c => c.value);
+            groupTexts.push("эмоциональные изменения: " + subEm.join(", "));
+        }
+        
+        if (qsa('.f070-sign[data-sign="3"]')[0]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("расторможение влечений без учета последствий и социальных норм");
+        }
+        
+        const hasCog = qsa('.f070-sub-cog:checked').length > 0;
+        if (hasCog) {
+            groupChecks.push(true);
+            let subCg = qsa('.f070-sub-cog:checked').map(c => c.value);
+            groupTexts.push("когнитивные нарушения: " + subCg.join(", "));
+        }
+        
+        const hasSpeech = qsa('.f070-sub-speech:checked').length > 0;
+        if (hasSpeech) {
+            groupChecks.push(true);
+            let subSp = qsa('.f070-sub-speech:checked').map(c => c.value);
+            groupTexts.push("выраженное изменение речи: " + subSp.join(", "));
+        }
+        
+        const hasSex = qsa('.f070-sub-sex:checked').length > 0;
+        if (hasSex) {
+            groupChecks.push(true);
+            let subSx = qsa('.f070-sub-sex:checked').map(c => c.value);
+            groupTexts.push("изменение сексуального поведения: " + subSx.join(", "));
+        }
+        
+        const checkedSignsCount = groupChecks.filter(Boolean).length;
+
+        if (!hasDur) {
+            errorDetail = "не подтверждена минимальная длительность расстройства (≥ 6 месяцев).";
+        } else if (checkedSignsCount < 3) {
+            errorDetail = `выбрано недостаточно групп специфических признаков из критерия Б (выбрано: ${checkedSignsCount} из необходимых 3).`;
+        } else {
+            specificValid = true;
+            justificationText += `Стойкие патохарактерологические и поведенческие изменения наблюдаются более 6 месяцев и проявляются полиморфной симптоматикой: ${groupTexts.join('; ')}. `;
+            
+            const selectedVariant = qs('input[name="f070-variant"]:checked').value;
+            let currentVariantText = "";
+
+            if (selectedVariant === 'auto') {
+                const s1 = qsa('.f070-sign[data-sign="1"]')[0]?.checked;
+                const s2v = qs('#sign-2v').checked;
+                const s2g = qs('#sign-2g').checked;
+                const s3 = qs('#sign-3').checked;
+                const s4 = qsa('.f070-sign[data-sign="4"]')[0]?.checked;
+                const s5 = qsa('.f070-sign[data-sign="5"]')[0]?.checked;
+                const s6 = qsa('.f070-sign[data-sign="6"]')[0]?.checked;
+
+                if (s1 && s2g) currentVariantText = " (псевдоретардированный / апатический тип)";
+                else if (s1 && s2v && s3) currentVariantText = " (псевдопсихопатический тип)";
+                else if (s4 && s5 && s6) currentVariantText = " (личностный синдром лимбической эпилепсии)";
+            } else if (selectedVariant !== 'auto') {
+                const varMap = {
+                    labile: " (лабильный тип)", disinhibited: " (расторможенный тип)",
+                    aggressive: " (агрессивный тип)", apathetic: " (апатический тип)",
+                    paranoid: " (параноидный тип)", mixed: " (смешанный тип)"
+                };
+                currentVariantText = varMap[selectedVariant] || "";
+            }
+            finalDiagnosis += currentVariantText;
+        }
+    }
+
+    // ============================================================
+    // ОБРАБОТКА F07.1
+    // ============================================================
+    if (activeEtiology === 'f071') {
+        baseCode = "F07.1";
+        finalDiagnosis = "Постэнцефалитический синдром";
+        const neuroArr = qsa('.f071-neuro:checked').map(cb => cb.value);
+        const hasV = qs('#f071-crit-v').checked;
+        const extraArr = qsa('.f071-extra:checked').map(cb => cb.value);
+
+        if (neuroArr.length < 1) {
+            errorDetail = "не выбрано ни одного резидуального неврологического симптома (критерий Б).";
+        } else if (!hasV) {
+            errorDetail = "не подтверждена потенциальная обратимость и временные границы синдрома (критерий В).";
+        } else {
+            specificValid = true;
+            justificationText += `В клинической картине после перенесенного инфекционного поражения мозга (энцефалита) определяются стойкие резидуальные неврологические знаки: ${neuroArr.join(', ')}. Данное состояние носит транзиторно-резидуальный характер. `;
+            if(extraArr.length) {
+                justificationText += `Клинический статус дополняется неспецифическими изменениями: ${extraArr.join(', ')}. `;
+            }
+        }
+    }
+
+    // ============================================================
+    // ОБРАБОТКА F07.2
+    // ============================================================
+    if (activeEtiology === 'f072') {
+        baseCode = "F07.2";
+        finalDiagnosis = "Посткоммоционный синдром";
+        const hasTrauma = qs('#f072-trauma').checked;
+        
+        let groupChecks = [];
+        let groupTexts = [];
+        
+        const hasSomatic = qsa('.f072-sub-somatic:checked').length > 0;
+        if (hasSomatic) {
+            groupChecks.push(true);
+            let parts = qsa('.f072-sub-somatic:checked').map(c => c.value);
+            groupTexts.push("соматические жалобы: " + parts.join(", "));
+        }
+        
+        const hasEmot = qsa('.f072-sub-emotional:checked').length > 0;
+        if (hasEmot) {
+            groupChecks.push(true);
+            let parts = qsa('.f072-sub-emotional:checked').map(c => c.value);
+            groupTexts.push("эмоциональные изменения: " + parts.join(", "));
+        }
+        
+        if (qsa('.f072-sign')[2]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("субъективные когнитивные жалобы");
+        }
+        
+        if (qsa('.f072-sign')[3]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("бессонница");
+        }
+        
+        if (qsa('.f072-sign')[4]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("снижение толерантности к алкоголю");
+        }
+        
+        if (qsa('.f072-sign')[5]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("ипохондрическая фиксация, страх хронического поражения");
+        }
+        
+        const totalSigns = groupChecks.filter(Boolean).length;
+
+        if (!hasTrauma) {
+            errorDetail = "отсутствуют анамнестические сведения о травме головы с потерей сознания (в пределах 4 недель до манифестации).";
+        } else if (totalSigns < 3) {
+            errorDetail = `выбрано недостаточно групп симптомов из диагностического перечня (отмечено: ${totalSigns} из обязательных 3).`;
+        } else {
+            specificValid = true;
+            justificationText += `Психопатологическая и соматовегетативная симптоматика развилась в пределах 4 недель после перенесенной черепно-мозговой травмы с потерей сознания и подтверждается комплексом признаков: ${groupTexts.join('; ')}. `;
+        }
+    }
+
+    // ============================================================
+    // ОБРАБОТКА F07.8 - ИСПРАВЛЕНА
+    // ============================================================
+    if (activeEtiology === 'f078') {
+        baseCode = "F07.8";
+        const specVal = qs('#f078-spec').value.trim();
+        finalDiagnosis = "Другие органические расстройства личности и поведения, обусловленные болезнью, травмой и дисфункцией головного мозга";
+        if (specVal) {
+            finalDiagnosis += ` (${specVal})`;
+        }
+        
+        let groupChecks = [];
+        let groupTexts = [];
+        
+        // Группа 1: эмоциональная лабильность (самостоятельный флажок)
+        if (qsa('.f078-sign')[0]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("эмоциональная лабильность");
+        }
+        
+        // Группа 2: аффективные нарушения (хотя бы один подпункт)
+        const hasAff = qsa('.f078-sub-affective:checked').length > 0;
+        if (hasAff) {
+            groupChecks.push(true);
+            let parts = qsa('.f078-sub-affective:checked').map(c => c.value);
+            groupTexts.push("аффективные нарушения: " + parts.join(", "));
+        }
+        
+        // Группа 3: снижение критики
+        if (qsa('.f078-sign')[2]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("снижение критики");
+        }
+        
+        // Группа 4: импульсивность
+        if (qsa('.f078-sign')[3]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("импульсивность");
+        }
+        
+        // Группа 5: социальная дезадаптация
+        if (qsa('.f078-sign')[4]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("социальная дезадаптация");
+        }
+        
+        // Группа 6: когнитивные нарушения (хотя бы один подпункт)
+        const hasCog = qsa('.f078-sub-cognitive:checked').length > 0;
+        if (hasCog) {
+            groupChecks.push(true);
+            let parts = qsa('.f078-sub-cognitive:checked').map(c => c.value);
+            groupTexts.push("когнитивные нарушения: " + parts.join(", "));
+        }
+        
+        // Группа 7: изменение личности
+        if (qsa('.f078-sign')[6]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("изменение личности");
+        }
+        
+        const totalSigns = groupChecks.filter(Boolean).length;
+
+        if (totalSigns < 2) {
+            errorDetail = `выбрано недостаточно групп симптомов для верификации подтипа (отмечено: ${totalSigns} из необходимых 2).`;
+        } else {
+            specificValid = true;
+            justificationText += `Психопатологическая картина носит стойкий, системный характер, обусловлена непосредственно подтвержденным поражением центральной нервной системы и проявляется доминирующими аффективными, эмоционально-волевыми и личностными нарушениями: ${groupTexts.join('; ')}. `;
+            justificationText += `Указанные изменения приводят к стойкой социальной дезадаптации пациента, проявляющейся в виде трудностей в межличностных отношениях, снижения адаптационных способностей в профессиональной сфере и повседневной семейной жизни, а также к деструкции привычных социальных ролей. `;
+        }
+    }
+
+    // ============================================================
+    // ОБРАБОТКА F07.9
+    // ============================================================
+    if (activeEtiology === 'f079') {
+        baseCode = "F07.9";
+        finalDiagnosis = "Органическое расстройство личности и поведения, обусловленное болезнью, повреждением или дисфункцией головного мозга, неуточненное";
+        
+        let groupChecks = [];
+        let groupTexts = [];
+        
+        if (qsa('.f079-sign')[0]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("общая интеллектуальная недостаточность");
+        }
+        
+        const hasCog = qsa('.f079-sub-cognitive:checked').length > 0;
+        if (hasCog) {
+            groupChecks.push(true);
+            let parts = qsa('.f079-sub-cognitive:checked').map(c => c.value);
+            groupTexts.push("расстройства памяти и внимания: " + parts.join(", "));
+        }
+        
+        if (qsa('.f079-sign')[2]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("эмоциональная тупость");
+        }
+        
+        const hasBeh = qsa('.f079-sub-behavioral:checked').length > 0;
+        if (hasBeh) {
+            groupChecks.push(true);
+            let parts = qsa('.f079-sub-behavioral:checked').map(c => c.value);
+            groupTexts.push("поведенческие расстройства: " + parts.join(", "));
+        }
+        
+        if (qsa('.f079-sign')[4]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("снижение мотивации");
+        }
+        
+        if (qsa('.f079-sign')[5]?.checked) {
+            groupChecks.push(true);
+            groupTexts.push("развернутый органический психосиндром");
+        }
+        
+        const totalSigns = groupChecks.filter(Boolean).length;
+
+        if (totalSigns < 2) {
+            errorDetail = `выбрано недостаточно групп признаков органического психосиндрома (отмечено: ${totalSigns} из необходимых 2).`;
+        } else {
+            specificValid = true;
+            justificationText += `Клинический статус пациента определяется развернутым, устойчивым органическим психосиндромом. На первый план выступает тотальный комплекс когнитивных, эмоциональных и личностных нарушений без четко верифицированной очаговой локализации, развившийся вследствие органического поражения головного мозга и включающий: ${groupTexts.join('; ')}. `;
+            justificationText += `Данные изменения носят глубокий, необратимо-резидуальный или прогредиентный характер, определяя системную социальную дезадаптацию, падение уровня продуктивности и существенные затруднения в социально-профессиональном функционировании. `;
+        }
+    }
+
+    const finalCode = baseCode + causeCode; 
+    finalDiagnosis += currentCauseText;
+
+    if (!specificValid) {
+        block.innerHTML = `<b>Общие критерии F07 подтверждены, но для выставления кода ${finalCode} не хватает данных подтипа:</b><br><span class='attn-red'>Ошибка верификации:</span> ${errorDetail}`;
+        block.className = "result-block result-warn";
+    } else {
+        justificationText += `\n Установлен клинический диагноз: ${finalDiagnosis} (код: ${finalCode}).`;
+        
+        block.innerHTML = `<div id="text-to-copy">${justificationText.replace(/\n/g, '<br>')}</div>` +
+            `<div class="copy-btn-container"><button class="copy-btn" id="btn-copy" onclick="copyText()">Скопировать обоснование</button></div>`;
+        block.className = "result-block result-ok";
+    }
+}
+
+// ============================================================
+// КОПИРОВАНИЕ ТЕКСТА
+// ============================================================
+function copyText() {
+    const text = qs('#text-to-copy').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = qs('#btn-copy');
+        btn.textContent = "Скопировано!";
+        setTimeout(() => { btn.textContent = "Скопировать обоснование"; }, 2000);
+    }).catch(err => {
+        alert("Ошибка копирования: " + err);
+    });
+}
+
+// ============================================================
+// ПОДПИСКА НА СОБЫТИЯ
+// ============================================================
+qsa('input, textarea, select').forEach(el => {
+    el.addEventListener('change', updateResult);
+    el.addEventListener('input', updateResult);
+});
+
+qsa('.etiology-radio').forEach(r => {
+    r.addEventListener('change', updateEtiologyBlocks);
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+    updateEtiologyBlocks();
+    updateResult();
+});
+</script>
+
+</body>
+</html>

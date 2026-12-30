@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Модуль верификации диагнозов: Рубрика F06</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 0; 
+            padding: 20px 20px 520px 20px; 
+            background-color: #f5f7fa; 
+            color: #333; 
+        }
+        .scroll-container { max-width: 100%; margin: 0 auto; padding: 0 10px; }
+        .panel { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        h2, h3 { margin-top: 0; color: #1e293b; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+        .form-group { margin-bottom: 15px; }
+        label { font-weight: bold; display: block; margin-bottom: 5px; color: #475569; }
+        
+        select { 
+            width: 100%; 
+            padding: 10px; 
+            border-radius: 4px; 
+            border: 1px solid #94a3b8; 
+            font-size: 16px; 
+            background-color: #fef9c3; 
+            font-weight: bold; 
+            color: #1e293b;
+        }
+        
+        .checkbox-list { margin-left: 5px; }
+        .checkbox-item { margin-bottom: 10px; display: flex; align-items: flex-start; line-height: 1.4; }
+        .checkbox-item input { margin-top: 3px; margin-right: 10px; cursor: pointer; }
+        
+        .bottom-fixed-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: #ffffff;
+            border-top: 3px solid #cbd5e1;
+            padding: 15px 20px;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.08);
+            z-index: 9999;
+            box-sizing: border-box;
+            width: 100%;
+        }
+        .bottom-container { width: 100%; }
+        
+        textarea { 
+            width: 100%; 
+            height: auto;
+            min-height: 140px;
+            padding: 15px; 
+            border-radius: 4px; 
+            border: 1px solid #a3cfbb; 
+            background-color: #e8f5e9; 
+            color: #1b5e20; 
+            font-family: Calibri, 'Segoe UI', Arial, sans-serif; 
+            font-size: 18px; 
+            line-height: 1.4;
+            box-sizing: border-box; 
+            resize: none; 
+            overflow-y: hidden; 
+        }
+        
+        .btn-copy {
+            width: 100%;
+            padding: 12px;
+            background-color: #198754;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background-color 0.2s;
+        }
+        .btn-copy:hover { background-color: #146c43; }
+        
+        .status-container { margin-bottom: 8px; font-size: 14px; }
+        .status-panel { padding: 4px 10px; border-radius: 4px; font-weight: bold; display: inline-block; }
+        .status-error { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .status-warn { background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .status-success { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .hint-text { color: #64748b; margin-left: 15px; display: inline-block; font-style: italic; font-weight: bold; }
+    </style>
+</head>
+<body>
+<a href="index.html" style="position: absolute; top: 10px; left: 10px; background: #2976c9; color: white; padding: 4px 8px; text-decoration: none; border-radius: 4px; font-size: 12px; z-index: 9999;">← Назад</a>
+
+<div class="scroll-container">
+    <h1>Контроль критериев МКБ-10: Рубрика F06</h1>
+
+    <div class="panel">
+        <h2>1. Выбор диагностической рубрики и этиологии</h2>
+        <div class="form-group">
+            <label for="subtypeSelect">Основной синдромальный диагноз (F06.x):</label>
+            <select id="subtypeSelect" onchange="initDiagnosticForm()"></select>
+        </div>
+        <div class="form-group" id="etiologyContainer">
+            <label for="etiologySelect">Уточняющий код этиологии (соматическая связь):</label>
+            <select id="etiologySelect" onchange="updateVerification()"></select>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>2. Проверка соответствия критериям</h2>
+        <h3>Общие критерии F06 (Органический регистр)</h3>
+        <div class="checkbox-list" id="generalCriteriaBlock"></div>
+        
+        <br>
+        <h3 id="subtypeTitle">Специфические критерии подтипа</h3>
+        <div class="checkbox-list" id="specificCriteriaBlock"></div>
+    </div>
+</div>
+
+<div class="bottom-fixed-panel">
+    <div class="bottom-container">
+        <div class="status-container">
+            <div id="statusIndicator" class="status-panel status-error">Недостаточно данных</div>
+            <div id="hintsContainer" class="hint-text"></div>
+        </div>
+        
+        <textarea id="justificationText" readonly placeholder="Текст обоснования сформируется автоматически при заполнении критериев..."></textarea>
+        
+        <button class="btn-copy" onclick="copyJustification()">Скопировать обоснование</button>
+    </div>
+</div>
+
+<script>
+const f06Data = {
+    general: [
+        { id: "G1a_brain", text: "G1a. Объективные данные обследования (физикального, неврологического, лабораторно-инструментального) о заболевании, повреждении или дисфункции головного мозга." },
+        { id: "G1a_somatic", text: "G1a. Объективные данные обследования (физикального, лабораторно-инструментального) о системном соматическом заболевании." },
+        { id: "G1b_brain", text: "G1b. Анамнестические сведения о наличии заболевания, повреждения или дисфункции головного мозга." },
+        { id: "G1b_somatic", text: "G1b. Анамнестические сведения о наличии системного соматического заболевания." },
+        { id: "G2", text: "G2. Предполагаемая связь по времени между развитием выявленной патологии и началом психического расстройства." },
+        { id: "G3", text: "G3. Выздоровление или значительное улучшение психического состояния после ослабления причинных факторов." },
+        { id: "G3_irreversible", text: "Органическое поражение носит стойкий/необратимый характер (критерий G3 неприменим, хроническое течение)." },
+        { id: "G4", text: "G4. Отсутствие достоверных данных об альтернативной обусловленности (наследственная отягощенность и др.)." }
+    ],
+    subtypes: {
+        "F06.0": {
+            title: "Органический галлюциноз",
+            criteria: [
+                { id: "h_vis", text: "Хронические истинные зрительные галлюцинации", group: "hallucination" },
+                { id: "h_aud", text: "Рецидивирующие истинные слуховые галлюцинации", group: "hallucination" },
+                { id: "clear_con_0", text: "Развитие галлюцинаторной симптоматики при сохранном и ясном сознании", group: "mandatory_base" }
+            ]
+        },
+        "F06.1": {
+            title: "Органическое кататоническое расстройство",
+            criteria: [
+                "Кататонический ступор в виде резкого уменьшения произвольных движений",
+                "Кататонический ступор в виде полного отсутствия речи при сохранном тонусе",
+                "Кататонический негативизм (отчетливое сопротивление пассивному движению)",
+                "Кататоническое возбуждение резко повышенного хаотического характера",
+                "Быстрая и непредсказуемая смена состояний ступора и возбуждения"
+            ]
+        },
+        "F06.2": {
+            title: "Органическое бредовое (шизофреноподобное) расстройство",
+            criteria: [
+                { id: "b_presl", text: "Бред преследования", group: "delusion" },
+                { id: "b_meta", text: "Бред метаморфозы", group: "delusion" },
+                { id: "b_bolez", text: "Бред болезни", group: "delusion" },
+                { id: "b_smert", text: "Бред смерти", group: "delusion" },
+                { id: "b_revn", text: "Бред ревности", group: "delusion" },
+                { id: "clear_con", text: "Ясное сознание и интактность памяти (отсутствие нарушений)", group: "mandatory_base" },
+                
+                { id: "halluc_aud", text: "Галлюцинации любой модальности: слуховые", group: "optional", narrative: "слуховые галлюцинации" },
+                { id: "halluc_vis", text: "— зрительные", group: "optional", narrative: "зрительные галлюцинации" },
+                { id: "halluc_tac", text: "— тактильные", group: "optional", narrative: "тактильные галлюцинации" },
+                { id: "halluc_olf", text: "— обонятельные и вкусовые", group: "optional", narrative: "обонятельные и вкусовые галлюцинации" },
+                
+                { id: "thought_dis", text: "Шизофреническое расстройство мышления", group: "optional" },
+                
+                { id: "cat_ster", text: "Кататонические феномены: стереотипии", group: "optional", narrative: "стереотипии" },
+                { id: "cat_neg", text: "— негативизм", group: "optional", narrative: "негативизм" },
+                { id: "cat_imp", text: "— импульсивные поступки", group: "optional", narrative: "импульсивные поступки" }
+            ]
+        },
+
+        "F06.30": {
+            title: "Психотическое маниакальное расстройство органической природы",
+            criteria: [
+                "Повышенное настроение", "Эйфория", "Гиперактивность", "Ускорение темпа мышления", 
+                "Импульсивность", "Выраженное снижение критических способностей", 
+                "Бредовые идеи величия", "Идеаторно завышенная самооценка"
+            ]
+        },
+        "F06.31": {
+            title: "Психотическое биполярное расстройство органической природы",
+            criteria: [
+                "Чередование маниакальных и депрессивных фаз в анамнезе",
+                "Развернутые психотические симптомы бреда в фазах",
+                "Развернутые психотические симптомы галлюцинаций в фазах",
+                "Выраженное нарушение социальной адаптации",
+                "Выраженное нарушение профессиональной адаптации"
+            ]
+        },
+        "F06.32": {
+            title: "Психотическое депрессивное расстройство органической природы",
+            criteria: [
+                "Тяжёлая депрессия органического генеза", "Сопутствующие психотические симптомы", 
+                "Бред самообвинения", "Идеи греховности", "Идеи малоценности", 
+                "Галлюцинаторные феномены с депрессивным содержанием"
+            ]
+        },
+        "F06.33": {
+            title: "Психотическое смешанное расстройство органической природы",
+            criteria: [
+                "Одновременное сочетание маниакальных и депрессивных симптомов",
+                "Быстрая смена маниакальных и депрессивных симптомов",
+                "Наличие психотических проявлений в виде бреда",
+                "Наличие психотических проявлений в виде галлюцинаций",
+                "Крайняя степень эмоциональной нестабильности"
+            ]
+        },
+        //  Полная переработка блока F06.7 под сквозную этиологию и новые критерии Б, В, Г
+        "F06.7": {
+            title: "Легкое когнитивное расстройство",
+            criteria: [
+                { id: "b_dur_rep", text: "Б. Нарушение когнитивного функционирования большую часть времени в течение не менее 2 недель (по жалобам больного или информанта)", group: "mandatory_base" },
+                { id: "b1_learn", text: "— затруднения в сфере: обучение новому материалу", group: "sphere", narrative: "затруднения в обучении новому материалу" },
+                { id: "b2_mem", text: "— затруднения в сфере: память (например, воспроизведение)", group: "sphere", narrative: "нарушения памяти в виде трудностей воспроизведения" },
+                { id: "b3_attn", text: "— затруднения в сфере: концентрация внимания", group: "sphere", narrative: "снижение концентрации внимания" },
+                { id: "b4_think", text: "— затруднения в сфере: мышление (например, замедление)", group: "sphere", narrative: "замедление темпа мышления" },
+                { id: "b5_speech", text: "— затруднения в сфере: речь (например, понимание, подбор слов и пр.)", group: "sphere", narrative: "речевые затруднения в виде трудностей подбора слов и понимания" },
+                { id: "c_tests", text: "В. Объективно зафиксированное нарушение или снижение продуктивности по нейропсихологическим тестам (или количественной оценке когнитивных функций)", group: "mandatory_base" },
+                { id: "d_excl", text: "Г. Симптоматика не позволяет установить диагноз деменции (F00-F03), амнестического синдрома (F04), делирия (F05), состояний F07.1, F07.2 или F1x.74", group: "mandatory_base" }
+            ]
+        },
+        "F06.81": {
+            title: "Другие психотические расстройства в связи с повреждением/дисфункцией мозга или физическим заболеванием",
+            criteria: [
+                "Слуховые галлюцинации", "Зрительные галлюцинации", "Галлюцинации иных модальностей", 
+                "Бредовые идеи различного содержания", "Выраженная дезорганизация мышления", 
+                "Выраженная дезорганизация поведенческих актов"
+            ]
+        },
+        "F06.91": {
+            title: "Неуточнённые психотические расстройства в связи с повреждением/дисфункцией мозга или физическим заболеванием",
+            criteria: [
+                "Наличие явных психотических симптомов без возможности их чёткой классификации",
+                "Грубое нарушение восприятия реальной действительности",
+                "Общая социальная дезадаптация", "Общая психическая дезадаптация"
+            ]
+        },
+        "F06.34": {
+            title: "Гипоманиакальное расстройство органической природы",
+            criteria: [
+                "Лёгкая форма мании (гипомания)", "Стойко повышенное настроение", 
+                "Повыженная активность", "Болтливость", "Выраженная отвлекаемость внимания", 
+                "Снижение критики к своему состоянию при полном отсутствии психотических симптомов"
+            ]
+        },
+        "F06.35": {
+            title: "Непсихотическое биполярное расстройство органической природы",
+            criteria: [
+                "Чередование гипоманиакальных и депрессивных фаз",
+                "Абсолютное отсутствие психотических проявлений бреда",
+                "Абсолютное отсутствие психотических проявлений галлюцинаций",
+                "Умеренное нарушение адаптации", "Выраженное нарушение адаптации"
+            ]
+        },
+        "F06.36": {
+            title: "Непсихотическое депрессивное расстройство органической природы",
+            criteria: [
+                "Снижение настроения", "Апатия", "Гипотимия", 
+                "Нарушение формулы сна", "Снижение аппетита", "Полное отсутствие психотических симптомов"
+            ]
+        },
+        "F06.37": {
+            title: "Непсихотическое смешанное расстройство органической природы",
+            criteria: [
+                "Отчетливое сочетание гипоманиакальных и депрессивных симптомов",
+                "Выраженная эмоциональная нестабильность", "Отсутствие психотических проявлений"
+            ]
+        },
+        "F06.82": {
+            title: "Другие непсихотические расстройства в связи с повреждением/дисфункцией мозга или физическим заболеванием",
+            criteria: [
+                "Эмоциональные нарушения в виде тревожности", "Эмоциональные нарушения в виде раздражительности", 
+                "Эмоциональные нарушения в виде дисфории", "Когнитивные трудности, затрагивающие память", 
+                "Когнитивные трудности, затрагивающие внимание", "Поведенческие изменения без признаков психоза"
+            ]
+        },
+        "F06.92": {
+            title: "Неуточнённые непсихотические расстройства в связи с повреждением/дисфункцией мозга или физическим заболеванием",
+            criteria: [
+                "Сочетание эмоциональных нарушений", "Сочетание когнитивных нарушений", 
+                "Отсутствие возможности установить чёткую синдромальную классификацию", "Социально-бытовая дезадаптация"
+            ]
+        },
+        "F06.99": {
+            title: "Неуточнённые психические расстройства в связи с повреждением/дисфункцией мозга или физическим заболеванием",
+            criteria: [
+                "Наличие психических нарушений органического генеза без их точной классификации",
+                "Полиморфные симптомы, включающие эмоциональные изменения", 
+                "Полиморфные симптомы, включающие когнитивные изменения", 
+                "Полиморфные симптомы, включающие поведенческие изменения", 
+                "Состояние требует дополнительного обследования"
+            ],
+            hideEtiology: true
+        },
+        "F06.4": { title: "Органическое тревожное расстройство", criteria: ["Состояние отвечает критериям генерализованного тревожного расстройства.", "Состояние отвечает критериям панического расстройства."] },
+        "F06.5": { title: "Органическое диссоциативное расстройство", criteria: ["Состояние отвечает критериям конверсионных нарушений.", "Состояние отвечает критериям диссоциативных нарушений."] },
+        "F06.6": { 
+            title: "Органическое эмоционально лабильное (астеническое) расстройство", 
+            criteria: [
+                "Доминирование эмоциональной лабильности", "Доминирование слабодушия", 
+                "Доминирование неконтролируемости эмоций", 
+                "Наличие неприятных физических ощущений (цефалгии)", "Наличие неприятных физических ощущений (вертиго)"
+            ] 
+        }
+    },
+    etiologies: {
+        "0": "в связи с травмой головного мозга",
+        "1": "в связи с сосудистым заболеванием головного мозга",
+        "2": "в связи с эпилепсией",
+        "3": "в связи с новообразованием (опухолью) головного мозга",
+        "4": "в связи с вирусом иммунодефицита человека (ВИЧ-инфекция)",
+        "5": "в связи с нейросифилисом",
+        "6": "в связи с другими вирусными и бактериальными нейроинфекциями",
+        "7": "в связи с другими заболеваниями",
+        "8": "в связи со смешанными заболеваниями",
+        "9": "в связи с неуточненным заболеванием"
+    }
+};
+
+window.onload = function() {
+    const selectSubtype = document.getElementById("subtypeSelect");
+    for (let code in f06Data.subtypes) {
+        const option = document.createElement("option");
+        option.value = code;
+        option.text = `${code} - ${f06Data.subtypes[code].title}`;
+        selectSubtype.appendChild(option);
+    }
+    initDiagnosticForm();
+};
+
+function initDiagnosticForm() {
+    const currentCode = document.getElementById("subtypeSelect").value;
+    const targetMeta = f06Data.subtypes[currentCode];
+    const etioSelect = document.getElementById("etiologySelect");
+    
+    etioSelect.options.length = 0;
+    
+    const defaultOpt = document.createElement("option");
+    defaultOpt.value = "NOT_SELECTED";
+    defaultOpt.text = "-- Код этиологии не выбран (укажите соматическую связь) --";
+    etioSelect.appendChild(defaultOpt);
+    
+    if (targetMeta && targetMeta.hideEtiology) {
+        const option = document.createElement("option");
+        option.value = "NONE";
+        option.text = "[Этиология кодируется отдельным соматическим шифром МКБ]";
+        etioSelect.appendChild(option);
+    } else {
+        for (let key in f06Data.etiologies) {
+            const option = document.createElement("option");
+            option.value = key;
+            option.text = `${currentCode}${key} ${f06Data.etiologies[key]}`;
+            etioSelect.appendChild(option);
+        }
+    }
+    
+    etioSelect.selectedIndex = 0;
+
+    const gBlock = document.getElementById("generalCriteriaBlock");
+    gBlock.innerHTML = "";
+    f06Data.general.forEach(g => {
+        gBlock.appendChild(createCheckboxItem(g.id, g.text, "general"));
+    });
+
+    const sBlock = document.getElementById("specificCriteriaBlock");
+    sBlock.innerHTML = "";
+    if (targetMeta && targetMeta.criteria) {
+        targetMeta.criteria.forEach((criterion, index) => {
+            const isObj = (typeof criterion !== "string");
+            const textStr = isObj ? criterion.text : criterion;
+            const cId = isObj ? criterion.id : index;
+            sBlock.appendChild(createCheckboxItem(cId, textStr, "specific"));
+        });
+    }
+    
+    document.getElementById("subtypeTitle").innerText = `Критерии подтипа: ${currentCode}`;
+    updateVerification();
+}
+
+function createCheckboxItem(id, labelText, type) {
+    const div = document.createElement("div");
+    div.className = "checkbox-item";
+    
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.id = `${type}_${id}`;
+    
+    input.onchange = function() {
+        if (this.id === 'general_G3' && this.checked) {
+            const irr = document.getElementById('general_G3_irreversible');
+            if (irr) irr.checked = false;
+        }
+        if (this.id === 'general_G3_irreversible' && this.checked) {
+            const g3 = document.getElementById('general_G3');
+            if (g3) g3.checked = false;
+        }
+        updateVerification();
+    };
+    
+    const label = document.createElement("label");
+    label.htmlFor = input.id;
+    label.style.fontWeight = "normal";
+    label.style.cursor = "pointer";
+    label.innerText = labelText;
+    
+    div.appendChild(input);
+    div.appendChild(label);
+    return div;
+}
+
+function updateVerification() {
+    const currentCode = document.getElementById("subtypeSelect").value;
+    const etioSelect = document.getElementById("etiologySelect");
+    
+    let etioVal = "NOT_SELECTED";
+    if (etioSelect.selectedIndex >= 0) {
+        etioVal = etioSelect.options[etioSelect.selectedIndex].value;
+    }
+    
+    const targetMeta = f06Data.subtypes[currentCode];
+    
+    const g1a_brain = document.getElementById("general_G1a_brain").checked;
+    const g1a_somatic = document.getElementById("general_G1a_somatic").checked;
+    const g1b_brain = document.getElementById("general_G1b_brain").checked;
+    const g1b_somatic = document.getElementById("general_G1b_somatic").checked;
+    const g2 = document.getElementById("general_G2").checked;
+    const g3 = document.getElementById("general_G3").checked;
+    const g3_irr = document.getElementById("general_G3_irreversible").checked;
+    const g4 = document.getElementById("general_G4").checked;
+    
+    let hasG1 = (g1a_brain || g1a_somatic || g1b_brain || g1b_somatic);
+    let isProvisionalGeneral = hasG1 && g2 && g4;
+    
+    let selectedSymptoms = [];
+    let specificApproved = false;
+    
+    if (currentCode === "F06.2") {
+        let hasDelusion = false;
+        let hasClearConsciousness = false;
+        targetMeta.criteria.forEach(c => {
+            const cb = document.getElementById(`specific_${c.id}`);
+            if (cb && cb.checked) {
+                if (c.group === "delusion") hasDelusion = true;
+                if (c.group === "mandatory_base") hasClearConsciousness = true;
+                selectedSymptoms.push(c.text.trim());
+            }
+        });
+        specificApproved = hasDelusion && hasClearConsciousness;
+    } else if (currentCode === "F06.0") {
+        let hasHallucination = false;
+        let hasClearConsciousness = false;
+        targetMeta.criteria.forEach(c => {
+            const cb = document.getElementById(`specific_${c.id}`);
+            if (cb && cb.checked) {
+                if (c.group === "hallucination") hasHallucination = true;
+                if (c.group === "mandatory_base") hasClearConsciousness = true;
+                selectedSymptoms.push(c.text.trim());
+            }
+        });
+        specificApproved = hasHallucination && hasClearConsciousness;
+    //  Добавлена строгая логика верификации когнитивного подтипа F06.7
+    } else if (currentCode === "F06.7") {
+        let mandatoryCount = 0;
+        let expectedMandatory = 3; // b_dur_rep, c_tests, d_excl
+        let sphereCount = 0;
+        
+        targetMeta.criteria.forEach(c => {
+            const cb = document.getElementById(`specific_${c.id}`);
+            if (cb && cb.checked) {
+                if (c.group === "mandatory_base") mandatoryCount++;
+                if (c.group === "sphere") sphereCount++;
+                selectedSymptoms.push(c.text.trim());
+            }
+        });
+        specificApproved = (mandatoryCount === expectedMandatory) && (sphereCount > 0);
+    } else {
+        if (targetMeta && targetMeta.criteria) {
+            targetMeta.criteria.forEach((textStr, idx) => {
+                const cb = document.getElementById(`specific_${idx}`);
+                if (cb && cb.checked) {
+                    selectedSymptoms.push(textStr.trim());
+                }
+            });
+        }
+        specificApproved = (selectedSymptoms.length > 0);
+    }
+    
+    let finalCode = currentCode;
+    if (targetMeta && !targetMeta.hideEtiology && etioVal !== "NONE" && etioVal !== "NOT_SELECTED") {
+        finalCode = currentCode + etioVal;
+    }
+
+    let diagnosisStatus = "invalid";
+    if (isProvisionalGeneral && specificApproved && etioVal !== "NOT_SELECTED") {
+        diagnosisStatus = (g3 || g3_irr) ? "definitive" : "provisional";
+    }
+    
+    const statusIndicator = document.getElementById("statusIndicator");
+    const hintsContainer = document.getElementById("hintsContainer");
+    
+    let missingHints = [];
+    
+    if (etioVal === "NOT_SELECTED") {
+        missingHints.push("указать код этиологии (соматическую связь)");
+    }
+    
+    if (!isProvisionalGeneral) {
+        let genMiss = [];
+        if (!hasG1) genMiss.push("минимум один маркер G1 (объективные данные или анамнез)");
+        if (!g2) genMiss.push("хронологическую связь G2");
+        if (!g4) genMiss.push("отсутствие альтернативных причин G4");
+        missingHints.push("заполнить общие критерии (" + genMiss.join(", ") + ")");
+    }
+    
+    if (!specificApproved) {
+        if (currentCode === "F06.2") {
+            missingHints.push("выбрать характерный тип бреда для F06.2 и подтвердить ясное сознание");
+        } else if (currentCode === "F06.0") {
+            missingHints.push("выбрать тип галлюцинаций для F06.0 и подтвердить ясное сознание");
+        } else if (currentCode === "F06.7") {
+            missingHints.push("подтвердить обязательные критерии Б, В, Г и отметить хотя бы одну сферу нарушений");
+        } else {
+            missingHints.push("отметить хотя бы один клинический симптом подтипа");
+        }
+    }
+    
+    if (missingHints.length > 0) {
+        statusIndicator.innerText = "Диагноз не верифицирован";
+        statusIndicator.className = "status-panel status-error";
+        hintsContainer.innerText = "Необходимо: " + missingHints.join("; ") + ".";
+    } else if (diagnosisStatus === "provisional") {
+        statusIndicator.innerText = "Предварительный статус";
+        statusIndicator.className = "status-panel status-warn";
+        hintsContainer.innerText = "Достаточно для временного кода. Ожидаем выполнение критерия G3 (редукции соматического фактора).";
+    } else if (diagnosisStatus === "definitive") {
+        statusIndicator.innerText = "Полная верификация";
+        statusIndicator.className = "status-panel status-success";
+        hintsContainer.innerText = g3_irr ? "Полная верификация на основании стойкого хронического течения." : "Полное соответствие требованиям определенного клинического диагноза.";
+    }
+    
+    generateNarrativeText(finalCode, diagnosisStatus, etioVal, {g1a_brain, g1a_somatic, g1b_brain, g1b_somatic, g2, g3, g3_irr, g4}, targetMeta, selectedSymptoms);
+}
+
+function generateNarrativeText(code, status, etioVal, gChecked, meta, selectedSymptoms) {
+    const currentCode = document.getElementById("subtypeSelect").value;
+    const txtArea = document.getElementById("justificationText");
+    const etioSelect = document.getElementById("etiologySelect");
+    
+    let etioText = "";
+    if (etioSelect.selectedIndex >= 0) {
+        etioText = etioSelect.options[etioSelect.selectedIndex].text;
+    }
+    
+    let etioClean = "";
+    if (etioVal === "NOT_SELECTED") {
+        etioClean = "[соматический фактор не выбран]";
+    } else {
+        etioClean = (meta && meta.hideEtiology) ? "" : etioText.replace(/^[A-Z\d\.\s]{3,}/g, '').trim();
+    }
+    
+    let text = "Обоснование диагноза. Психическое состояние пациента обусловлено органическим регистром патологии. ";
+    
+    let gParts = [];
+    if (gChecked.g1a_brain) gParts.push("наличием достоверных объективных данных обследования (физикального, неврологического, лабораторно-инструментального) о перенесенном заболевании, повреждении или дисфункции головного мозга (критерий G1a)");
+    if (gChecked.g1a_somatic) gParts.push("объективно зафиксированными признаками текущего системного соматического заболевания (критерий G1a)");
+    if (gChecked.g1b_brain) gParts.push("убедительными анамнестическими сведениями о наличии заболевания, повреждения или дисфункции головного мозга в анамнезе (критерий G1b)");
+    if (gChecked.g1b_somatic) gParts.push("верифицированными анамнестическими данными о наличии системного соматического заболевания (критерий G1b)");
+    if (gChecked.g2) gParts.push("наличием прямой хронологической связи между развитием выявленной соматической/церебральной патологии и манифестацией психического расстройства (критерий G2)");
+    if (gChecked.g4) gParts.push("отсутствием клинико-анамнестических данных об альтернативной этиологии расстройства (критерий G4)");
+    
+    if (gParts.length > 0) {
+        text += "Данный факт подтверждается: " + gParts.join("; ") + ". ";
+    }
+    
+    if (gChecked.g3) {
+        text += "Дополнительным подтверждением служит значительное улучшение психического состояния пациента, наступившее непосредственно после ослабления причинных соматических или церебральных факторов (критерий G3). ";
+    } else if (gChecked.g3_irr) {
+        text += "При этом критерий G3 не выполнен в силу необратимости повреждения мозга и стойкого характера органического поражения, что отражает хроническое течение данного органического расстройства и подтверждает правомерность диагноза по совокупности критериев G1 и G2. ";
+    } else if (status === "provisional") {
+        text += "В связи с продолжающимся лечением, окончательное суждение о редукции дефекта (критерий G3) отложено, что оправдывает выставление предварительного диагноза. ";
+    }
+
+    text += "В актуальном психическом статусе пациента на передний план выступают характерные проявления подтипа. ";
+    
+    if (currentCode === "F06.2") {
+        let activeDelusions = [];
+        let activeHallucs = [];
+        let activeCatatonias = [];
+        let activeOptionals = [];
+        let baseConfirmed = false;
+        
+        meta.criteria.forEach(c => {
+            const cb = document.getElementById(`specific_${c.id}`);
+            if (cb && cb.checked) {
+                if (c.group === "delusion") activeDelusions.push(c.text.toLowerCase());
+                if (c.group === "mandatory_base") baseConfirmed = true;
+                if (c.group === "optional") {
+                    if (c.id.startsWith("halluc_")) {
+                        activeHallucs.push(c.narrative);
+                    } else if (c.id.startsWith("cat_")) {
+                        activeCatatonias.push(c.narrative);
+                    } else {
+                        activeOptionals.push(c.text.toLowerCase());
+                    }
+                }
+            }
+        });
+        
+        if (activeDelusions.length > 0) {
+            text += "Зафиксирован развернутый бредовый синдром, представленный следующие индивидуальными феноменами: " + activeDelusions.join(", ") + ", обнаруживающий различную степень систематизации. ";
+        }
+        if (baseConfirmed) {
+            text += "Симптоматика протекает при полной ясности сознания, интактности и сохранности памяти. ";
+        }
+        if (activeHallucs.length > 0) {
+            text += "Клиническая картина дополнена галлюцинациями различной модальности, включая: " + activeHallucs.join(", ") + ". ";
+        }
+        if (activeCatatonias.length > 0) {
+            text += "В психическом статусе также регистрируются кататонические феномены, представленные: " + activeCatatonias.join(", ") + ". ";
+        }
+        if (activeOptionals.length > 0) {
+            text += "Клиническая картина больного индивидуально дополнена зафиксированными нарушениями: " + activeOptionals.join(", ") + ". ";
+        }
+    } else if (currentCode === "F06.0") {
+        let activeHalls = [];
+        let baseConfirmed = false;
+        
+        meta.criteria.forEach(c => {
+            const cb = document.getElementById(`specific_${c.id}`);
+            if (cb && cb.checked) {
+                if (c.group === "hallucination") activeHalls.push(c.text.toLowerCase());
+                if (c.group === "mandatory_base") baseConfirmed = true;
+            }
+        });
+        
+        if (activeHalls.length > 0) {
+            text += "Выявляется выраженный истинный галлюцинаторный синдром, представленный конкретными зафиксированными расстройствами восприятия: " + activeHalls.join(", ") + ". ";
+        }
+        if (baseConfirmed) {
+            text += "Данные нарушения развиваются при сохранном и ясном сознании пациента. ";
+        }
+    //  Добавлен алгоритм связного текстового вывода для обоснования F06.7
+    } else if (currentCode === "F06.7") {
+        let activeSpheres = [];
+        let hasDurRep = false;
+        let hasTests = false;
+        let hasExcl = false;
+        
+        meta.criteria.forEach(c => {
+            const cb = document.getElementById(`specific_${c.id}`);
+            if (cb && cb.checked) {
+                if (c.id === "b_dur_rep") hasDurRep = true;
+                if (c.id === "c_tests") hasTests = true;
+                if (c.id === "d_excl") hasExcl = true;
+                if (c.group === "sphere") activeSpheres.push(c.narrative);
+            }
+        });
+        
+        if (hasDurRep) {
+            text += "На протяжении большей части времени в течение как минимум двухнедельного периода у пациента отмечается отчетливое нарушение когнитивного функционирования, подтверждаемое жалобами самого больного или сведениями от надежного информанта. ";
+        }
+        if (activeSpheres.length > 0) {
+            text += "Описываемое расстройство клинически манифестирует в виде явных затруднений в следующих целевых когнитивных сферах: " + activeSpheres.join(", ") + ". ";
+        }
+        if (hasTests) {
+            text += "Наличие когнитивного снижения объективно подтверждено результатами специализированного патопсихологического исследования (нейропсихологических тестов и количественной шкальной оценки когнитивных функций). ";
+        }
+        if (hasExcl) {
+            text += "Степень тяжести и характер дефицитарной симптоматики не соответствуют критериям деменции (F00-F03), органического амнестического синдрома (F04), делириозного помрачения сознания (F05), постэнцефалитического (F07.1) или посткоммоционного (F07.2) синдромов, а также когнитивных нарушений вследствие злоупотребления психоактивными веществами (F1x.74). ";
+        }
+    } else {
+        if (selectedSymptoms.length > 0) {
+            let formattedSymptoms = selectedSymptoms.map(s => s.charAt(0).toLowerCase() + s.slice(1));
+            text += "Клиническая картина больного представлена конкретными зафиксированными симптомами: " + formattedSymptoms.join(", ") + ". ";
+        } else {
+            text += "[Синдромальные проявления в статусе на данный момент не зафиксированы]. ";
+        }
+    }
+    
+    text += "Выявленный симптомокомплекс органического регистра полностью исключает первичный эндогенный процесс. ";
+    
+    let codeText = (etioVal === "NOT_SELECTED") ? (currentCode + "X [код не завершен]") : code;
+    text += "Установлен диагноз: " + meta.title + (etioClean ? " (" + etioClean + ")" : "") + " [Код МКБ-10: " + codeText + "].";
+    
+    txtArea.value = text;
+    
+    txtArea.style.height = "auto";
+    txtArea.style.height = (txtArea.scrollHeight) + "px";
+}
+
+function copyJustification() {
+    const txtArea = document.getElementById("justificationText");
+    txtArea.select();
+    txtArea.setSelectionRange(0, 99999); 
+    
+    try {
+        const successful = document.execCommand("copy");
+        if (successful) {
+            alert("Текст клинического обоснования успешно скопирован в буфер обмена.");
+        } else {
+            alert("Не удалось скопировать текст автоматическим способом. Выделите поле и нажмите Ctrl+C.");
+        }
+    } catch (err) {
+        alert("Ошибка при копировании. Пожалуйста, скопируйте текст вручную.");
+    }
+}
+</script>
+
+</body>
+</html>

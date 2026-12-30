@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации диагноза: F22 — Хронические бредовые расстройства</title>
+    <!--
+        Модуль построен по аналогии с F21.html.
+        Архитектура:
+          1) Верхняя часть — критерии МКБ-10 (А–Е) с разгруппированными
+             флажками симптомов и обязательной длительностью.
+          2) Панель уточнённого подтипа F22.0x / F22.8x с авто-подбором,
+             ручным переопределением и проверкой клинической совместимости.
+          3) Нижняя фиксированная панель — статус верификации,
+             автоматически генерируемое связное обоснование и кнопка
+             копирования в буфер обмена.
+        Все вычисления выполняются полностью на стороне браузера.
+        Файл рассчитан на дальнейшее расширение аналогичными модулями
+        других рубрик МКБ-10 (F20, F23 …): структура данных вынесена
+        в отдельные константы (criteriaState, f22SubtypesData).
+    -->
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px 20px 480px 20px; background-color: #f0f4f8; color: #1a202c; }
+        .container { max-width: 100%; margin: 0 auto; }
+        .back-btn { display: inline-block; background: #2b6cb0; color: white; padding: 6px 14px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-bottom: 20px; font-weight: bold; }
+        .back-btn:hover { background: #1a4f7a; }
+        .header-title { font-size: 28px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 20px; }
+        .header-title .code { color: #2b6cb0; }
+        .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .panel h2, .panel h3 { margin-top: 0; color: #2d3748; }
+        .panel h3 { border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+        .form-group { margin-bottom: 14px; }
+        label { display: block; margin: 5px 0; cursor: pointer; font-weight: 400; line-height: 1.5; }
+        label strong { color: #2d3748; }
+        input[type="checkbox"] { margin-right: 10px; cursor: pointer; width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+        .subgroup { margin-left: 28px; padding-left: 12px; border-left: 3px solid #bee3f8; }
+        .subgroup label { font-size: 0.95em; display: flex; align-items: flex-start; }
+        .sub-subgroup { margin-left: 20px; padding-left: 10px; border-left: 2px dashed #d4e2f0; }
+        .sub-subgroup label { font-size: 0.92em; }
+        select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 16px; background-color: #fffbeb; font-weight: 600; color: #1a202c; cursor: pointer; }
+        select:focus { outline: 2px solid #2b6cb0; outline-offset: 1px; }
+        .required-hint { color: #e53e3e; font-size: 0.85em; font-weight: 600; }
+        .note-box { background: #f7fafc; border-left: 4px solid #2b6cb0; padding: 12px 16px; margin: 10px 0; border-radius: 4px; font-size: 0.92em; color: #4a5568; }
+
+        .panel-subtype { border: 2px solid #3182ce; background-color: #ebf8ff; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .mismatch-box { display: none; margin-top: 12px; padding: 12px 15px; background-color: #fffaf0; border: 1px solid #fbd38d; border-left: 4px solid #dd6b20; border-radius: 6px; color: #9c4221; font-size: 0.93em; line-height: 1.4; }
+        .mismatch-box ul { margin: 6px 0 0 18px; padding: 0; }
+
+        .bottom-panel { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 3px solid #2b6cb0; padding: 14px 20px; box-shadow: 0 -4px 15px rgba(0,0,0,0.07); z-index: 9999; }
+        .bottom-inner { max-width: 100%; margin: 0 auto; }
+        .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+        .status-badge { padding: 5px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+        .status-error { background: #fed7d7; color: #9b2c2c; border: 1px solid #fc8181; }
+        .status-success { background: #c6f6d5; color: #22543d; border: 1px solid #68d391; }
+        .status-warning { background: #fefcbf; color: #975a16; border: 1px solid #f6ad55; }
+        .hint-text { color: #4a5568; font-size: 14px; font-style: italic; }
+        .hint-text .missing { color: #e53e3e; font-weight: 600; }
+        .hint-text .warning { color: #dd6b20; font-weight: 600; }
+        textarea { width: 100%; min-height: 100px; max-height: 200px; padding: 12px 14px; border-radius: 6px; font-size: 16px; line-height: 1.5; font-family: 'Segoe UI', Arial, sans-serif; resize: none; overflow-y: auto; box-sizing: border-box; border: 2px solid #cbd5e0; transition: background 0.3s, border-color 0.3s; }
+        textarea.not-verified { background: #fff5f5; border-color: #fc8181; color: #742a2a; }
+        textarea.verified { background: #f0fff4; border-color: #68d391; color: #22543d; }
+        textarea.warning { background: #fffbeb; border-color: #f6ad55; color: #975a16; }
+        .copy-btn { width: 100%; padding: 10px; background: #2b6cb0; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: background 0.2s; }
+        .copy-btn:hover { background: #1a4f7a; }
+        .criteria-section { margin-bottom: 16px; }
+        .criteria-section .subgroup { margin-top: 6px; }
+        .criteria-label { font-weight: 600; color: #2d3748; }
+        .duration-hint { font-size: 0.9em; color: #4a5568; margin: 8px 0; padding: 8px 12px; background: #edf2f7; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="index.html" class="back-btn">← На главную</a>
+
+    <div class="header-title">
+        <span class="code">F22</span> — Хронические бредовые расстройства
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 1. ОСНОВНЫЕ КРИТЕРИИ МКБ-10 (А–Е) И ДЛИТЕЛЬНОСТЬ
+         ============================================================ -->
+    <div class="panel">
+        <h2>1. Критерии МКБ-10 для F22</h2>
+
+        <div class="note-box">
+            <strong>Критерий А:</strong> Наличие бреда или системы взаимосвязанных бредовых идей
+            (за исключением совершенно невозможных по содержанию или культурально неадекватных,
+            а также характерных для шизофрении симптомов первого ранга).
+            <span id="criteriaCounter" style="display: inline-block; margin-left: 12px; font-weight: 600; color: #2b6cb0;"></span>
+        </div>
+
+        <!-- Критерий А: фабула бреда (разгруппированные подтипы) -->
+        <div class="criteria-section">
+            <div class="criteria-label">А1. Бред преследования (персекуторный)</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA1a"> идеи слежки, заговора, физического или морального преследования</label>
+                <label><input type="checkbox" id="critA1b"> идеи отравления, нанесения вреда</label>
+                <label><input type="checkbox" id="critA1c"> систематизированность фабулы преследования</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А2. Бред величия (экспансивный)</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA2a"> идеи исключительных способностей, миссии, высокого происхождения</label>
+                <label><input type="checkbox" id="critA2b"> идеи богатства, могущества, изобретательства, реформаторства</label>
+                <label><input type="checkbox" id="critA2c"> религиозно-мистическая фабула величия</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А3. Ипохондрический (соматический) бред</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA3a"> убеждённость в наличии тяжёлого/неизлечимого заболевания вопреки обследованиям</label>
+                <label><input type="checkbox" id="critA3b"> бред заражения, инфицирования, паразитарной инвазии</label>
+                <label><input type="checkbox" id="critA3c"> дисморфоманические идеи (физического уродства, неприятного запаха тела)</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А4. Бред ревности</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA4a"> устойчивая убеждённость в супружеской неверности при отсутствии объективных оснований</label>
+                <label><input type="checkbox" id="critA4b"> систематический поиск «доказательств», слежка, проверки</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А5. Эротоманический бред</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA5a"> убеждённость в наличии любви со стороны конкретного (часто недоступного) лица</label>
+                <label><input type="checkbox" id="critA5b"> попытки контактов, преследование объекта эротоманической фабулы</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А6. Сутяжный (кверулянтский) бред</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA6a"> стойкая борьба за «попранные права», обращения в инстанции, жалобы, иски</label>
+                <label><input type="checkbox" id="critA6b"> аффективная заряженность идеи восстановления справедливости</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А7. Бред отношения</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA7a"> убеждённость, что окружающие особым образом обращают внимание, обсуждают, намекают</label>
+                <label><input type="checkbox" id="critA7b"> сенситивный характер фабулы (на фоне сенситивной личности после психотравмы)</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А8. Формальные характеристики бреда</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA8a"> монотематичность или внутренняя логическая связанность бредовой системы</label>
+                <label><input type="checkbox" id="critA8b"> систематизированность, разработанность фабулы</label>
+                <label><input type="checkbox" id="critA8c"> аффективная заряженность, субъективная непоколебимость бреда</label>
+                <label><input type="checkbox" id="critA8d"> сохранность формального мышления вне бредовой темы</label>
+            </div>
+        </div>
+
+        <!-- Критерий Б: длительность -->
+        <div class="criteria-section" style="margin-top: 20px; border-top: 2px solid #e2e8f0; padding-top: 16px;">
+            <div class="criteria-label">Б. Длительность бреда <span class="required-hint">(обязательно)</span></div>
+            <div class="duration-hint">
+                Бред, описанный в критерии А, должен наблюдаться <strong>не менее 3 месяцев</strong>.
+                При длительности менее 3 месяцев состояние временно кодируется как F23.
+            </div>
+            <label><input type="checkbox" id="critB"> Бредовые идеи сохраняются непрерывно ≥ 3 месяцев</label>
+        </div>
+
+        <!-- Критерий В: исключение шизофрении -->
+        <div class="criteria-section" style="margin-top: 16px; border-top: 2px solid #e2e8f0; padding-top: 16px;">
+            <div class="criteria-label">В. Исключение шизофрении F20.0–F20.3 <span class="required-hint">(обязательно)</span></div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critV1"> отсутствуют слуховые галлюцинации-комментарии и «голоса» в третьем лице</label>
+                <label><input type="checkbox" id="critV2"> отсутствуют симптомы открытости, вкладывания, отнятия или передачи мыслей</label>
+                <label><input type="checkbox" id="critV3"> отсутствует выраженная разорванность мышления и кататонические явления</label>
+                <label><input type="checkbox" id="critV4"> отсутствуют стойкие негативные симптомы шизофренического круга</label>
+            </div>
+        </div>
+
+        <!-- Критерий Г: галлюцинации -->
+        <div class="criteria-section" style="margin-top: 16px; border-top: 2px solid #e2e8f0; padding-top: 16px;">
+            <div class="criteria-label">Г. Отсутствие хронических галлюцинаций <span class="required-hint">(обязательно)</span></div>
+            <div class="duration-hint">
+                Допустимы лишь транзиторные или редкие слуховые галлюцинации,
+                при которых больной не обсуждается в третьем лице и которые не имеют комментирующего характера.
+            </div>
+            <label><input type="checkbox" id="critG1"> отсутствуют стойкие галлюцинации любой модальности</label>
+            <label><input type="checkbox" id="critG2"> редкие слуховые галлюцинации, транзиторные, не комментирующего характера</label>
+        </div>
+
+        <!-- Критерий Д: аффективные эпизоды -->
+        <div class="criteria-section" style="margin-top: 16px; border-top: 2px solid #e2e8f0; padding-top: 16px;">
+            <div class="criteria-label">Д. Соотношение с аффективной симптоматикой <span class="required-hint">(обязательно)</span></div>
+            <div class="duration-hint">
+                Допустимы преходящие депрессивные симптомы (даже депрессивный эпизод F32),
+                но бредовые идеи должны сохраняться и вне периодов расстройства настроения.
+            </div>
+            <label><input type="checkbox" id="critD1"> бред сохраняется и в периоды, когда расстройство настроения отсутствует</label>
+        </div>
+
+        <!-- Критерий Е: исключение органики и ПАВ -->
+        <div class="criteria-section" style="margin-top: 16px; border-top: 2px solid #e2e8f0; padding-top: 16px;">
+            <div class="criteria-label">Е. Критерии исключения <span class="required-hint">(обязательно)</span></div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critE1"> исключено первичное или вторичное органическое заболевание мозга (F00–F09)</label>
+                <label><input type="checkbox" id="critE2"> исключён психоз, обусловленный употреблением психоактивных веществ (F1x.5)</label>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 2. ВЫБОР УТОЧНЁННОГО ПОДТИПА F22
+         ============================================================ -->
+    <div class="panel panel-subtype" id="subtypePanel" style="display: none;">
+        <h2 style="color: #2b6cb0;">2. Уточнение клинического подтипа F22</h2>
+
+        <div class="note-box" style="background: white; border-color: #3182ce; display:flex; justify-content:space-between; align-items:center;">
+            <span id="autoSuggestBanner">💡 Алгоритм анализирует симптомы...</span>
+            <a href="javascript:void(0)" onclick="resetManualOverride()" id="resetOverrideLink" style="display:none; font-size:0.85em; color:#2b6cb0; text-decoration:underline; flex-shrink:0; margin-left:10px;">[Вернуть авто-рекомендацию]</a>
+        </div>
+
+        <div class="form-group" style="margin-top: 15px;">
+            <label for="subtypeSelect"><strong>Выберите клинический вариант:</strong></label>
+            <select id="subtypeSelect" onchange="onManualSubtypePick()"></select>
+        </div>
+
+        <div id="subtypeMismatchBox" class="mismatch-box"></div>
+
+        <div id="subtypeSymptomsContainer" style="margin-top: 15px; display: none; border-top: 1px dashed #bee3f8; padding-top: 12px;">
+            <h3 style="font-size: 1.05em; color: #2d3748; border:none; padding:0;">Характерные проявления выбранного подтипа:</h3>
+            <div class="checkbox-list" id="subtypeSymptomsList" style="margin-top: 8px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     НИЖНЯЯ ФИКСИРОВАННАЯ ПАНЕЛЬ: СТАТУС, ТЕКСТ ОБОСНОВАНИЯ, КОПИРОВАНИЕ
+     ============================================================ -->
+<div class="bottom-panel">
+    <div class="bottom-inner">
+        <div class="status-row">
+            <span id="statusBadge" class="status-badge status-error">Диагноз не верифицирован</span>
+            <span id="hintText" class="hint-text"></span>
+        </div>
+        <textarea id="justificationText" class="not-verified" readonly placeholder="Текст клинического обоснования сформируется автоматически..."></textarea>
+        <button class="copy-btn" onclick="copyJustification()">📋 Скопировать обоснование</button>
+    </div>
+</div>
+
+<script>
+/* =====================================================================
+ *  ДАННЫЕ О ПОДТИПАХ F22
+ *  Каждый подтип содержит: название и список характерных проявлений,
+ *  которые рендерятся как чек-боксы на 2-й панели — врач отмечает то,
+ *  что наблюдается у пациента, и эти пункты попадают в обоснование.
+ * ===================================================================*/
+const f22SubtypesData = {
+    "F22.01": {
+        name: "Паранойя",
+        symptoms: [
+            "Систематизированный монотематический бред (преследования, ревности, изобретательства, реформаторства и пр.)",
+            "Внутренне логичное, «псевдоубедительное» построение бредовой фабулы",
+            "Сохранность формального мышления и личности вне бредовой темы",
+            "Отсутствие галлюцинаций и негативной симптоматики"
+        ]
+    },
+    "F22.02": {
+        name: "Поздняя парафрения",
+        symptoms: [
+            "Манифестация в позднем возрасте (как правило, после 45–60 лет)",
+            "Хронический бред преследования, отношения, воздействия с фантастическими элементами",
+            "Возможны эпизодические слуховые обманы восприятия без выраженного шизофренического дефекта",
+            "Относительная сохранность личности и социального функционирования"
+        ]
+    },
+    "F22.03": {
+        name: "Паранойяльная шизофрения с сенситивным бредом отношения",
+        symptoms: [
+            "Сенситивный бред отношения у личности тревожно-мнительного склада",
+            "Развитие после психотравмы, моральной компрометации, ситуации унижения",
+            "Идеи особого, недоброжелательного отношения окружающих",
+            "Аффективная заряженность, тенденция к самообвинению, депрессивный фон"
+        ]
+    },
+    "F22.08": {
+        name: "Другие бредовые расстройства (F22.0)",
+        symptoms: [
+            "Хронический систематизированный бред, не укладывающийся в типичные варианты F22.01–F22.03",
+            "Соответствие общим критериям бредового расстройства F22.0",
+            "Отсутствие стойких галлюцинаций и симптомов шизофрении",
+            "Длительность ≥ 3 месяцев"
+        ]
+    },
+    "F22.81": {
+        name: "Инволюционный параноид",
+        symptoms: [
+            "Развитие в инволюционном возрасте на фоне сосудистых и эндокринных изменений",
+            "Бред «малого размаха»: ущерба, обкрадывания, отравления, направленный на ближайшее окружение",
+            "Конкретность фабулы, бытовая тематика",
+            "Возможны эпизодические галлюцинации и тревожно-депрессивный фон"
+        ]
+    },
+    "F22.82": {
+        name: "Паранойяльная шизофрения",
+        symptoms: [
+            "Хронический систематизированный бред в рамках шизофренического процесса",
+            "Постепенное расширение и усложнение бредовой фабулы",
+            "Появление отдельных шизофренических симптомов, не достигающих полноты критериев F20",
+            "Постепенное нарастание изменений личности"
+        ]
+    },
+    "F22.88": {
+        name: "Другие хронические бредовые расстройства",
+        symptoms: [
+            "Хронический бред в сочетании со стойкими галлюцинаторными «голосами»",
+            "Шизофреноподобные включения, не отвечающие в полной мере критериям F20",
+            "Длительность ≥ 3 месяцев",
+            "Не подходит под рубрики F22.0 и F22.81–F22.82"
+        ]
+    },
+    "F22.9": {
+        name: "Хроническое бредовое расстройство неуточнённое",
+        symptoms: [
+            "Наличие хронического бреда без возможности уточнить клинический подтип",
+            "Недостаточно данных для дифференциации F22.0 и F22.8",
+            "Длительность ≥ 3 месяцев",
+            "Исключены шизофрения, органические и интоксикационные психозы"
+        ]
+    }
+};
+
+/* =====================================================================
+ *  СОСТОЯНИЕ ВЫБОРА ПОДТИПА
+ * ===================================================================*/
+let isManualOverride = false;
+let currentlyRenderedSubtype = "";
+let subtypeWarnings = [];
+
+/* =====================================================================
+ *  Утилиты доступа к чек-боксам
+ * ===================================================================*/
+function isChecked(id) {
+    const el = document.getElementById(id);
+    return el ? el.checked : false;
+}
+
+/* =====================================================================
+ *  Сбор и валидация критериев А–Е
+ *  Возвращает структуру res со всеми атомарными признаками и
+ *  агрегированными hasA1…hasA8, итоговым флагом isVerified и списком
+ *  непокрытых требований.
+ * ===================================================================*/
+function validateCriteria() {
+    const res = {
+        // А1 — преследование
+        A1a: isChecked('critA1a'), A1b: isChecked('critA1b'), A1c: isChecked('critA1c'),
+        // А2 — величие
+        A2a: isChecked('critA2a'), A2b: isChecked('critA2b'), A2c: isChecked('critA2c'),
+        // А3 — ипохондрический
+        A3a: isChecked('critA3a'), A3b: isChecked('critA3b'), A3c: isChecked('critA3c'),
+        // А4 — ревность
+        A4a: isChecked('critA4a'), A4b: isChecked('critA4b'),
+        // А5 — эротоманический
+        A5a: isChecked('critA5a'), A5b: isChecked('critA5b'),
+        // А6 — сутяжный
+        A6a: isChecked('critA6a'), A6b: isChecked('critA6b'),
+        // А7 — отношения
+        A7a: isChecked('critA7a'), A7b: isChecked('critA7b'),
+        // А8 — формальные характеристики
+        A8a: isChecked('critA8a'), A8b: isChecked('critA8b'), A8c: isChecked('critA8c'), A8d: isChecked('critA8d'),
+
+        // Б — длительность
+        B: isChecked('critB'),
+        // В — исключение шизофрении (требуются все 4 пункта)
+        V1: isChecked('critV1'), V2: isChecked('critV2'), V3: isChecked('critV3'), V4: isChecked('critV4'),
+        // Г — отсутствие хронических галлюцинаций
+        G1: isChecked('critG1'), G2: isChecked('critG2'),
+        // Д — аффективные эпизоды
+        D1: isChecked('critD1'),
+        // Е — исключение органики / ПАВ
+        E1: isChecked('critE1'), E2: isChecked('critE2')
+    };
+
+    // Агрегаты по фабулам бреда (А1–А7) и формальной характеристике (А8)
+    res.hasA1 = res.A1a || res.A1b || res.A1c;
+    res.hasA2 = res.A2a || res.A2b || res.A2c;
+    res.hasA3 = res.A3a || res.A3b || res.A3c;
+    res.hasA4 = res.A4a || res.A4b;
+    res.hasA5 = res.A5a || res.A5b;
+    res.hasA6 = res.A6a || res.A6b;
+    res.hasA7 = res.A7a || res.A7b;
+    res.hasA8 = res.A8a || res.A8b || res.A8c || res.A8d;
+
+    // Хотя бы одна фабула бреда из А1–А7
+    res.fabulaCount = [res.hasA1, res.hasA2, res.hasA3, res.hasA4, res.hasA5, res.hasA6, res.hasA7].filter(Boolean).length;
+    res.hasAnyFabula = res.fabulaCount > 0;
+
+    // Сводные требования
+    res.criterionV = res.V1 && res.V2 && res.V3 && res.V4;
+    res.criterionG = res.G1 || res.G2; // G2 — уточнение, не обязательно
+    res.criterionE = res.E1 && res.E2;
+
+    res.isVerified =
+        res.hasAnyFabula &&  // А
+        res.B &&             // Б
+        res.criterionV &&    // В
+        res.criterionG &&    // Г
+        res.D1 &&            // Д
+        res.criterionE;      // Е
+
+    res.missing = [];
+    if (!res.hasAnyFabula) res.missing.push('хотя бы одна фабула бреда (критерий А)');
+    if (!res.B) res.missing.push('длительность ≥ 3 месяцев (критерий Б)');
+    if (!res.criterionV) res.missing.push('исключение шизофрении (критерий В)');
+    if (!res.criterionG) res.missing.push('отсутствие хронических галлюцинаций (критерий Г)');
+    if (!res.D1) res.missing.push('сохранение бреда вне аффективных эпизодов (критерий Д)');
+    if (!res.criterionE) res.missing.push('исключение органики и ПАВ (критерий Е)');
+
+    return res;
+}
+
+/* =====================================================================
+ * Автоматический подбор подтипа
+ * 1. Рассчитываются веса.
+ * 2. Кандидаты сортируются по весу.
+ * 3. Каждый кандидат проходит проверку обязательных критериев.
+ * 4. Если специализированный подтип не подтвержден —
+ *    предлагается F22.08.
+ * ===================================================================*/
+
+function calculateSuggestedSubtype(res) {
+    // Добавляем флаг hasCriterionA
+    res.hasCriterionA = res.hasAnyFabula;
+
+    const scores = {
+        "F22.01": 0,
+        "F22.02": 0,
+        "F22.03": 0,
+        "F22.08": 0,
+        "F22.81": 0,
+        "F22.82": 0,
+        "F22.88": 0,
+        "F22.9": 0
+    };
+
+    /* ---------- ПАРАНОЙЯ (F22.01) ---------- */
+    if (res.A8a) scores["F22.01"] += 3;
+    if (res.A8b) scores["F22.01"] += 3;
+    if (res.A8c) scores["F22.01"] += 1;
+    if (res.A8d) scores["F22.01"] += 2;
+
+    if (res.hasA4) scores["F22.01"] += 3;
+    if (res.hasA6) scores["F22.01"] += 3;
+    if (res.A1c)   scores["F22.01"] += 2;
+    if (res.A1a)   scores["F22.01"] += 1;
+    if (res.fabulaCount === 1) scores["F22.01"] += 2;
+
+    /* ---------- ПОЗДНЯЯ ПАРАФРЕНИЯ (F22.02) ---------- */
+    if (res.A2c) scores["F22.02"] += 5;
+    if (res.A2a) scores["F22.02"] += 3;
+    if (res.A2b) scores["F22.02"] += 3;
+    if (res.fabulaCount >= 2) scores["F22.02"] += 2;
+
+    /* ---------- СЕНСИТИВНЫЙ БРЕД ОТНОШЕНИЯ (F22.03) ---------- */
+    if (res.A7b) scores["F22.03"] += 8;
+    if (res.A7a) scores["F22.03"] += 4;
+    if (res.A8c) scores["F22.03"] += 1;
+
+    /* ---------- ИНВОЛЮЦИОННЫЙ ПАРАНОИД (F22.81) ---------- */
+    if (res.A3b) scores["F22.81"] += 5;
+    if (res.A1b) scores["F22.81"] += 4;
+    if (res.hasA4) scores["F22.81"] += 4;
+    if (res.A3a) scores["F22.81"] += 2;
+
+    /* ---------- ПАРАНОЙЯЛЬНАЯ ШИЗОФРЕНИЯ (F22.82) ---------- */
+    if (res.fabulaCount >= 2) scores["F22.82"] += 4;
+    if (res.fabulaCount >= 3) scores["F22.82"] += 2;
+    if (!res.A8b) scores["F22.82"] += 1;
+
+    /* ---------- ДРУГИЕ БРЕДОВЫЕ РАССТРОЙСТВА (F22.08) ---------- */
+    // Только базовый вес, НЕ перекрываем специализированные
+    if (res.hasAnyFabula) {
+        scores["F22.08"] += 2;
+    }
+    if (res.hasA3) scores["F22.08"] += 1;
+    if (res.hasA5) scores["F22.08"] += 1;
+    if (res.fabulaCount >= 2) scores["F22.08"] += 1;
+
+    /* ---------- ДРУГИЕ ХРОНИЧЕСКИЕ БРЕДОВЫЕ (F22.88) ---------- */
+    if (!res.G1) scores["F22.88"] += 5;
+    if (res.hasAnyFabula && !res.G1) scores["F22.88"] += 3;
+
+    /* =====================================================
+       ПРОВЕРКА ОБЯЗАТЕЛЬНЫХ КРИТЕРИЕВ
+       ===================================================== */
+    function subtypeValid(code) {
+        switch (code) {
+            case "F22.01": // Паранойя
+                return (
+                    res.hasAnyFabula &&
+                    (res.A8a || res.A8b) &&
+                    (res.hasA4 || res.hasA6 || res.A1c || res.A1a)
+                );
+
+            case "F22.02": // Поздняя парафрения
+                return (
+                    res.hasAnyFabula &&
+                    (res.A2c || res.A2a || res.A2b)
+                );
+
+            case "F22.03": // Сенситивный бред отношения
+                return (
+                    res.A7a && res.A7b
+                );
+
+            case "F22.81": // Инволюционный параноид
+                return (
+                    res.hasAnyFabula &&
+                    (res.A3b || res.A1b || res.hasA4)
+                );
+
+            case "F22.82": // Паранойяльная шизофрения
+                return (
+                    res.hasAnyFabula &&
+                    res.fabulaCount >= 2
+                );
+
+            case "F22.08": // Другие бредовые расстройства
+                return res.hasAnyFabula;
+
+            case "F22.88": // Другие хронические бредовые
+                return (
+                    res.hasAnyFabula &&
+                    !res.G1
+                );
+
+            case "F22.9": // Неуточненное
+                return true;
+        }
+        return false;
+    }
+
+    // ===========================================================
+    // 1. ПРОВЕРЯЕМ СПЕЦИАЛИЗИРОВАННЫЕ ПОДТИПЫ С ВЫСОКИМ ВЕСОМ
+    // ===========================================================
+    
+    // Приоритетный порядок проверки (от наиболее специфичных к общим)
+    const priorityOrder = [
+        'F22.03',  // Сенситивный бред отношения (самый специфичный)
+        'F22.01',  // Паранойя
+        'F22.81',  // Инволюционный параноид
+        'F22.02',  // Поздняя парафрения
+        'F22.82',  // Паранойяльная шизофрения
+        'F22.88'   // Другие хронические
+    ];
+
+    // Сначала проверяем специализированные подтипы в порядке приоритета
+    for (const code of priorityOrder) {
+        if (scores[code] > 0 && subtypeValid(code)) {
+            return code;
+        }
+    }
+
+    // ===========================================================
+    // 2. ЕСЛИ НИ ОДИН СПЕЦИАЛИЗИРОВАННЫЙ НЕ ПОДОШЕЛ —
+    //    ПРОВЕРЯЕМ F22.08 (Другие бредовые расстройства)
+    // ===========================================================
+    if (subtypeValid('F22.08') && scores['F22.08'] > 0) {
+        return 'F22.08';
+    }
+
+    // ===========================================================
+    // 3. ЕСЛИ НИЧЕГО НЕ ПОДОШЛО — НЕУТОЧНЕННОЕ
+    // ===========================================================
+    return 'F22.9';
+}
+/* =====================================================================
+ *  Проверка клинической совместимости выбранного подтипа
+ *  Возвращает массив строк-предупреждений (пустой = соответствие).
+ * ===================================================================*/
+function verifySubtypeCompatibility(subKey, res) {
+    const warns = [];
+    switch (subKey) {
+        case "F22.01":
+            if (!(res.A8a || res.A8b)) warns.push("Для паранойи характерен систематизированный монотематический бред — не отмечены признаки А8.а/А8.б.");
+            if (res.fabulaCount > 2) warns.push("Паранойя редко включает несколько разнородных фабул одновременно — отмечено " + res.fabulaCount + " фабул.");
+            break;
+        case "F22.02":
+            if (!(res.A2a || res.A2b || res.A2c)) warns.push("Для поздней парафрении ожидается бред величия/фантастическая фабула (критерий А2).");
+            break;
+        case "F22.03":
+            if (!res.A7b) warns.push("Не отмечен ключевой признак подтипа — сенситивный характер бреда отношения (А7.б).");
+            break;
+        case "F22.08":
+            if (res.A7b || res.A2c) warns.push("Картина ближе к специфическим подтипам (F22.02 / F22.03), чем к остаточной рубрике F22.08.");
+            break;
+        case "F22.81":
+            if (!(res.A1b || res.A3b || res.hasA4)) warns.push("Для инволюционного параноида типичен бред «малого размаха» (отравление, ущерб, ревность) — соответствующие пункты не отмечены.");
+            break;
+        case "F22.82":
+            if (res.fabulaCount < 1) warns.push("Для паранойяльной шизофрении необходима очерченная бредовая фабула (критерий А).");
+            if (res.criterionV && res.fabulaCount === 1 && !(res.A8a && res.A8b)) warns.push("Картина ближе к чистой паранойе (F22.01); шизофренические включения должны выходить за рамки одной систематизированной фабулы.");
+            break;
+        case "F22.88":
+            if (res.G1) warns.push("F22.88 предполагает сочетание бреда с хроническими галлюцинаторными «голосами» — пункт «отсутствуют стойкие галлюцинации» отмечен.");
+            break;
+        case "F22.9":
+            if (res.fabulaCount >= 1 && (res.A8a || res.A8b || res.A7b || res.A2c))
+                warns.push("Имеются признаки, позволяющие уточнить подтип; код F22.9 следует использовать только при недостатке данных.");
+            break;
+    }
+    return warns;
+}
+
+/* =====================================================================
+ *  Заполнение выпадающего списка подтипов
+ * ===================================================================*/
+function initSubtypeDropdown() {
+    const s = document.getElementById("subtypeSelect");
+    s.innerHTML = "";
+    for (const key in f22SubtypesData) {
+        s.options.add(new Option(`${key} — ${f22SubtypesData[key].name}`, key));
+    }
+}
+
+function onManualSubtypePick() {
+    isManualOverride = true;
+    document.getElementById("resetOverrideLink").style.display = "inline";
+    updateUI();
+}
+
+function resetManualOverride() {
+    isManualOverride = false;
+    document.getElementById("resetOverrideLink").style.display = "none";
+    updateUI();
+}
+
+/* =====================================================================
+ *  Рендеринг чек-боксов с характерными проявлениями выбранного подтипа
+ * ===================================================================*/
+function syncSubtypeSymptomsDOM(subKey) {
+    const box = document.getElementById("subtypeSymptomsContainer");
+    const list = document.getElementById("subtypeSymptomsList");
+
+    if (!subKey || !f22SubtypesData[subKey]) {
+        box.style.display = "none";
+        currentlyRenderedSubtype = "";
+        return;
+    }
+
+    box.style.display = "block";
+    if (currentlyRenderedSubtype !== subKey) {
+        list.innerHTML = "";
+        f22SubtypesData[subKey].symptoms.forEach((sym, idx) => {
+            const chkId = `subSym_${subKey.replace('.', '_')}_${idx}`;
+            list.innerHTML += `
+                <div class="checkbox-item" style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                    <input type="checkbox" id="${chkId}" onchange="updateUI()">
+                    <label for="${chkId}" style="font-weight: normal; font-size: 0.94em; cursor: pointer;">${sym}</label>
+                </div>
+            `;
+        });
+        currentlyRenderedSubtype = subKey;
+    }
+}
+
+/* =====================================================================
+ *  Генерация связного клинического обоснования
+ *  Алгоритм: формируем компактные клинические фразы по каждой
+ *  выявленной фабуле бреда, склеиваем их в перечисление, добавляем
+ *  блоки по критериям Б–Е и финальный диагноз.
+ * ===================================================================*/
+function generateJustification(res) {
+    const parts = ["Обоснование диагноза. Клиническая картина пациента соответствует критериям хронических бредовых расстройств (F22 по МКБ-10)."];
+
+    // ---- Описание фабул бреда (критерий А) ----
+    const fabulaPhrases = [];
+
+    if (res.hasA1) {
+        const s = [];
+        if (res.A1a) s.push("идеи слежки, заговора и преследования");
+        if (res.A1b) s.push("идеи отравления и нанесения вреда");
+        if (res.A1c) s.push("систематизированный характер фабулы преследования");
+        fabulaPhrases.push("персекуторный бред — " + s.join(", "));
+    }
+    if (res.hasA2) {
+        const s = [];
+        if (res.A2a) s.push("идеи исключительных способностей и высокой миссии");
+        if (res.A2b) s.push("идеи богатства, могущества, изобретательства");
+        if (res.A2c) s.push("религиозно-мистическая фабула величия");
+        fabulaPhrases.push("бред величия — " + s.join(", "));
+    }
+    if (res.hasA3) {
+        const s = [];
+        if (res.A3a) s.push("убеждённость в тяжёлом заболевании вопреки данным обследований");
+        if (res.A3b) s.push("идеи заражения и паразитарной инвазии");
+        if (res.A3c) s.push("дисморфоманические идеи");
+        fabulaPhrases.push("ипохондрический (соматический) бред — " + s.join(", "));
+    }
+    if (res.hasA4) {
+        const s = [];
+        if (res.A4a) s.push("стойкая убеждённость в супружеской неверности без объективных оснований");
+        if (res.A4b) s.push("систематический поиск «доказательств» и слежка");
+        fabulaPhrases.push("бред ревности — " + s.join(", "));
+    }
+    if (res.hasA5) {
+        const s = [];
+        if (res.A5a) s.push("убеждённость в наличии любви со стороны конкретного лица");
+        if (res.A5b) s.push("попытки преследования объекта эротоманической фабулы");
+        fabulaPhrases.push("эротоманический бред — " + s.join(", "));
+    }
+    if (res.hasA6) {
+        const s = [];
+        if (res.A6a) s.push("стойкая борьба за «попранные права» с обращениями в инстанции");
+        if (res.A6b) s.push("аффективная заряженность идеи восстановления справедливости");
+        fabulaPhrases.push("сутяжный (кверулянтский) бред — " + s.join(", "));
+    }
+    if (res.hasA7) {
+        const s = [];
+        if (res.A7a) s.push("убеждённость в особом отношении окружающих, намёках и обсуждениях");
+        if (res.A7b) s.push("сенситивный характер фабулы у тревожно-мнительной личности после психотравмы");
+        fabulaPhrases.push("бред отношения — " + s.join(", "));
+    }
+
+    // ---- Формальные характеристики бреда (А8) ----
+    const formalPhrases = [];
+    if (res.A8a) formalPhrases.push("монотематичность и внутренняя логическая связность");
+    if (res.A8b) formalPhrases.push("систематизированность и разработанность фабулы");
+    if (res.A8c) formalPhrases.push("аффективная заряженность и субъективная непоколебимость");
+    if (res.A8d) formalPhrases.push("сохранность формального мышления вне бредовой темы");
+
+    if (fabulaPhrases.length > 0) {
+        parts.push(`В психическом статусе ведущим является устойчивый бред, представленный следующими фабулами: ${fabulaPhrases.join('; ')}.`);
+    } else {
+        parts.push("[Фабула бреда (критерий А) не подтверждена ни одним из отмеченных пунктов.]");
+    }
+    if (formalPhrases.length > 0) {
+        parts.push(`По формальным характеристикам бред отличают ${formalPhrases.join(", ")}.`);
+    }
+
+    // ---- Б. Длительность ----
+    if (res.B) {
+        parts.push("Бредовая симптоматика сохраняется непрерывно не менее 3 месяцев, что соответствует требованиям критерия Б по длительности.");
+    } else {
+        parts.push("[Длительность бреда ≥ 3 месяцев не подтверждена; состояние временно должно кодироваться как F23.]");
+    }
+
+    // ---- В. Исключение шизофрении ----
+    if (res.criterionV) {
+        parts.push("Симптомов первого ранга, характерных для шизофрении, не выявлено: отсутствуют комментирующие галлюцинации и «голоса» в третьем лице, явления психического автоматизма (открытость, вкладывание, отнятие мыслей), выраженная разорванность мышления и кататонические феномены, а также стойкая негативная симптоматика шизофренического круга (критерий В).");
+    } else {
+        const lacks = [];
+        if (!res.V1) lacks.push("слуховые галлюцинации-комментарии не исключены");
+        if (!res.V2) lacks.push("явления психического автоматизма не исключены");
+        if (!res.V3) lacks.push("разорванность мышления / кататония не исключены");
+        if (!res.V4) lacks.push("стойкие негативные симптомы не исключены");
+        parts.push("[Критерий В выполнен не полностью: " + lacks.join("; ") + ".]");
+    }
+
+    // ---- Г. Галлюцинации ----
+    if (res.criterionG) {
+        if (res.G2) {
+            parts.push("Хронические галлюцинации любой модальности отсутствуют; редкие слуховые обманы восприятия носят транзиторный некомментирующий характер и не противоречат критерию Г.");
+        } else {
+            parts.push("Хронические галлюцинации любой модальности отсутствуют, что соответствует критерию Г.");
+        }
+    } else {
+        parts.push("[Критерий Г не выполнен: не подтверждено отсутствие стойких галлюцинаций.]");
+    }
+
+    // ---- Д. Аффективные эпизоды ----
+    if (res.D1) {
+        parts.push("Бредовые идеи сохраняются и в периоды, свободные от расстройств настроения, что отграничивает состояние от первично аффективной патологии (критерий Д).");
+    } else {
+        parts.push("[Критерий Д не подтверждён: не показано сохранение бреда вне аффективных эпизодов.]");
+    }
+
+    // ---- Е. Исключение органики и ПАВ ----
+    if (res.criterionE) {
+        parts.push("По данным анамнеза, соматоневрологического обследования и лабораторных исследований исключены первичное или вторичное органическое заболевание мозга (F00–F09) и психотическое расстройство, обусловленное употреблением психоактивных веществ (F1x.5), что соответствует критерию Е.");
+    } else {
+        const lacks = [];
+        if (!res.E1) lacks.push("не исключено органическое заболевание мозга");
+        if (!res.E2) lacks.push("не исключён психоз, связанный с употреблением ПАВ");
+        parts.push("[Критерий Е выполнен не полностью: " + lacks.join("; ") + ".]");
+    }
+
+    parts.push("Таким образом, объём диагностических критериев соответствует хроническому бредовому расстройству.");
+
+    // ---- Уточнённый подтип ----
+    let finalCode = "F22";
+    let finalName = "Хроническое бредовое расстройство";
+    const subSelect = document.getElementById("subtypeSelect");
+
+    if (res.isVerified && subSelect && subSelect.value) {
+        const selKey = subSelect.value;
+        const subObj = f22SubtypesData[selKey];
+
+        const checkedSyms = [];
+        subObj.symptoms.forEach((symText, i) => {
+            const chk = document.getElementById(`subSym_${selKey.replace('.', '_')}_${i}`);
+            if (chk && chk.checked) checkedSyms.push(symText.toLowerCase());
+        });
+
+        parts.push(`Синдромально состояние квалифицируется как ${subObj.name.toLowerCase()} (подтип ${selKey}).`);
+        if (checkedSyms.length > 0) {
+            parts.push(`В пользу данного клинического варианта свидетельствуют: ${checkedSyms.join('; ')}.`);
+        }
+
+        finalCode = selKey;
+        finalName = `${subObj.name}`;
+    }
+
+    parts.push(`Установлен клинический диагноз: ${finalName} [Код МКБ-10: ${finalCode}].`);
+    return parts.join(' ');
+}
+
+/* =====================================================================
+ *  Главная функция обновления UI
+ * ===================================================================*/
+function updateUI() {
+    const res = validateCriteria();
+    const badge = document.getElementById('statusBadge');
+    const hint = document.getElementById('hintText');
+    const tArea = document.getElementById('justificationText');
+    const counter = document.getElementById('criteriaCounter');
+    const subPanel = document.getElementById('subtypePanel');
+    const subSelect = document.getElementById('subtypeSelect');
+    const mismatchBox = document.getElementById('subtypeMismatchBox');
+
+    counter.textContent = `Отмечено фабул бреда: ${res.fabulaCount}/7 (нужно ≥ 1)`;
+    counter.style.color = res.fabulaCount >= 1 ? '#38a169' : '#e53e3e';
+
+    subtypeWarnings = [];
+
+    if (res.isVerified) {
+        // Базовый статус «верифицирован» — может быть пересмотрен ниже на «warning»
+        badge.textContent = '✅ Диагноз верифицирован';
+        badge.className = 'status-badge status-success';
+        hint.textContent = 'Можно уточнить подтип во 2-й панели.';
+        tArea.className = 'verified';
+
+        subPanel.style.display = 'block';
+        const suggestedKey = calculateSuggestedSubtype(res);
+        document.getElementById('autoSuggestBanner').innerHTML =
+            `💡 Анализ симптомов предлагает: <strong>${suggestedKey} (${f22SubtypesData[suggestedKey].name})</strong>`;
+
+        if (!isManualOverride) {
+            subSelect.value = suggestedKey;
+        }
+
+        syncSubtypeSymptomsDOM(subSelect.value);
+
+        subtypeWarnings = verifySubtypeCompatibility(subSelect.value, res);
+
+        if (subtypeWarnings.length > 0) {
+            mismatchBox.style.display = 'block';
+            mismatchBox.innerHTML = `<strong>⚠️ Клиническое несоответствие выбранного подтипа:</strong><ul>` +
+                subtypeWarnings.map(w => `<li>${w}</li>`).join('') + `</ul>`;
+
+            badge.textContent = '⚠️ Диагноз верифицирован, но подтип не соответствует';
+            badge.className = 'status-badge status-warning';
+            hint.innerHTML = '<span class="warning">Клиническое несоответствие выбранного подтипа</span>';
+            tArea.className = 'warning';
+        } else {
+            mismatchBox.style.display = 'none';
+            badge.textContent = '✅ Диагноз верифицирован';
+            badge.className = 'status-badge status-success';
+            hint.textContent = 'Полное соответствие критериям.';
+            tArea.className = 'verified';
+        }
+    } else {
+        badge.textContent = '❌ Диагноз не верифицирован';
+        badge.className = 'status-badge status-error';
+        hint.innerHTML = 'Необходимо: <span class="missing">' + res.missing.join(', ') + '</span>.';
+        tArea.className = 'not-verified';
+
+        subPanel.style.display = 'none';
+        mismatchBox.style.display = 'none';
+        syncSubtypeSymptomsDOM(null);
+    }
+
+    tArea.value = generateJustification(res);
+    tArea.style.height = 'auto';
+    tArea.style.height = Math.min(tArea.scrollHeight, 200) + 'px';
+}
+
+/* =====================================================================
+ *  Копирование обоснования в буфер обмена
+ * ===================================================================*/
+function copyJustification() {
+    const txt = document.getElementById('justificationText').value;
+    if (!txt.trim()) return;
+    navigator.clipboard.writeText(txt).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        btn.textContent = '✅ Скопировано в буфер!';
+        setTimeout(() => btn.textContent = '📋 Скопировать обоснование', 2000);
+    });
+}
+
+/* =====================================================================
+ *  Инициализация
+ * ===================================================================*/
+document.addEventListener('DOMContentLoaded', () => {
+    initSubtypeDropdown();
+    document.querySelectorAll('.panel input[type="checkbox"]').forEach(el => {
+        el.addEventListener('change', updateUI);
+    });
+    updateUI();
+});
+</script>
+
+</body>
+</html>

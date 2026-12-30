@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации диагноза: F23 — Острые и транзиторные психозы</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px 20px 480px 20px; background-color: #f0f4f8; color: #1a202c; }
+        .container { max-width: 100%; margin: 0 auto; }
+        .back-btn { display: inline-block; background: #2b6cb0; color: white; padding: 6px 14px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-bottom: 20px; font-weight: bold; }
+        .back-btn:hover { background: #1a4f7a; }
+        .header-title { font-size: 28px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 20px; }
+        .header-title .code { color: #2b6cb0; }
+        
+        .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .panel h2, .panel h3 { margin-top: 0; color: #2d3748; }
+        .panel h3 { border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; font-size: 1.1em; margin-top: 15px;}
+        
+        label { display: flex; align-items: flex-start; margin: 6px 0; cursor: pointer; font-weight: 400; line-height: 1.4; font-size: 0.95em; }
+        label strong { color: #2d3748; }
+        input[type="checkbox"], input[type="radio"] { margin-right: 10px; cursor: pointer; width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px; }
+        
+        .subgroup { margin-left: 24px; padding-left: 12px; border-left: 3px solid #bee3f8; margin-top: 4px; }
+        .sub-subgroup { margin-left: 20px; padding-left: 10px; border-left: 2px dashed #d4e2f0; margin-top: 4px;}
+        
+        select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 15px; background-color: #fffbeb; font-weight: bold; color: #1a202c; cursor: pointer; }
+        select:focus { outline: 2px solid #2b6cb0; }
+        optgroup { font-weight: bold; color: #2b6cb0; background: #f7fafc; }
+        option { font-weight: normal; color: #1a202c; background: white; padding: 4px; }
+
+        .required-hint { color: #e53e3e; font-size: 0.85em; font-weight: 600; }
+        .note-box { background: #f7fafc; border-left: 4px solid #2b6cb0; padding: 12px 16px; margin: 10px 0; border-radius: 4px; font-size: 0.92em; color: #4a5568; }
+        
+        .panel-subtype { border: 2px solid #3182ce; background-color: #ebf8ff; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .bottom-panel { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 3px solid #2b6cb0; padding: 14px 20px; box-shadow: 0 -4px 15px rgba(0,0,0,0.07); z-index: 9999; }
+        .bottom-inner { max-width: 100%; margin: 0 auto; }
+        .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+        .status-badge { padding: 5px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+        .status-error { background: #fed7d7; color: #9b2c2c; border: 1px solid #fc8181; }
+        .status-success { background: #c6f6d5; color: #22543d; border: 1px solid #68d391; }
+        
+        textarea { width: 100%; min-height: 120px; max-height: 220px; padding: 12px 14px; border-radius: 6px; font-size: 16px; line-height: 1.45; font-family: Calibri, 'Segoe UI', Arial, sans-serif; resize: none; overflow-y: auto; box-sizing: border-box; border: 2px solid #cbd5e0; transition: all 0.3s; }
+        textarea.not-verified { background: #fff5f5; border-color: #fc8181; color: #742a2a; }
+        textarea.verified { background: #f0fff4; border-color: #68d391; color: #22543d; }
+        textarea.mismatch-pink { background: #fdf2f8; border-color: #f687b3; color: #831843; } /* Розовый по требованию */
+
+        .copy-btn { width: 100%; padding: 11px; background: #2b6cb0; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: background 0.2s; }
+        .copy-btn:hover { background: #1a4f7a; }
+        
+        .section-divider { font-weight: bold; color: #1e3a8a; background: #e0e7ff; padding: 6px 10px; border-radius: 4px; margin: 18px 0 8px 0; font-size: 0.95em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="index.html" class="back-btn">← На главную (Index)</a>
+    
+    <div class="header-title">
+        <span class="code">F23</span> — Острые и транзиторные психотические расстройства
+    </div>
+
+    <div class="panel">
+        <h2>1. Клинико-диагностические критерии F23</h2>
+        <div class="note-box">
+            <strong>Ключевое правило МКБ-10:</strong> Развитие психоза из непсихотического состояния не должно превышать <strong>2 недель</strong>. Максимальная допустимая длительность — <strong>до 1–3 месяцев</strong>.
+        </div>
+
+        <div class="section-divider">А. Острота манифестации и продуктивная симптоматика (G1)</div>
+        <label><input type="checkbox" id="g1_delusion"> Острое возникновение бредовых идей</label>
+        <label><input type="checkbox" id="g1_halluc"> Острое возникновение галлюцинаций любой модальности</label>
+        <label><input type="checkbox" id="g1_speech"> Острое появление бессвязной, грубо дезорганизованной речи</label>
+        
+        <div class="subgroup" style="background:#fffbeb; padding:8px; border-radius:4px; border-left-color:#d97706;">
+            <label style="color:#92400e;"><strong><input type="checkbox" id="g1_time"> Подтверждено: период от первых симптомов до полной картины ≤ 2 недель (Обязательно)</strong></label>
+            <label><input type="checkbox" id="g1_ultra"> — молниеносный темп: развитие произошло в срок до 48 часов</label>
+        </div>
+
+        <div class="section-divider">Б. Синдромальное ядро (Определяет 4-й знак МКБ)</div>
+        <label><input type="checkbox" id="core_poly"> <strong>Критерий полиморфности:</strong> симптомы стремительно видоизменяются по типу и интенсивности изо дня в день или в течение дня</label>
+        <label><input type="checkbox" id="core_schizo"> <strong>Шизофренический спектр:</strong> выявляются симптомы шизофрении (эхо-мысли, бред воздействия, голоса-комментаторы)</label>
+        <label><input type="checkbox" id="core_stable"> <strong>Бредовый спектр:</strong> продуктивные симптомы (бред/галлюцинации) носят относительно монотонный, устойчивый характер</label>
+
+        <div class="section-divider">В. Сопутствующие полиморфные феномены (при выборе полиморфности нужно ≥ 2)</div>
+        <label><input type="checkbox" id="cat_emot"> 1) Бурное эмоциональное смятение (экстаз, безотчётный ужас, ярость)</label>
+        <label><input type="checkbox" id="cat_conf"> 2) Выраженная растерянность или ложные узнавания лиц и мест</label>
+        <label><input type="checkbox" id="cat_mot"> 3) Резкая двигательная гиперактивность или заторможенность</label>
+
+        <div class="section-divider">Г. Психогенный контекст (Определяет 5-й знак МКБ)</div>
+        <label><input type="checkbox" id="stress_yes"> <strong>Острый ассоциированный стресс:</strong> психозу предшествовала тяжелая психотравма в пределах последних 2 недель</label>
+        <div class="subgroup">
+            <span style="font-size:0.85em; color:#64748b;">Уточнение клинического течения для точного кодирования:</span>
+            <label><input type="checkbox" id="var_reac" class="mut-var"> Вариант: квалификация как «Реактивное состояние» (коды .x2)</label>
+            <label><input type="checkbox" id="var_schizo_r" class="mut-var"> Вариант: квалификация как «Шизофреническая реакция» (коды .x5 / .x6)</label>
+            <label><input type="checkbox" id="var_pristup" class="mut-var"> Вариант: квалификация как «Приступообразная шизофрения» (коды .13 / .14)</label>
+        </div>
+
+        <div class="section-divider">Д. Общая продолжительность расстройства на текущий момент</div>
+        <label><input type="radio" name="dur" value="u1m" checked> Протекает менее 1 месяца (обоснованы любые шифры F23)</label>
+        <label><input type="radio" name="dur" value="u3m"> Протекает от 1 до 3 месяцев (шифр F23.2 исключается)</label>
+        <label style="color:#b91c1c;"><input type="radio" name="dur" value="o3m"> <strong>Протекает более 3 месяцев (Диагноз F23 юридически исключён!)</strong></label>
+
+        <div class="section-divider">Е. Критерии негативного исключения G2, G3, G4, G5 (Обязательны все)</div>
+        <label><input type="checkbox" id="excl_org"> Исключено органическое поражение ЦНС, делирий F05 и метаболические катастрофы</label>
+        <label><input type="checkbox" id="excl_aff"> Исключены манифестный маниакальный или развёрнутый депрессивный эпизоды</label>
+        <label><input type="checkbox" id="excl_pav"> Исключена острая интоксикация ПАВ или абстинентный синдром</label>
+    </div>
+
+    <div class="panel panel-subtype" id="subtypePanel" style="display: none;">
+        <h2 style="color: #2b6cb0;">2. Уточнение клинического шифра МКБ-10</h2>
+        <div class="note-box" style="background: white; border-color: #3182ce; display:flex; justify-content:space-between; align-items:center;">
+            <span id="autoSuggestBanner">💡 Авто-алгоритм подбирает шифр...</span>
+            <a href="javascript:void(0)" onclick="resetManualOverride()" id="resetOverrideLink" style="display:none; font-size:0.85em; color:#2b6cb0; text-decoration:underline;">[Сбросить на авто-выбор]</a>
+        </div>
+
+        <div style="margin-top: 15px;">
+            <select id="subtypeSelect" onchange="onManualSubtypePick()"></select>
+        </div>
+
+        <div id="subtypeSymptomsContainer" style="margin-top: 15px; display: none; border-top: 1px dashed #bee3f8; padding-top: 12px;">
+            <h3 style="color: #2d3748; margin:0 0 8px 0;">Обязательные маркеры верификации выбранного шифра:</h3>
+            <div id="subtypeSymptomsList"></div>
+        </div>
+    </div>
+</div>
+
+<div class="bottom-panel">
+    <div class="bottom-inner">
+        <div class="status-row">
+            <span id="statusBadge" class="status-badge status-error">Диагноз не верифицирован</span>
+            <span id="hintText" style="font-size:13px; color:#475569; font-weight:bold;"></span>
+        </div>
+        <textarea id="justificationText" class="not-verified" readonly></textarea>
+        <button class="copy-btn" onclick="copyJustification()">📋 Скопировать обоснование</button>
+    </div>
+</div>
+
+<script>
+// ПОЛНЫЙ КАТАЛОГ 28 ПОСТСОВЕТСКИХ УТОЧНЁННЫХ ШИФРОВ F23
+const f23Catalog = {
+    "F23.00": { name: "Острое полиморфное психотическое расстройство без симптомов шизофрении, без ассоциированного стресса", syms: ["Стремительная полиморфность симптомов", "Отсутствие симптомов шизофрении", "Эмоциональное смятение / растерянность"] },
+    "F23.01": { name: "Острое полиморфное психотическое расстройство без симптомов шизофрении, при наличии ассоциированного острого стресса", syms: ["Психогенный дебют после стресса (до 14 дней)", "Крайняя изменчивость аффекта и бреда"] },
+    "F23.02": { name: "Острое полиморфное психотическое расстройство без симптомов шизофрении, реактивное состояние", syms: ["Аффективно-шоковая реакция на психотравму", "Временная связь со стрессом"] },
+    "F23.05": { name: "Острое полиморфное психотическое расстройство без симптомов шизофрении, шизофреническая реакция без стресса", syms: ["Острое полиморфное бесстрессовое развитие", "Кратковременность течения"] },
+    "F23.06": { name: "Острое полиморфное психотическое расстройство без симптомов шизофрении, шизофреническая реакция при наличии острого стресса", syms: ["Острая психогенная реакция", "Полиморфная фабула"] },
+
+    "F23.13": { name: "Острое полиморфное психотическое расстройство с симптомами шизофрении, приступообразная шизофрения без стресса", syms: ["Наличие симптомов 1-го ранга шизофрении (до 1 мес)", "Полиморфный дебют приступа"] },
+    "F23.14": { name: "Острое полиморфное психотическое расстройство с симптомами шизофрении, приступообразная шизофрения при наличии острого стресса", syms: ["Психогенно спровоцированный шизо-приступ", "Временная связь со стрессом"] },
+    "F23.15": { name: "Острое полиморфное психотическое расстройство с симптомами шизофрении, шизофреническая реакция без стресса", syms: ["Транзиторный шизофреноподобный эпизод", "Полиморфность фона"] },
+    "F23.16": { name: "Острое полиморфное психотическое расстройство с симптомами шизофрении, шизофреническая реакция при наличии острого стресса", syms: ["Острый психогенный шизо-эпизод", "Быстрая редукция"] },
+
+    "F23.20": { name: "Острое шизофреноформное психотическое расстройство, без ассоциированного стресса", syms: ["Полное соответствие критериям шизофрении F20", "Стабильная монотонная фабула", "Длительность строго до 1 месяца"] },
+    "F23.21": { name: "Острое шизофреноформное психотическое расстройство, при наличии ассоциированного острого стресса", syms: ["Реактивно спровоцированный шизофреноформный психоз", "Длительность до 1 мес"] },
+    "F23.22": { name: "Острое шизофреноформное психотическое расстройство, реактивное состояние", syms: ["Острая реакция шизофренического спектра на психотравму"] },
+    "F23.25": { name: "Острое шизофреноформное психотическое расстройство, шизофреническая реакция без стресса", syms: ["Атипичная шизофреническая реакция кратковременного течения"] },
+    "F23.26": { name: "Острое шизофреноформное психотическое расстройство, шизофреническая реакция при наличии острого стресса", syms: ["Психогенно обусловленная шизофреническая реакция"] },
+
+    "F23.30": { name: "Другие острые преимущественно бредовые психотические расстройства, без ассоциированного стресса", syms: ["Относительно устойчивый бред", "Отсутствие типичных симптомов шизофрении"] },
+    "F23.31": { name: "Другие острые преимущественно бредовые психотические расстройства, при наличии ассоциированного острого стресса", syms: ["Острый психогенный параноид", "Устойчивая фабула"] },
+    "F23.32": { name: "Другие острые преимущественно бредовые психотические расстройства, реактивное состояние", syms: ["Реактивный бредовый психоз"] },
+    "F23.35": { name: "Другие острые преимущественно бредовые психотические расстройства, шизофреническая реакция без стресса", syms: ["Острый параноидный эпизод"] },
+    "F23.36": { name: "Другие острые преимущественно бредовые психотические расстройства, шизофреническая реакция при наличии стресса", syms: ["Реактивный бредовый эпизод"] },
+
+    "F23.80": { name: "Другие острые и преходящие психотические расстройства, без ассоциированного стресса", syms: ["Атипичные психотические состояния", "Недифференцированное возбуждение"] },
+    "F23.81": { name: "Другие острые и преходящие психотические расстройства, при наличии ассоциированного острого стресса", syms: ["Транзиторный атипичный реактивный психоз"] },
+    "F23.82": { name: "Другие острые и преходящие психотические расстройства, реактивное состояние", syms: ["Острая шоковая недифференцированная реакция"] },
+    "F23.85": { name: "Другие острые и преходящие психотические расстройства, шизофреническая реакция без стресса", syms: ["Кратковременный атипичный эпизод"] },
+    "F23.86": { name: "Другие острые и преходящие психотические расстройства, шизофреническая реакция при наличии стресса", syms: ["Атипичная психогенная реакция"] },
+
+    "F23.90": { name: "Острое и преходящее психотическое расстройство неуточнённое, без ассоциированного стресса", syms: ["Психотическая симптоматика без ясной синдромальной очерченности"] },
+    "F23.91": { name: "Острое и преходящее психотическое расстройство неуточнённое, при наличии ассоциированного стресса", syms: ["Неуточнённый реактивный психоз"] },
+    "F23.92": { name: "Острое и преходящее психотическое расстройство неуточнённое, реактивное состояние", syms: ["Острая психогенная дезадаптация"] },
+    "F23.95": { name: "Острое и преходящее психотическое расстройство неуточнённое, шизофреническая реакция без стресса", syms: ["Недифференцированный транзиторный эпизод"] },
+    "F23.96": { name: "Острое и преходящее психотическое расстройство неуточнённое, шизофреническая реакция при стрессе", syms: ["Транзиторная психогенная реакция"] }
+};
+
+let isManualOverride = false;
+let curRenderedSub = "";
+
+function isC(id) { const e = document.getElementById(id); return e ? e.checked : false; }
+
+// ВЗАИМНОЕ ИСКЛЮЧЕНИЕ ЧЕКБОКСОВ ВАРИАНТОВ ТЕЧЕНИЯ
+document.querySelectorAll('.mut-var').forEach(cb => {
+    cb.addEventListener('change', function() {
+        if(this.checked) {
+            document.querySelectorAll('.mut-var').forEach(other => { if(other !== this) other.checked = false; });
+        }
+        updateUI();
+    });
+});
+
+function validateCriteria() {
+    const dur = document.querySelector('input[name="dur"]:checked').value;
+    const res = {
+        prod: isC('g1_delusion') || isC('g1_halluc') || isC('g1_speech'),
+        timeOk: isC('g1_time'),
+        ultra: isC('g1_ultra'),
+        poly: isC('core_poly'), schizo: isC('core_schizo'), stable: isC('core_stable'),
+        catCount: [isC('cat_emot'), isC('cat_conf'), isC('cat_mot')].filter(Boolean).length,
+        stress: isC('stress_yes'),
+        v_reac: isC('var_reac'), v_sch: isC('var_schizo_r'), v_prist: isC('var_pristup'),
+        dur: dur,
+        excl: isC('excl_org') && isC('excl_aff') && isC('excl_pav')
+    };
+
+    res.isVerified = res.prod && res.timeOk && res.excl && (dur !== 'o3m');
+    
+    res.missing = [];
+    if(!res.prod) res.missing.push("симптомы психоза (бред/галлюцинации/речь)");
+    if(!res.timeOk) res.missing.push("подтверждение развития ≤ 2 недель");
+    if(!res.excl) res.missing.push("критерии исключения органики, ПАВ и аффекта");
+    if(dur === 'o3m') res.missing.push("ДЛИТЕЛЬНОСТЬ > 3 МЕСЯЦЕВ ИСКЛЮЧАЕТ F23!");
+
+    return res;
+}
+
+// ЭВРИСТИКА РАСЧЁТА ТОЧНОГО 28-ЭЛЕМЕНТНОГО КОДА
+function calculateSmartSubtype(r) {
+    let d4 = "F23.9"; // база
+
+    if(r.poly && r.schizo) d4 = "F23.1";
+    else if(r.poly && !r.schizo) d4 = "F23.0";
+    else if(!r.poly && r.schizo && r.dur === 'u1m') d4 = "F23.2";
+    else if(!r.poly && r.stable && !r.schizo) d4 = "F23.3";
+    else if(r.prod) d4 = "F23.8";
+
+    const s = r.stress;
+    if(d4 === "F23.0") {
+        if(r.v_reac) return "F23.02";
+        if(r.v_sch) return s ? "F23.06" : "F23.05";
+        return s ? "F23.01" : "F23.00";
+    }
+    if(d4 === "F23.1") {
+        if(r.v_prist) return s ? "F23.14" : "F23.13";
+        if(r.v_sch) return s ? "F23.16" : "F23.15";
+        return s ? "F23.14" : "F23.13"; // приступообразная по умолчанию для .1
+    }
+    if(d4 === "F23.2") {
+        if(r.v_reac) return "F23.22";
+        if(r.v_sch) return s ? "F23.26" : "F23.25";
+        return s ? "F23.21" : "F23.20";
+    }
+    if(d4 === "F23.3") {
+        if(r.v_reac) return "F23.32";
+        if(r.v_sch) return s ? "F23.36" : "F23.35";
+        return s ? "F23.31" : "F23.30";
+    }
+    if(d4 === "F23.8") {
+        if(r.v_reac) return "F23.82";
+        if(r.v_sch) return s ? "F23.86" : "F23.85";
+        return s ? "F23.81" : "F23.80";
+    }
+    if(d4 === "F23.9") {
+        if(r.v_reac) return "F23.92";
+        if(r.v_sch) return s ? "F23.96" : "F23.95";
+        return s ? "F23.91" : "F23.90";
+    }
+    return "F23.90";
+}
+
+// ПРОВЕРКА НЕСОГЛАСОВАННОСТИ РУЧНОГО ВЫБОРА
+function checkSubtypeMismatch(code, r) {
+    let w = [];
+    const b4 = code.substring(0, 5);
+    const last = code.slice(-1);
+
+    if((b4 === "F23.0" || b4 === "F23.1") && !r.poly) w.push(`Для кодов ${b4} обязательна быстрая изменчивость симптомов изо дня в день (полиморфность).`);
+    if((b4 === "F23.1" || b4 === "F23.2") && !r.schizo) w.push(`Для квалификации по рубрике ${b4} необходимо выявление маркерных симптомов шизофрении.`);
+    if(b4 === "F23.0" && r.schizo) w.push("Выявлены симптомы шизофрении, что исключает рубрику F23.0 (переключите на F23.1).");
+    if(b4 === "F23.2" && r.dur !== 'u1m') w.push("Длительность шизофреноподобного психоза F23.2 юридически строго ограничена 1 месяцем.");
+    
+    if((last === '1' || last === '2' || last === '4' || last === '6') && !r.stress) w.push("Выбранный шифр подразумевает ассоциированный стресс, но флажок психотравмы не отмечен.");
+    if((last === '0' || last === '3' || last === '5') && r.stress) w.push("В анамнезе отмечен стресс, однако выбранный код его игнорирует.");
+
+    return w;
+}
+
+function buildOptGroupSelect() {
+    const s = document.getElementById("subtypeSelect");
+    s.innerHTML = "";
+    const groups = {
+        "F23.0": "── F23.0: Острое полиморфное без симптомов шизофрении ──",
+        "F23.1": "── F23.1: Острое полиморфное с симптомами шизофрении ──",
+        "F23.2": "── F23.2: Острое шизофреноподобное расстройство ──",
+        "F23.3": "── F23.3: Преимущественно бредовые острые психозы ──",
+        "F23.8": "── F23.8: Другие острые психотические расстройства ──",
+        "F23.9": "── F23.9: Острое психотическое расстройство неуточнённое ──"
+    };
+
+    for(let g in groups) {
+        let og = document.createElement("optgroup");
+        og.label = groups[g];
+        for(let code in f23Catalog) {
+            if(code.startsWith(g)) {
+                og.appendChild(new Option(`${code} — ${f23Catalog[code].name}`, code));
+            }
+        }
+        s.appendChild(og);
+    }
+}
+
+function syncSubDOM(code) {
+    const box = document.getElementById("subtypeSymptomsContainer");
+    const list = document.getElementById("subtypeSymptomsList");
+    if(!code || !f23Catalog[code]) { box.style.display="none"; curRenderedSub=""; return; }
+    
+    box.style.display = "block";
+    if(curRenderedSub !== code) {
+        list.innerHTML = "";
+        f23Catalog[code].syms.forEach((sText, i) => {
+            const cId = `sub_${code.replace('.','_')}_${i}`;
+            list.innerHTML += `<div style="margin:5px 0;"><label style="font-weight:normal; cursor:pointer;"><input type="checkbox" id="${cId}" onchange="updateUI()">${sText}</label></div>`;
+        });
+        curRenderedSub = code;
+    }
+}
+
+function generateNarrative(r, code) {
+    let p = ["Обоснование диагноза. Психическое состояние пациента определяется остро возникшим психотическим расстройством (рубрика F23 по МКБ-10)."];
+    
+    let prod = [];
+    if(isC('g1_delusion')) prod.push("бредовые идеи");
+    if(isC('g1_halluc')) prod.push("галлюцинации");
+    if(isC('g1_speech')) prod.push("бессвязная разорванная речь");
+
+    if(prod.length > 0) {
+        p.push(`Заболевание манифестировало остро развившейся продуктивной симптоматикой (${prod.join(', ')}), при этом период от появления первых психотических зарниц до развёрнутой картины составил менее 2 недель (критерий G1).`);
+        if(r.ultra) p.push("Смены этапов из непсихотического уровня в психотический произошла в молниеносные сроки — до 48 часов.");
+    } else {
+        p.push("[Продуктивные симптомы психоза не зафиксированы].");
+    }
+
+    if(r.poly) {
+        p.push("Клиническая картина отличается выраженной полиморфностью и крайней нестабильностью, видоизменяясь по фабуле и аффекту изо дня в день.");
+    }
+    if(r.schizo) {
+        p.push("В статусе присутствуют типичные маркерные симптомы шизофренического спектра.");
+    }
+
+    if(r.stress) p.push("Психотический дебют находится в непосредственной временной связи с перенесённой острой психотравмой (ассоциированный стресс).");
+    else p.push("Внешних стрессогенных провокаторов перед манифестацией не зафиксировано.");
+
+    if(r.excl) {
+        p.push("В ходе соматоневрологического и лабораторного обследования достоверно исключены органические заболевания ЦНС, метаболические декомпенсации, а также интоксикационные психозы вследствие приёма ПАВ (критерии G2, G4, G5). Признаков манифестного аффективного эпизода нет (G3).");
+    }
+
+    let durText = r.dur === 'u1m' ? "менее 1 месяца" : "от 1 до 3 месяцев";
+    p.push(`Общая продолжительность состояния составляет ${durText}, что соответствует регламенту МКБ-10.`);
+
+    if(code && f23Catalog[code]) {
+        let checkedSub = [];
+        f23Catalog[code].syms.forEach((st, i) => {
+            if(isC(`sub_${code.replace('.','_')}_${i}`)) checkedSub.push(st.toLowerCase());
+        });
+        if(checkedSub.length > 0) p.push(`Наблюдаются маркеры выбранного варианта: ${checkedSub.join('; ')}.`);
+        p.push(`Установлен клинический диагноз: ${f23Catalog[code].name} [Код МКБ-10: ${code}].`);
+    }
+
+    return p.join(' ');
+}
+
+function updateUI() {
+    const r = validateCriteria();
+    const badge = document.getElementById("statusBadge");
+    const hint = document.getElementById("hintText");
+    const tArea = document.getElementById("justificationText");
+    const subPanel = document.getElementById("subtypePanel");
+    const sel = document.getElementById("subtypeSelect");
+
+    let mismatches = [];
+
+    if(r.isVerified) {
+        subPanel.style.display = "block";
+        const smartCode = calculateSmartSubtype(r);
+        document.getElementById("autoSuggestBanner").innerHTML = `💡 Авто-анализ предлагает шифр: <strong>${smartCode}</strong>`;
+
+        if(!isManualOverride) sel.value = smartCode;
+        syncSubDOM(sel.value);
+
+        mismatches = checkSubtypeMismatch(sel.value, r);
+
+        if(isManualOverride && mismatches.length > 0) {
+            badge.textContent = "⚠️ Верифицировано с клиническим противоречием";
+            badge.className = "status-badge status-error";
+            hint.textContent = "Проверьте совместимость шифра!";
+            tArea.className = "mismatch-pink";
+        } else {
+            badge.textContent = "✅ Диагноз верифицирован";
+            badge.className = "status-badge status-success";
+            hint.textContent = "Можно уточнить шифр во 2-й панели.";
+            tArea.className = "verified";
+        }
+    } else {
+        badge.textContent = "❌ Диагноз не верифицирован";
+        badge.className = "status-badge status-error";
+        hint.innerHTML = "Пропущено: <span style='color:#b91c1c'>" + r.missing.join(', ') + "</span>.";
+        tArea.className = "not-verified";
+        subPanel.style.display = "none";
+        syncSubDOM(null);
+    }
+
+    let fullText = generateNarrative(r, sel.value);
+    if(isManualOverride && mismatches.length > 0) {
+        fullText += "\n\n⚠️ ЭКСПЕРТНОЕ ПРЕДУПРЕЖДЕНИЕ (Несоответствие критериям): " + mismatches.join(' ');
+    }
+
+    tArea.value = fullText;
+    tArea.style.height = 'auto';
+    tArea.style.height = Math.min(tArea.scrollHeight, 220) + 'px';
+}
+
+function onManualSubtypePick() { isManualOverride = true; document.getElementById("resetOverrideLink").style.display = "inline"; updateUI(); }
+function resetManualOverride() { isManualOverride = false; document.getElementById("resetOverrideLink").style.display = "none"; updateUI(); }
+function copyJustification() { 
+    navigator.clipboard.writeText(document.getElementById("justificationText").value);
+    alert("Клиническое обоснование F23 успешно скопировано."); 
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    buildOptGroupSelect();
+    document.querySelectorAll('.panel input').forEach(e => e.addEventListener('change', updateUI));
+    updateUI();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации диагноза: F21 — Шизотипическое расстройство</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px 20px 480px 20px; background-color: #f0f4f8; color: #1a202c; }
+        .container { max-width: 100%; margin: 0 auto; }
+        .back-btn { display: inline-block; background: #2b6cb0; color: white; padding: 6px 14px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-bottom: 20px; font-weight: bold; }
+        .back-btn:hover { background: #1a4f7a; }
+        .header-title { font-size: 28px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 20px; }
+        .header-title .code { color: #2b6cb0; }
+        .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .panel h2, .panel h3 { margin-top: 0; color: #2d3748; }
+        .panel h3 { border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+        .form-group { margin-bottom: 14px; }
+        label { display: block; margin: 5px 0; cursor: pointer; font-weight: 400; line-height: 1.5; }
+        label strong { color: #2d3748; }
+        input[type="checkbox"] { margin-right: 10px; cursor: pointer; width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+        .subgroup { margin-left: 28px; padding-left: 12px; border-left: 3px solid #bee3f8; }
+        .subgroup label { font-size: 0.95em; display: flex; align-items: flex-start; }
+        .sub-subgroup { margin-left: 20px; padding-left: 10px; border-left: 2px dashed #d4e2f0; }
+        .sub-subgroup label { font-size: 0.92em; }
+        select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 16px; background-color: #fffbeb; font-weight: 600; color: #1a202c; cursor: pointer; }
+        select:focus { outline: 2px solid #2b6cb0; outline-offset: 1px; }
+        .required-hint { color: #e53e3e; font-size: 0.85em; font-weight: 600; }
+        .note-box { background: #f7fafc; border-left: 4px solid #2b6cb0; padding: 12px 16px; margin: 10px 0; border-radius: 4px; font-size: 0.92em; color: #4a5568; }
+        
+        .panel-subtype { border: 2px solid #3182ce; background-color: #ebf8ff; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .mismatch-box { display: none; margin-top: 12px; padding: 12px 15px; background-color: #fffaf0; border: 1px solid #fbd38d; border-left: 4px solid #dd6b20; border-radius: 6px; color: #9c4221; font-size: 0.93em; line-height: 1.4; }
+        .mismatch-box ul { margin: 6px 0 0 18px; padding: 0; }
+
+        .bottom-panel { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 3px solid #2b6cb0; padding: 14px 20px; box-shadow: 0 -4px 15px rgba(0,0,0,0.07); z-index: 9999; }
+        .bottom-inner { max-width: 100%; margin: 0 auto; }
+        .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+        .status-badge { padding: 5px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+        .status-error { background: #fed7d7; color: #9b2c2c; border: 1px solid #fc8181; }
+        .status-success { background: #c6f6d5; color: #22543d; border: 1px solid #68d391; }
+        .status-warning { background: #fefcbf; color: #975a16; border: 1px solid #f6ad55; }
+        .hint-text { color: #4a5568; font-size: 14px; font-style: italic; }
+        .hint-text .missing { color: #e53e3e; font-weight: 600; }
+        .hint-text .warning { color: #dd6b20; font-weight: 600; }
+        textarea { width: 100%; min-height: 100px; max-height: 200px; padding: 12px 14px; border-radius: 6px; font-size: 16px; line-height: 1.5; font-family: 'Segoe UI', Arial, sans-serif; resize: none; overflow-y: auto; box-sizing: border-box; border: 2px solid #cbd5e0; transition: background 0.3s, border-color 0.3s; }
+        textarea.not-verified { background: #fff5f5; border-color: #fc8181; color: #742a2a; }
+        textarea.verified { background: #f0fff4; border-color: #68d391; color: #22543d; }
+        textarea.warning { background: #fffbeb; border-color: #f6ad55; color: #975a16; }
+        .copy-btn { width: 100%; padding: 10px; background: #2b6cb0; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: background 0.2s; }
+        .copy-btn:hover { background: #1a4f7a; }
+        .criteria-section { margin-bottom: 16px; }
+        .criteria-section .subgroup { margin-top: 6px; }
+        .criteria-label { font-weight: 600; color: #2d3748; }
+        .duration-hint { font-size: 0.9em; color: #4a5568; margin: 8px 0; padding: 8px 12px; background: #edf2f7; border-radius: 4px; }
+        .auto-check, .auto-check-label { opacity: 0.7; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="index.html" class="back-btn">← На главную</a>
+    
+    <div class="header-title">
+        <span class="code">F21</span> — Шизотипическое расстройство
+    </div>
+
+    <!-- ПАНЕЛЬ 1: ОСНОВНЫЕ КРИТЕРИИ -->
+    <div class="panel">
+        <h2>1. Критерии МКБ-10 для F21</h2>
+
+        <div class="note-box">
+            <strong>Критерий А:</strong> На протяжении минимум двух лет постоянно или периодически должны обнаруживаться по меньшей мере <strong>4 признака</strong> из числа перечисленных ниже.
+            <span id="criteriaCounter" style="display: inline-block; margin-left: 12px; font-weight: 600; color: #2b6cb0;"></span>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А1. Неадекватный или суженный аффект</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA1a"> несоответствие эмоциональных реакций ситуации</label>
+                <label><input type="checkbox" id="critA1b"> обеднение эмоциональных проявлений</label>
+                <label><input type="checkbox" id="critA1c"> больной выглядит холодным и отчужденным</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А2. Странности, эксцентричность или особенности в поведении или внешнем виде</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA2a"> странности в поведении</label>
+                <label><input type="checkbox" id="critA2b"> эксцентричность в поведении</label>
+                <label><input type="checkbox" id="critA2c"> особенности внешнего вида</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А3. Обеднение контактов и тенденция к социальной аутизации</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA3a"> обеднение межличностных контактов</label>
+                <label><input type="checkbox" id="critA3b"> тенденция к социальной аутизации</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А4. Странные взгляды (верования) или магическое мышление</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA4a"> странные взгляды (верования), оказывающие влияние на поведение и не согласующиеся с субкультуральными нормами</label>
+                <label><input type="checkbox" id="critA4b"> магическое мышление (вера в сверхъестественное, паранормальное)</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А5. Подозрительность или параноидные идеи</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA5a"> подозрительность</label>
+                <label><input type="checkbox" id="critA5b"> параноидные идеи</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А6. Обсессивная жвачка без внутреннего сопротивления</div>
+            <div class="subgroup">
+                <label id="labelA6" class="auto-check-label"><input type="checkbox" id="critA6" class="auto-check"> обсессивная жвачка без внутреннего сопротивления</label>
+                <div class="sub-subgroup">
+                    <label><input type="checkbox" id="critA6a" class="sub-content"> дисморфофобическое содержание</label>
+                    <label><input type="checkbox" id="critA6b" class="sub-content"> сексуальное содержание</label>
+                    <label><input type="checkbox" id="critA6c" class="sub-content"> агрессивное содержание</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А7. Необычные феномены восприятия</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA7a"> сомато-сенсорные (телесные) иллюзии</label>
+                <label><input type="checkbox" id="critA7b1"> зрительные иллюзии</label>
+                <label><input type="checkbox" id="critA7b2"> слуховые иллюзии</label>
+                <label><input type="checkbox" id="critA7c"> деперсонализация</label>
+                <label><input type="checkbox" id="critA7d"> дереализация</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А8. Особенности мышления и речи</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA8a"> аморфное</label>
+                <label><input type="checkbox" id="critA8b"> обстоятельное</label>
+                <label><input type="checkbox" id="critA8c"> метафоричное</label>
+                <label><input type="checkbox" id="critA8d"> гипердетализированное</label>
+                <label><input type="checkbox" id="critA8e"> стереотипное</label>
+                <label><input type="checkbox" id="critA8f"> странная речь без выраженной разорванности</label>
+            </div>
+        </div>
+
+        <div class="criteria-section">
+            <div class="criteria-label">А9. Редкие транзиторные квази-психотические эпизоды</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA9"> транзиторные квази-психотические эпизоды с интенсивными иллюзиями, слуховыми галлюцинациями и бредоподобными идеями, обычно возникающие без внешней провокации</label>
+            </div>
+        </div>
+
+        <div class="criteria-section" style="margin-top: 20px; border-top: 2px solid #e2e8f0; padding-top: 16px;">
+            <div class="criteria-label">Б. Исключение шизофрении <span class="required-hint">(обязательно)</span></div>
+            <label><input type="checkbox" id="critB"> Случай никогда не отвечал критериям любой формы шизофрении</label>
+        </div>
+
+        <div class="criteria-section" style="margin-top: 16px; border-top: 2px solid #e2e8f0; padding-top: 16px;">
+            <div class="criteria-label">Длительность <span class="required-hint">(обязательно)</span></div>
+            <div class="duration-hint">
+                Согласно критерию А, симптомы должны наблюдаться на протяжении <strong>минимум двух лет</strong> постоянно или периодически.
+            </div>
+            <label><input type="checkbox" id="critDuration"> Симптомы наблюдаются на протяжении минимум двух лет (постоянно или периодически)</label>
+        </div>
+    </div>
+
+    <!-- ПАНЕЛЬ 2: ВЫБОР ПОДТИПА -->
+    <div class="panel panel-subtype" id="subtypePanel" style="display: none;">
+        <h2 style="color: #2b6cb0;">2. Уточнение клинического подтипа F21</h2>
+        
+        <div class="note-box" style="background: white; border-color: #3182ce; display:flex; justify-content:space-between; align-items:center;">
+            <span id="autoSuggestBanner">💡 Алгоритм анализирует симптомы...</span>
+            <a href="javascript:void(0)" onclick="resetManualOverride()" id="resetOverrideLink" style="display:none; font-size:0.85em; color:#2b6cb0; text-decoration:underline; flex-shrink:0; margin-left:10px;">[Вернуть авто-рекомендацию]</a>
+        </div>
+
+        <div class="form-group" style="margin-top: 15px;">
+            <label for="subtypeSelect"><strong>Выберите клинический вариант:</strong></label>
+            <select id="subtypeSelect" onchange="onManualSubtypePick()"></select>
+        </div>
+
+        <!-- БЛОК ПРЕДУПРЕЖДЕНИЙ О НЕСООТВЕТСТВИИ -->
+        <div id="subtypeMismatchBox" class="mismatch-box"></div>
+
+        <div id="subtypeSymptomsContainer" style="margin-top: 15px; display: none; border-top: 1px dashed #bee3f8; padding-top: 12px;">
+            <h3 style="font-size: 1.05em; color: #2d3748; border:none; padding:0;">Характерные проявления выбранного подтипа:</h3>
+            <div class="checkbox-list" id="subtypeSymptomsList" style="margin-top: 8px;"></div>
+        </div>
+    </div>
+</div>
+
+<div class="bottom-panel">
+    <div class="bottom-inner">
+        <div class="status-row">
+            <span id="statusBadge" class="status-badge status-error">Диагноз не верифицирован</span>
+            <span id="hintText" class="hint-text"></span>
+        </div>
+        <textarea id="justificationText" class="not-verified" readonly placeholder="Текст клинического обоснования сформируется автоматически..."></textarea>
+        <button class="copy-btn" onclick="copyJustification()">📋 Скопировать обоснование</button>
+    </div>
+</div>
+
+<script>
+const f21SubtypesData = {
+    "F21.1": {
+        name: "Латентная шизофрения",
+        symptoms: [
+            "Медленно прогрессирующие изменения личности",
+            "Эмоциональная холодность, снижение инициативы",
+            "Склонность к аутизации, замкнутость",
+            "Подозрительность, странности мышления без явных психозов"
+        ]
+    },
+    "F21.2": {
+        name: "Шизофреническая реакция",
+        symptoms: [
+            "Острые психотические эпизоды на фоне стрессовых факторов",
+            "Иллюзорные или бредовые переживания кратковременного характера",
+            "Эмоциональная нестабильность, тревожность",
+            "Быстрое угасание симптоматики после устранения провоцирующего фактора"
+        ]
+    },
+    "F21.3": {
+        name: "Псевдоневротическая (неврозоподобная) шизофрения",
+        symptoms: [
+            "Навязчивые мысли и действия, фобии",
+            "Истерические проявления, тревожные состояния",
+            "Эмоциональная лабильность, склонность к депрессии",
+            "Неврозоподобные симптомы, не поддающиеся обычной терапии"
+        ]
+    },
+    "F21.4": {
+        name: "Псевдопсихопатическая (психопатоподобная) шизофрения",
+        symptoms: [
+            "Поведенческие нарушения, агрессивность, импульсивность",
+            "Нарушение социальных норм, асоциальные поступки",
+            "Эмоциональная холодность, отсутствие эмпатии",
+            "Стойкие изменения характера, напоминающие психопатию"
+        ]
+    },
+    "F21.5": {
+        name: "«Бедная симптомами» шизофрения",
+        symptoms: [
+            "Минимальные психотические проявления",
+            "Незначительные изменения мышления и восприятия",
+            "Снижение активности, апатия",
+            "Лёгкие нарушения социальной адаптации"
+        ]
+    },
+    "F21.8": {
+        name: "Шизотипическое личностное расстройство",
+        symptoms: [
+            "Странности поведения, эксцентричность",
+            "Магическое мышление, необычные убеждения",
+            "Социальная изоляция, трудности в межличностных отношениях",
+            "Подозрительность, искажённое восприятие реальности"
+        ]
+    },
+    "F21.9": {
+        name: "Неуточнённое шизотипическое расстройство",
+        symptoms: [
+            "Наличие отдельных признаков шизотипического спектра без чёткой классификации",
+            "Эмоциональная холодность, социальная дезадаптация",
+            "Странности мышления и поведения",
+            "Симптоматика недостаточно выражена для точного подтипа"
+        ]
+    }
+};
+
+let isManualOverride = false;
+let currentlyRenderedSubtype = "";
+let subtypeWarnings = [];
+
+function isChecked(id) {
+    const el = document.getElementById(id);
+    return el ? el.checked : false;
+}
+
+function setChecked(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.checked = value;
+}
+
+function updateA6Master() {
+    const hasSub = isChecked('critA6a') || isChecked('critA6b') || isChecked('critA6c');
+    const master = isChecked('critA6');
+    if (hasSub && !master) {
+        setChecked('critA6', true);
+        document.getElementById('labelA6').classList.remove('auto-check-label');
+    } else if (!hasSub && master) {
+        setChecked('critA6', false);
+    }
+}
+
+document.getElementById('critA6a').addEventListener('change', () => { updateA6Master(); updateUI(); });
+document.getElementById('critA6b').addEventListener('change', () => { updateA6Master(); updateUI(); });
+document.getElementById('critA6c').addEventListener('change', () => { updateA6Master(); updateUI(); });
+document.getElementById('critA6').addEventListener('change', function() {
+    const hasSub = isChecked('critA6a') || isChecked('critA6b') || isChecked('critA6c');
+    if (!this.checked && hasSub) this.checked = true;
+    updateUI();
+});
+
+function validateCriteria() {
+    const res = {
+        hasA1: isChecked('critA1a') || isChecked('critA1b') || isChecked('critA1c'),
+        hasA2: isChecked('critA2a') || isChecked('critA2b') || isChecked('critA2c'),
+        hasA3: isChecked('critA3a') || isChecked('critA3b'),
+        hasA4: isChecked('critA4a') || isChecked('critA4b'),
+        hasA5: isChecked('critA5a') || isChecked('critA5b'),
+        hasA6: isChecked('critA6') || isChecked('critA6a') || isChecked('critA6b') || isChecked('critA6c'),
+        hasA7: isChecked('critA7a') || isChecked('critA7b1') || isChecked('critA7b2') || isChecked('critA7c') || isChecked('critA7d'),
+        hasA8: isChecked('critA8a') || isChecked('critA8b') || isChecked('critA8c') || isChecked('critA8d') || isChecked('critA8e') || isChecked('critA8f'),
+        hasA9: isChecked('critA9'),
+        B: isChecked('critB'),
+        duration: isChecked('critDuration'),
+        A1a: isChecked('critA1a'), A1b: isChecked('critA1b'), A1c: isChecked('critA1c'),
+        A2a: isChecked('critA2a'), A2b: isChecked('critA2b'), A2c: isChecked('critA2c'),
+        A3a: isChecked('critA3a'), A3b: isChecked('critA3b'),
+        A4a: isChecked('critA4a'), A4b: isChecked('critA4b'),
+        A5a: isChecked('critA5a'), A5b: isChecked('critA5b'),
+        A6: isChecked('critA6'), A6a: isChecked('critA6a'), A6b: isChecked('critA6b'), A6c: isChecked('critA6c'),
+        A7a: isChecked('critA7a'), A7b1: isChecked('critA7b1'), A7b2: isChecked('critA7b2'), A7c: isChecked('critA7c'), A7d: isChecked('critA7d'),
+        A8a: isChecked('critA8a'), A8b: isChecked('critA8b'), A8c: isChecked('critA8c'), A8d: isChecked('critA8d'), A8e: isChecked('critA8e'), A8f: isChecked('critA8f')
+    };
+
+    res.criteriaCount = [res.hasA1, res.hasA2, res.hasA3, res.hasA4, res.hasA5, res.hasA6, res.hasA7, res.hasA8, res.hasA9].filter(Boolean).length;
+    res.isVerified = res.criteriaCount >= 4 && res.B && res.duration;
+
+    res.missing = [];
+    if (res.criteriaCount < 4) res.missing.push(`признаков из критерия А (${res.criteriaCount}/4)`);
+    if (!res.B) res.missing.push('исключение шизофрении (критерий Б)');
+    if (!res.duration) res.missing.push('длительность ≥ 2 лет');
+
+    return res;
+}
+
+function calculateSuggestedSubtype(res) {
+    let scores = { "F21.1":0, "F21.2":0, "F21.3":0, "F21.4":0, "F21.5":0, "F21.8":0, "F21.9":1 };
+
+    if (res.hasA9) scores["F21.2"] += 8;
+    if (res.hasA6) scores["F21.3"] += 6;
+    if (res.A6c || res.hasA2) scores["F21.4"] += 5;
+    if (res.hasA4) scores["F21.8"] += 5;
+    if (res.hasA1 && res.hasA3 && !res.hasA9 && !res.hasA6) scores["F21.1"] += 5;
+    if (res.criteriaCount === 4 && !res.hasA9 && !res.hasA6) scores["F21.5"] += 5;
+
+    let best = "F21.9", max = -1;
+    for (let k in scores) { if (scores[k] > max) { max = scores[k]; best = k; } }
+    return best;
+}
+
+function verifySubtypeCompatibility(subKey, res) {
+    let warns = [];
+    switch(subKey) {
+        case "F21.1":
+            if (res.hasA9) warns.push("Для подтипа «Латентная шизофрения» нехарактерны острые транзиторные психотические эпизоды (критерий А9).");
+            if (!res.hasA3) warns.push("Отсутствует важнейший признак подтипа — социальная аутизация и обеднение контактов (критерий А3).");
+            break;
+        case "F21.2":
+            if (!res.hasA9) warns.push("Для квалификации состояния как «Шизофреническая реакция» обязательно наличие транзиторных квази-психотических эпизодов (критерий А9).");
+            break;
+        case "F21.3":
+            if (!res.hasA6) warns.push("Отсутствует ядро подтипа — обсессивная жвачка / навязчивые состояния (критерий А6).");
+            break;
+        case "F21.4":
+            if (!res.hasA2 && !res.A6c && !res.hasA5) warns.push("Не отмечены странности в поведении (А2), подозрительность (А5) или агрессивные обсессии (А6в).");
+            break;
+        case "F21.5":
+            if (res.hasA9) warns.push("При «бедной симптомами» форме исключены яркие психотические эпизоды (критерий А9).");
+            if (res.criteriaCount > 5) warns.push(`Отмечено слишком много симптомов (${res.criteriaCount}) для диагноза «бедной симптомами» шизофрении.`);
+            break;
+        case "F21.8":
+            if (!res.hasA4 && !res.hasA2) warns.push("Для личностного шизотипического расстройства ожидается магическое мышление (А4) или эксцентричность (А2).");
+            break;
+    }
+    return warns;
+}
+
+function initSubtypeDropdown() {
+    const s = document.getElementById("subtypeSelect");
+    s.innerHTML = "";
+    for (let key in f21SubtypesData) {
+        s.options.add(new Option(`${key} — ${f21SubtypesData[key].name}`, key));
+    }
+}
+
+function onManualSubtypePick() {
+    isManualOverride = true;
+    document.getElementById("resetOverrideLink").style.display = "inline";
+    updateUI();
+}
+
+function resetManualOverride() {
+    isManualOverride = false;
+    document.getElementById("resetOverrideLink").style.display = "none";
+    updateUI();
+}
+
+function syncSubtypeSymptomsDOM(subKey) {
+    const box = document.getElementById("subtypeSymptomsContainer");
+    const list = document.getElementById("subtypeSymptomsList");
+
+    if (!subKey || !f21SubtypesData[subKey]) {
+        box.style.display = "none";
+        currentlyRenderedSubtype = "";
+        return;
+    }
+
+    box.style.display = "block";
+    if (currentlyRenderedSubtype !== subKey) {
+        list.innerHTML = "";
+        f21SubtypesData[subKey].symptoms.forEach((sym, idx) => {
+            const chkId = `subSym_${subKey.replace('.','_')}_${idx}`;
+            list.innerHTML += `
+                <div class="checkbox-item" style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                    <input type="checkbox" id="${chkId}" onchange="updateUI()">
+                    <label for="${chkId}" style="font-weight: normal; font-size: 0.94em; cursor: pointer;">${sym}</label>
+                </div>
+            `;
+        });
+        currentlyRenderedSubtype = subKey;
+    }
+}
+
+function generateJustification(res) {
+    const parts = ["Обоснование диагноза. Клиническая картина пациента соответствует критериям шизотипического расстройства (F21 по МКБ-10)."];
+    let criteriaList = [];
+
+    if (res.hasA1) {
+        let sub = [];
+        if (res.A1a) sub.push("несоответствие эмоциональных реакций ситуации");
+        if (res.A1b) sub.push("обеднение эмоциональных проявлений");
+        if (res.A1c) sub.push("больной выглядит холодным и отчужденным");
+        if (sub.length) criteriaList.push("неадекватный, суженный аффект: " + sub.join(", "));
+    }
+    if (res.hasA2) {
+        let sub = [];
+        if (res.A2a) sub.push("странности в поведении");
+        if (res.A2b) sub.push("эксцентричность в поведении");
+        if (res.A2c) sub.push("особенности внешнего вида");
+        if (sub.length) criteriaList.push(sub.join(", "));
+    }
+    if (res.hasA3) {
+        let sub = [];
+        if (res.A3a) sub.push("обеднение межличностных контактов");
+        if (res.A3b) sub.push("тенденция к социальной аутизации");
+        if (sub.length) criteriaList.push(sub.join(", "));
+    }
+    if (res.hasA4) {
+        let text = [];
+        if (res.A4a) text.push("странные взгляды (верования), оказывающие влияние на поведение и не согласующиеся с субкультуральными нормами");
+        if (res.A4b) text.push("магическое мышление");
+        if (text.length) criteriaList.push(text.join(", "));
+    }
+    if (res.hasA5) {
+        let sub = [];
+        if (res.A5a) sub.push("подозрительность");
+        if (res.A5b) sub.push("параноидные идеи");
+        if (sub.length) criteriaList.push(sub.join(", "));
+    }
+    if (res.hasA6) {
+        let sub = [];
+        if (res.A6a) sub.push("дисморфофобическим");
+        if (res.A6b) sub.push("сексуальным");
+        if (res.A6c) sub.push("агрессивным");
+        let text = "обсессивная жвачка без внутреннего сопротивления";
+        if (sub.length > 0) text += " с " + sub.join(", ") + " содержанием";
+        criteriaList.push(text);
+    }
+    if (res.hasA7) {
+        let sub = [];
+        if (res.A7a) sub.push("сомато-сенсорные (телесные) иллюзии");
+        if (res.A7b1) sub.push("зрительные иллюзии");
+        if (res.A7b2) sub.push("слуховые иллюзии");
+        if (res.A7c) sub.push("деперсонализация");
+        if (res.A7d) sub.push("дереализация");
+        if (sub.length) criteriaList.push("необычные феномены восприятия, включая " + sub.join(", "));
+    }
+    if (res.hasA8) {
+        let sub = [];
+        if (res.A8a) sub.push("аморфное");
+        if (res.A8b) sub.push("обстоятельное");
+        if (res.A8c) sub.push("метафоричное");
+        if (res.A8d) sub.push("гипердетализированное");
+        if (res.A8e) sub.push("стереотипное");
+        let text = "";
+        if (sub.length > 0) text = "мышление " + sub.join(", ");
+        if (res.A8f) text += (text ? ", " : "") + "странная речь без выраженной разорванности";
+        if (text) criteriaList.push(text);
+    }
+    if (res.hasA9) {
+        criteriaList.push("редкие транзиторные квази-психотические эпизоды с интенсивными иллюзиями, слуховыми галлюцинациями и бредоподобными идеями, обычно возникающие без внешней провокации");
+    }
+
+    if (criteriaList.length >= 4) {
+        parts.push(`В психическом статусе выявляется комплекс стойких клинических проявлений, включающий ${criteriaList.length} диагностических признаков из критерия А: ${criteriaList.join('; ')}.`);
+    } else {
+        parts.push(`[Выявлено недостаточно признаков из критерия А (${criteriaList.length}/4): ${criteriaList.join('; ')}]`);
+    }
+
+    if (res.B) parts.push("Случай никогда не отвечал всем критериям любой формы шизофрении, что позволяет исключить  шизофренический процесс (критерий Б).");
+    if (res.duration) parts.push("Симптоматика наблюдается на протяжении двух и более лет, что соответствует требованиям критерия А по длительности.");
+
+    parts.push("Отсутствует определенность начала болезни и ее развития.");
+    parts.push("Таким образом, объем диагностических критериев соответсвует шизотипическому расстройству.");
+
+    let finalCode = "F21";
+    let finalName = "Шизотипическое расстройство";
+    const subSelect = document.getElementById("subtypeSelect");
+
+    if (res.isVerified && subSelect && subSelect.value) {
+        const selKey = subSelect.value;
+        const subObj = f21SubtypesData[selKey];
+        
+        let checkedSyms = [];
+        subObj.symptoms.forEach((symText, i) => {
+            const chk = document.getElementById(`subSym_${selKey.replace('.','_')}_${i}`);
+            if (chk && chk.checked) checkedSyms.push(symText.toLowerCase());
+        });
+
+        parts.push(`Синдромально состояние квалифицируется как ${subObj.name.toLowerCase()} (подтип ${selKey}).`);
+        if (checkedSyms.length > 0) {
+            parts.push(`В пользу данного клинического варианта свидетельствуют: ${checkedSyms.join('; ')}.`);
+        }
+
+        finalCode = selKey;
+        finalName = `Шизотипическое расстройство, ${subObj.name.toLowerCase()}`;
+    }
+
+    parts.push(`Установлен клинический диагноз: ${finalName} [Код МКБ-10: ${finalCode}].`);
+    return parts.join(' ');
+}
+
+function updateUI() {
+    const res = validateCriteria();
+    const badge = document.getElementById('statusBadge');
+    const hint = document.getElementById('hintText');
+    const tArea = document.getElementById('justificationText');
+    const counter = document.getElementById('criteriaCounter');
+    const subPanel = document.getElementById('subtypePanel');
+    const subSelect = document.getElementById('subtypeSelect');
+    const mismatchBox = document.getElementById('subtypeMismatchBox');
+
+    counter.textContent = `Выбрано: ${res.criteriaCount}/9 (надо ≥ 4)`;
+    counter.style.color = res.criteriaCount >= 4 ? '#38a169' : '#e53e3e';
+
+    // Глобальный массив предупреждений
+    subtypeWarnings = [];
+
+    if (res.isVerified) {
+        badge.textContent = '✅ Диагноз верифицирован';
+        badge.className = 'status-badge status-success';
+        hint.textContent = 'Можно уточнить подтип во 2-й панели.';
+        tArea.className = 'verified';
+
+        subPanel.style.display = 'block';
+        const suggestedKey = calculateSuggestedSubtype(res);
+        document.getElementById('autoSuggestBanner').innerHTML = `💡 Анализ симптомов предлагает: <strong>${suggestedKey} (${f21SubtypesData[suggestedKey].name})</strong>`;
+
+        if (!isManualOverride) {
+            subSelect.value = suggestedKey;
+        }
+        
+        syncSubtypeSymptomsDOM(subSelect.value);
+
+        // Проверка совместимости при ручном выборе
+        subtypeWarnings = verifySubtypeCompatibility(subSelect.value, res);
+        
+        // ОТОБРАЖАЕМ ПРЕДУПРЕЖДЕНИЯ В ПАНЕЛИ ПОДТИПА
+        if (subtypeWarnings.length > 0) {
+            mismatchBox.style.display = 'block';
+            mismatchBox.innerHTML = `<strong>⚠️ Клиническое несоответствие выбранного подтипа:</strong><ul>` + 
+                subtypeWarnings.map(w => `<li>${w}</li>`).join('') + `</ul>`;
+            
+            // Меняем статус на предупреждение
+            badge.textContent = '⚠️ Диагноз верифицирован, но подтип не соответствует';
+            badge.className = 'status-badge status-warning';
+            hint.innerHTML = '<span class="warning">Клиническое несоответствие выбранного подтипа</span>';
+            tArea.className = 'warning';
+        } else {
+            mismatchBox.style.display = 'none';
+            badge.textContent = '✅ Диагноз верифицирован';
+            badge.className = 'status-badge status-success';
+            hint.textContent = 'Полное соответствие критериям.';
+            tArea.className = 'verified';
+        }
+
+    } else {
+        badge.textContent = '❌ Диагноз не верифицирован';
+        badge.className = 'status-badge status-error';
+        hint.innerHTML = 'Необходимо: <span class="missing">' + res.missing.join(', ') + '</span>.';
+        tArea.className = 'not-verified';
+        
+        subPanel.style.display = 'none';
+        mismatchBox.style.display = 'none';
+        syncSubtypeSymptomsDOM(null);
+        subtypeWarnings = [];
+    }
+
+    tArea.value = generateJustification(res);
+    tArea.style.height = 'auto';
+    tArea.style.height = Math.min(tArea.scrollHeight, 200) + 'px';
+}
+
+function copyJustification() {
+    const txt = document.getElementById('justificationText').value;
+    if (!txt.trim()) return;
+    navigator.clipboard.writeText(txt).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        btn.textContent = '✅ Скопировано в буфер!';
+        setTimeout(() => btn.textContent = '📋 Скопировать обоснование', 2000);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initSubtypeDropdown();
+    document.querySelectorAll('.panel input[type="checkbox"]').forEach(el => {
+        if (!el.classList.contains('sub-content')) el.addEventListener('change', updateUI);
+    });
+    updateUI();
+});
+</script>
+
+</body>
+</html>

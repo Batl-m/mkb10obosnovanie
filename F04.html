@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Модуль верификации диагнозов: Рубрика F04</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 0; 
+            padding: 20px 20px 520px 20px; 
+            background-color: #f5f7fa; 
+            color: #333; 
+        }
+        .scroll-container { max-width: 100%; margin: 0 auto; padding: 0 10px; }
+        .panel { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        h2, h3 { margin-top: 0; color: #1e293b; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+        .form-group { margin-bottom: 15px; }
+        label { font-weight: bold; display: block; margin-bottom: 5px; color: #475569; }
+        
+        select { 
+            width: 100%; 
+            padding: 10px; 
+            border-radius: 4px; 
+            border: 1px solid #94a3b8; 
+            font-size: 16px; 
+            background-color: #fef9c3; 
+            font-weight: bold; 
+            color: #1e293b;
+        }
+        
+        .checkbox-list { margin-left: 5px; }
+        .checkbox-item { margin-bottom: 10px; display: flex; align-items: flex-start; line-height: 1.4; }
+        .checkbox-item input { margin-top: 3px; margin-right: 10px; cursor: pointer; }
+        
+        .bottom-fixed-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: #ffffff;
+            border-top: 3px solid #cbd5e1;
+            padding: 15px 20px;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.08);
+            z-index: 9999;
+            box-sizing: border-box;
+            width: 100%;
+        }
+        .bottom-container { width: 100%; }
+        
+        textarea { 
+            width: 100%; 
+            height: auto;
+            min-height: 140px;
+            padding: 15px; 
+            border-radius: 4px; 
+            border: 1px solid #a3cfbb; 
+            background-color: #e8f5e9; 
+            color: #1b5e20; 
+            font-family: Calibri, 'Segoe UI', Arial, sans-serif; 
+            font-size: 18px; 
+            line-height: 1.4;
+            box-sizing: border-box; 
+            resize: none; 
+            overflow-y: hidden; 
+        }
+        
+        .btn-copy {
+            width: 100%;
+            padding: 12px;
+            background-color: #198754;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background-color 0.2s;
+        }
+        .btn-copy:hover { background-color: #146c43; }
+        
+        .status-container { margin-bottom: 8px; font-size: 14px; }
+        .status-panel { padding: 4px 10px; border-radius: 4px; font-weight: bold; display: inline-block; }
+        .status-error { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .status-success { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .hint-text { color: #64748b; margin-left: 15px; display: inline-block; font-style: italic; font-weight: bold; }
+
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+            background-color: #e2e8f0;
+            color: #475569;
+            padding: 6px 12px;
+            font-size: 14px;
+            font-weight: bold;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            transition: background-color 0.15s;
+        }
+        .btn-back:hover { background-color: #cbd5e1; color: #1e293b; }
+
+        /* Стиль для отдельного флажка исключения алкогольной энцефалопатии */
+        .exclusion-item {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed #cbd5e1;
+        }
+        .exclusion-item .checkbox-item {
+            background-color: #fef2f2;
+            padding: 8px 12px;
+            border-radius: 4px;
+            border-left: 3px solid #ef4444;
+        }
+        .exclusion-item .checkbox-item label {
+            font-weight: bold;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="scroll-container">
+    <a href="index.html" class="btn-back">← На главную (Index)</a>
+
+    <h1>Контроль критериев МКБ-10: Рубрика F04</h1>
+
+    <div class="panel">
+        <h2>1. Выбор диагностической рубрики и этиологии</h2>
+        <div class="form-group">
+            <label for="subtypeSelect">Основной синдромальный диагноз (F04):</label>
+            <select id="subtypeSelect" onchange="initDiagnosticForm()">
+                <option value="F04">F04 - Органический амнестический синдром, не обусловленный алкоголем и другими ПАВ</option>
+            </select>
+        </div>
+        <div class="form-group" id="etiologyContainer">
+            <label for="etiologySelect">Уточняющий код этиологии (соматическая связь):</label>
+            <select id="etiologySelect" onchange="updateVerification()"></select>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>2. Проверка соответствия критериям</h2>
+        
+        <h3>Критерий А: Характер нарушений памяти (Обязательны оба)</h3>
+        <div class="checkbox-list" id="groupABlock"></div>
+        
+        <br>
+        <h3>Критерий Б: Исключающие признаки (Обязательны все три)</h3>
+        <div class="checkbox-list" id="groupBBlock"></div>
+        
+        <br>
+        <h3>Критерий В: Органический этиологический субстрат (Минимум один)</h3>
+        <div class="checkbox-list" id="groupCBlock"></div>
+
+        <br>
+        <!-- НОВЫЙ БЛОК: Исключение алкогольной энцефалопатии -->
+        
+        <div class="checkbox-list exclusion-item" id="exclusionBlock"></div>
+
+        <br>
+        <h3>Дополнительные признаки (Необязательные, для расширения текста)</h3>
+        <div class="checkbox-list" id="optionalBlock"></div>
+    </div>
+</div>
+
+<div class="bottom-fixed-panel">
+    <div class="bottom-container">
+        <div class="status-container">
+            <div id="statusIndicator" class="status-panel status-error">Диагноз не верифицирован</div>
+            <div id="hintsContainer" class="hint-text"></div>
+        </div>
+        
+        <textarea id="justificationText" readonly placeholder="Текст обоснования сформируется автоматически при заполнении критериев..."></textarea>
+        
+        <button class="btn-copy" onclick="copyJustification()">Скопировать обоснование</button>
+    </div>
+</div>
+
+<script>
+const f04CriteriaData = {
+    groupA: [
+        { id: "a1_recent", text: "А1. Дефицит памяти на недавние события (нарушение усвоения нового материала), сказывающийся на повседневной жизни.", narrative: "выраженный дефицит памяти на недавние события с нарушением усвоения нового материала, что существенно затрудняет адаптацию в повседневной жизни" },
+        { id: "a2_past", text: "А2. Сниженная способность к воспроизведению прошлого опыта.", narrative: "отчетливое снижение способности к воспроизведению ранее накопленного прошлого опыта" }
+    ],
+    groupB: [
+        { id: "b1_immediate", text: "Б1. Подтверждено ОТСУТСТВИЕ нарушения непосредственного воспроизведения (тестируемого по запоминанию цифр).", narrative: "полная сохранность процессов непосредственного воспроизведения информации (включая успешные тесты на удержание цифровых рядов)" },
+        { id: "b2_consciousness", text: "Б2. Подтверждено ОТСУТСТВИЕ снижения ясности осознавания окружающего с уменьшением способности направлять, концентрировать, поддерживать или переводить внимание.", narrative: "отсутствие признаков снижения ясности осознавания окружающего мира, а также сохранность базовых способностей к направлению, концентрации, поддержанию и переключению внимания" },
+        { id: "b3_dementia", text: "Б3. Подтверждено ОТСУТСТВИЕ общего интеллектуального снижения (деменции).", narrative: "отсутствие признаков глобального интеллектуального снижения, исключающее деменцию" }  // ИЗМЕНЕНО: "исключающее деменцию" вместо "исключающее тотальный дементивный процесс"
+    ],
+    groupC: [
+        { id: "c1_obj_stroke", text: "В1а. ОБЪЕКТИВНЫЕ ДАННЫЕ (неврологический статус, КТ/МРТ) о перенесенном инсульте.", narrative: "объективные данные клинико-неврологического обследования и томографии, подтверждающие перенесенный инсульт" },
+        { id: "c1_obj_lesion", text: "В1б. ОБЪЕКТИВНЫЕ ДАННЫЕ (КТ/МРТ) о билатеральном поражении диэнцефальных и срединных височных структур.", narrative: "объективные нейровизуализационные данные, подтверждающие билатеральное поражение диэнцефальных и срединных височных структур" },
+        { id: "c1_obj_other", text: "В1в. ОБЪЕКТИВНЫЕ ДАННЫЕ о сопутствующем органическом заболевании головного мозга.", narrative: "объективные данные лабораторно-инструментального обследования, подтверждающие структурное заболевание головного мозга" },
+        { id: "c2_anam_stroke", text: "В2а. АНАМНЕСТИЧЕСКИЕ СВЕДЕНИЯ о перенесенном инсульте.", narrative: "убедительные анамнестические сведения о перенесенном инсульте" },
+        { id: "c2_anam_trauma", text: "В2б. АНАМНЕСТИЧЕСКИЕ СВЕДЕНИЯ о перенесенной черепно-мозговой травме.", narrative: "достоверные анамнестические сведения о перенесенной черепно-мозговой травме" },
+        { id: "c2_anam_disease", text: "В2в. АНАМНЕСТИЧЕСКИЕ СВЕДЕНИЯ о перенесенном или текущем заболевании головного мозга.", narrative: "клинико-анамнестические сведения о перенесенном заболевании головного мозга" }
+    ],
+    // НОВЫЙ БЛОК: Исключение алкогольной энцефалопатии
+    exclusion: [
+        { id: "excl_alcohol", text: "Исключена алкогольная энцефалопатия (отсутствие данных за токсическое поражение мозга вследствие злоупотребления алкоголем).", narrative: "полное исключение алкогольной энцефалопатии на основании клинико-анамнестических и лабораторных данных, отсутствие признаков токсического поражения головного мозга вследствие злоупотребления алкоголем" }
+    ],
+    optional: [
+        { id: "opt_confab", text: "Наличие конфабуляций (замещение провалов памяти вымыслами).", narrative: "склонность к конфабуляторному замещению имеющихся мнестических дефектов" },
+        { id: "opt_apathy", text: "Эмоциональные изменения: выраженная апатия.", narrative: "эмоциональные расстройства в виде выраженной апатии" },
+        { id: "opt_initiative", text: "Эмоциональные изменения: отсутствие инициативы.", narrative: "снижение волевой активности и полное отсутствие инициативы" },
+        { id: "opt_critical", text: "Выраженная некритичность пациента к своему состоянию.", narrative: "грубая некритичность к своему состоянию и имеющемуся дефекту памяти" }
+    ],
+    etiologies: {
+        "0": "в связи с травмой головного мозга",
+        "1": "в связи с сосудистым заболеванием головного мозга",
+        "2": "в связи с эпилепсией",
+        "3": "в связи с новообразованием (опухолью) головного мозга",
+        "4": "в связи с вирусом иммунодефицита человека (ВИЧ-инфекция)",
+        "5": "в связи с нейросифилисом",
+        "6": "в связи с другими вирусными и бактериальными нейроинфекциями",
+        "7": "в связи с другими заболеваниями",
+        "8": "в связи со смешанными заболеваниями",
+        "9": "в связи с неуточненным заболеванием"
+    }
+};
+
+window.onload = function() {
+    initDiagnosticForm();
+};
+
+function initDiagnosticForm() {
+    const etioSelect = document.getElementById("etiologySelect");
+    etioSelect.options.length = 0;
+    
+    const defaultOpt = document.createElement("option");
+    defaultOpt.value = "NOT_SELECTED";
+    defaultOpt.text = "-- Код этиологии не выбран (укажите соматическую связь) --";
+    etioSelect.appendChild(defaultOpt);
+    
+    for (let key in f04CriteriaData.etiologies) {
+        const option = document.createElement("option");
+        option.value = key;
+        option.text = `F04.${key} ${f04CriteriaData.etiologies[key]}`;
+        etioSelect.appendChild(option);
+    }
+    etioSelect.selectedIndex = 0;
+
+    buildCheckboxes("groupABlock", f04CriteriaData.groupA, "groupA");
+    buildCheckboxes("groupBBlock", f04CriteriaData.groupB, "groupB");
+    buildCheckboxes("groupCBlock", f04CriteriaData.groupC, "groupC");
+    buildCheckboxes("exclusionBlock", f04CriteriaData.exclusion, "exclusion");  // НОВЫЙ БЛОК
+    buildCheckboxes("optionalBlock", f04CriteriaData.optional, "optional");
+
+    updateVerification();
+}
+
+function buildCheckboxes(containerId, dataArray, prefix) {
+    const block = document.getElementById(containerId);
+    block.innerHTML = "";
+    dataArray.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "checkbox-item";
+        
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.id = `${prefix}_${item.id}`;
+        input.onchange = updateVerification;
+        
+        const label = document.createElement("label");
+        label.htmlFor = input.id;
+        label.style.fontWeight = "normal";
+        label.style.cursor = "pointer";
+        label.innerText = item.text;
+        
+        div.appendChild(input);
+        div.appendChild(label);
+        block.appendChild(div);
+    });
+}
+
+function updateVerification() {
+    const etioSelect = document.getElementById("etiologySelect");
+    let etioVal = "NOT_SELECTED";
+    if (etioSelect.selectedIndex >= 0) {
+        etioVal = etioSelect.options[etioSelect.selectedIndex].value;
+    }
+    
+    let hasA1 = document.getElementById("groupA_a1_recent").checked;
+    let hasA2 = document.getElementById("groupA_a2_past").checked;
+    let approvedA = hasA1 && hasA2;
+
+    let hasB1 = document.getElementById("groupB_b1_immediate").checked;
+    let hasB2 = document.getElementById("groupB_b2_consciousness").checked;
+    let hasB3 = document.getElementById("groupB_b3_dementia").checked;
+    let approvedB = hasB1 && hasB2 && hasB3;
+
+    let approvedC = false;
+    f04CriteriaData.groupC.forEach(item => {
+        if (document.getElementById(`groupC_${item.id}`).checked) {
+            approvedC = true;
+        }
+    });
+
+    // НОВОЕ УСЛОВИЕ: проверка исключения алкогольной энцефалопатии
+    let hasExclusion = document.getElementById("exclusion_excl_alcohol")?.checked || false;
+
+    let isVerified = approvedA && approvedB && approvedC && hasExclusion && etioVal !== "NOT_SELECTED";
+
+    const statusIndicator = document.getElementById("statusIndicator");
+    const hintsContainer = document.getElementById("hintsContainer");
+    
+    let missingHints = [];
+    if (etioVal === "NOT_SELECTED") {
+        missingHints.push("указать код этиологии (соматическую связь)");
+    }
+    if (!approvedA) {
+        missingHints.push("отметить оба признака нарушения памяти (А1 и А2)");
+    }
+    if (!approvedB) {
+        missingHints.push("подтвердить отсутствие исключающих критериев Б1-Б3");
+    }
+    if (!approvedC) {
+        missingHints.push("выбрать хотя бы один точный вариант органического субстрата группы В");
+    }
+    if (!hasExclusion) {
+        missingHints.push("подтвердить исключение алкогольной энцефалопатии ");
+    }
+
+    if (!isVerified) {
+        statusIndicator.innerText = "Диагноз не верифицирован";
+        statusIndicator.className = "status-panel status-error";
+        hintsContainer.innerText = "Необходимо: " + missingHints.join("; ") + ".";
+    } else {
+        statusIndicator.innerText = "Полная верификация";
+        statusIndicator.className = "status-panel status-success";
+        hintsContainer.innerText = "Полное соответствие требованиям клинических критериев МКБ-10 для F04.";
+    }
+
+    generateNarrativeText(etioVal, {hasA1, hasA2, hasB1, hasB2, hasB3, hasExclusion});
+}
+
+function generateNarrativeText(etioVal, state) {
+    const txtArea = document.getElementById("justificationText");
+    const etioSelect = document.getElementById("etiologySelect");
+    
+    let etioCleanText = "";
+    if (etioSelect.selectedIndex > 0) {
+        etioCleanText = etioSelect.options[etioSelect.selectedIndex].text.replace(/^F\d+\.\d+\s/g, '').trim();
+    } else {
+        etioCleanText = "[соматическая связь не указана]";
+    }
+
+    let text = "Обоснование диагноза. Клиническая картина пациента полностью определяется изолированным амнестическим синдромом органической природы. ";
+
+    let aParts = [];
+    if (state.hasA1) aParts.push(f04CriteriaData.groupA[0].narrative);
+    if (state.hasA2) aParts.push(f04CriteriaData.groupA[1].narrative);
+    
+    if (aParts.length > 0) {
+        text += "В актуальном психическом статусе ведущее место занимают специфические расстройства памяти, представленные следующими проявлениями: " + aParts.join(", а также ") + " (критерий А). ";
+    } else {
+        text += "[Данные о специфических нарушениях памяти не внесены]. ";
+    }
+
+    let bParts = [];
+    if (state.hasB1) bParts.push(f04CriteriaData.groupB[0].narrative);
+    if (state.hasB2) bParts.push(f04CriteriaData.groupB[1].narrative);
+    if (state.hasB3) bParts.push(f04CriteriaData.groupB[2].narrative);
+    
+    if (bParts.length > 0) {
+        text += "В ходе дифференциально-диагностического разбора достоверно исключены иные схожие состояния регистра, что клинически подтверждается следующими факторами: " + bParts.join("; ") + " (критерий Б). ";
+    }
+
+    let cParts = [];
+    f04CriteriaData.groupC.forEach(item => {
+        if (document.getElementById(`groupC_${item.id}`).checked) {
+            cParts.push(item.narrative);
+        }
+    });
+    
+    if (cParts.length > 0) {
+        text += "Связь со структурно-органической патологией головного мозга аргументирована и доказана, на что указывают " + cParts.join(", а также ") + ", которые патогенетически обоснованно признаются непосредственной причиной развившихся мнестических нарушений (критерий В). ";
+    }
+
+    // НОВЫЙ БЛОК: исключение алкогольной энцефалопатии
+    if (state.hasExclusion) {
+        text += "В рамках дифференциальной диагностики исключена алкогольная энцефалопатия. ";
+    }
+
+    let optParts = [];
+    f04CriteriaData.optional.forEach(item => {
+        if (document.getElementById(`optional_${item.id}`).checked) {
+            optParts.push(item.narrative);
+        }
+    });
+    
+    if (optParts.length > 0) {
+        text += "Дополнительно в структуре статуса определяются ассоциированные клинические феномены: " + optParts.join(", ") + ", имеющие вспомогательное диагностическое значение. ";
+    }
+
+    // Обновленное заключение с учетом исключения алкогольной энцефалопатии
+    text += "Выявленный профиль нарушений полностью исключает первичный эндогенный процесс. ";
+
+    let finalCode = (etioVal === "NOT_SELECTED") ? "F04.X [код не завершен]" : `F04.${etioVal}`;
+    text += `Установлен окончательный клинический диагноз: Органический амнестический синдром, не обусловленный алкоголем и другими психоактивными веществами, ${etioCleanText} [Код МКБ-10: ${finalCode}].`;
+
+    txtArea.value = text;
+    
+    txtArea.style.height = "auto";
+    txtArea.style.height = (txtArea.scrollHeight) + "px";
+}
+
+function copyJustification() {
+    const txtArea = document.getElementById("justificationText");
+    txtArea.select();
+    txtArea.setSelectionRange(0, 99999); 
+    
+    try {
+        const successful = document.execCommand("copy");
+        if (successful) {
+            alert("Текст клинического обоснования F04 успешно скопирован в буфер обмена.");
+        } else {
+            alert("Не удалось скопировать текст автоматическим способом. Выделите поле и нажмите Ctrl+C.");
+        }
+    } catch (err) {
+        alert("Ошибка при копировании. Пожалуйста, скопируйте текст вручную.");
+    }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации диагноза: F30 — Маниакальный эпизод</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px 20px 520px 20px; background-color: #f4f6f8; color: #1a202c; }
+        .container { max-width: 100%; margin: 0 auto; }
+        .back-btn { display: inline-block; background: #c53030; color: white; padding: 6px 14px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-bottom: 20px; font-weight: bold; }
+        .back-btn:hover { background: #9b2c2c; }
+        .header-title { font-size: 28px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #e53e3e; padding-bottom: 12px; margin-bottom: 20px; }
+        .header-title .code { color: #e53e3e; }
+        
+        .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .panel h2 { margin-top: 0; color: #2d3748; font-size: 1.3em; }
+        
+        label { display: flex; align-items: flex-start; margin: 7px 0; cursor: pointer; font-weight: 400; line-height: 1.4; font-size: 0.95em; }
+        label strong { color: #2d3748; }
+        input[type="checkbox"], input[type="radio"] { margin-right: 10px; cursor: pointer; width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px; }
+        
+        .subgroup { margin-left: 24px; padding: 10px 14px; border-left: 3px solid #feb2b2; background: #fff5f5; border-radius: 0 4px 4px 0; margin-top: 6px; margin-bottom: 10px; }
+        
+        select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 15px; background-color: #fff5f5; font-weight: bold; color: #742a2a; cursor: pointer; }
+        select:focus { outline: 2px solid #e53e3e; }
+        optgroup { font-weight: bold; color: #e53e3e; background: #f7fafc; }
+        option { font-weight: normal; color: #1a202c; background: white; padding: 4px; }
+
+        .note-box { background: #fff5f5; border-left: 4px solid #e53e3e; padding: 12px 16px; margin: 10px 0 18px 0; border-radius: 4px; font-size: 0.92em; color: #742a2a; }
+        
+        .panel-subtype { border: 2px solid #fc8181; background-color: #fff5f5; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .bottom-panel { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 3px solid #e53e3e; padding: 14px 20px; box-shadow: 0 -4px 15px rgba(0,0,0,0.07); z-index: 9999; }
+        .bottom-inner { max-width: 100%; margin: 0 auto; }
+        .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+        .status-badge { padding: 5px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+        .status-error { background: #fed7d7; color: #9b2c2c; border: 1px solid #fc8181; }
+        .status-success { background: #c6f6d5; color: #22543d; border: 1px solid #68d391; }
+        
+        textarea { width: 100%; min-height: 120px; max-height: 240px; padding: 12px 14px; border-radius: 6px; font-size: 15px; line-height: 1.45; font-family: Calibri, 'Segoe UI', Arial, sans-serif; resize: none; overflow-y: auto; box-sizing: border-box; border: 2px solid #cbd5e0; transition: all 0.3s; }
+        textarea.not-verified { background: #fff0f2; border-color: #a0aec0; color: #4a5568; }
+        textarea.verified { background: #f0fff4; border-color: #fc8181; color: #742a2a; }
+
+        .copy-btn { width: 100%; padding: 11px; background: #68d391; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: background 0.2s; }
+        .copy-btn:hover { background: #2b6cb0; }
+        
+        .section-divider { font-weight: bold; color: #742a2a; background: #fed7d7; padding: 7px 12px; border-radius: 4px; margin: 22px 0 10px 0; font-size: 0.95em; }
+        
+        .ui-warning { background: #fffaf0; border: 1px solid #f6ad55; color: #c05621; padding: 10px; border-radius: 4px; margin-top: 10px; font-size: 0.9em; display: none; font-weight: bold; }
+        .radio-group { display: flex; flex-direction: column; gap: 8px; background: #f7fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="index.html" class="back-btn">← На главную (Index)</a>
+    
+    <div class="header-title">
+        <span class="code">F30</span> — Маниакальный эпизод
+    </div>
+
+    <div class="panel">
+        <h2>1. Клинические критерии (МКБ-10)</h2>
+
+        <!-- ================= БАЗОВЫЙ АФФЕКТ И СРОКИ ================= -->
+        <div class="section-divider">А. Основной аффект и длительность</div>
+        
+        <div class="radio-group" style="margin-bottom: 15px;">
+            <strong style="color: #4a5568;">Ведущий фон настроения (анормальный для пациента):</strong>
+            <label><input type="radio" name="mood_type" value="elevated" onchange="updateUI()"> Преимущественно повышенное, экспансивное (эйфоричное)</label>
+            <label><input type="radio" name="mood_type" value="irritable" onchange="updateUI()"> Только раздражительное, гневливое или подозрительное <span style="color:#e53e3e; font-size:0.85em; margin-left:6px;">(Требуется мин. 4 симптома ниже)</span></label>
+        </div>
+
+        <div class="radio-group">
+            <strong style="color: #4a5568;">Длительность эпизода:</strong>
+            <label><input type="radio" name="duration" value="hypo" onchange="updateUI()"> Не менее 4 дней подряд</label>
+            <label><input type="radio" name="duration" value="mania" onchange="updateUI()"> Не менее 1 недели (или любая длительность, если тяжесть потребовала госпитализации)</label>
+        </div>
+
+        <!-- ================= СИМПТОМОКОМПЛЕКС ================= -->
+        <div class="section-divider">Б. Маниакальная симптоматика</div>
+        <div class="note-box" id="symp_counter">Отметьте симптомы (выбрано: 0).</div>
+        
+        <label><input type="checkbox" class="sym-cb" value="motor"> <strong>1. Психомоторика:</strong> повышенная активность, двигательное беспокойство, неусидчивость</label>
+        <label><input type="checkbox" class="sym-cb" value="speech"> <strong>2. Речь:</strong> повышенная говорливость, речевой напор («речевое давление»)</label>
+        <label><input type="checkbox" class="sym-cb" value="thought"> <strong>3. Мышление:</strong> ускорение течения мыслей, отвлекаемость, субъективное ощущение «скачки идей»</label>
+        <label><input type="checkbox" class="sym-cb" value="sleep"> <strong>4. Сон:</strong> значительное снижение потребности во сне без чувства усталости</label>
+        <label><input type="checkbox" class="sym-cb" value="ego"> <strong>5. Самооценка:</strong> переоценка собственной личности, идеи величия (грандиозности)</label>
+        <label><input type="checkbox" class="sym-cb" value="social"> <strong>6. Социум:</strong> повышение общительности/фамильярность, снижение социального контроля, неадекватное поведение</label>
+        <label><input type="checkbox" class="sym-cb" value="reckless"> <strong>7. Критика:</strong> опрометчивое, безрассудное поведение без осознания последствий (кутежи, растраты, опасное вождение)</label>
+        <label><input type="checkbox" class="sym-cb" value="sex"> <strong>8. Влечения:</strong> заметное повышение сексуальной энергии, сексуальная неразборчивость</label>
+
+        <!-- ================= ТЯЖЕСТЬ ================= -->
+        <div class="section-divider">В. Влияние на социальное функционирование</div>
+        <div class="radio-group">
+            <label><input type="radio" name="severity" value="mild" onchange="updateUI()"> <strong>Умеренное влияние:</strong> Сказывается на жизни, но НЕ приводит к полному или тяжелому нарушению личностного функционирования (характерно для гипомании)</label>
+            <label><input type="radio" name="severity" value="severe" onchange="updateUI()"> <strong>Тяжелое нарушение:</strong> Грубое нарушение повседневной жизнедеятельности (характерно для развернутой мании)</label>
+        </div>
+
+        <!-- ================= ПСИХОТИЧЕСКИЙ УРОВЕНЬ ================= -->
+        <div class="section-divider">Г. Психотические включения (Критерий для F30.2)</div>
+        <div class="radio-group" style="background:#fffaf0; border-color:#fbd38d;">
+            <label><input type="radio" name="psychosis" value="none" checked onchange="updateUI()"> <strong>Нет психоза:</strong> Истинные бред и галлюцинации отсутствуют (допустимы гиперакузия, яркость красок)</label>
+            <label><input type="radio" name="psychosis" value="congruent" onchange="updateUI()"> <strong>С конгруентным бредом:</strong> Бред величия, знатного происхождения, сверхспособностей, эротомания. Не шизофренического характера!</label>
+            <label><input type="radio" name="psychosis" value="incongruent" onchange="updateUI()"> <strong>С неконгруентным бредом:</strong> Бред преследования, отношения или галлюцинации, эмоционально нейтральные (голоса, не обсуждающие в 3-м лице)</label>
+        </div>
+
+        <!-- ================= ИСКЛЮЧЕНИЯ ================= -->
+        <div class="section-divider">Д. Критерии исключения (Обязательно)</div>
+        <label><input type="checkbox" id="excl_g4" onchange="updateUI()"> Эпизод достоверно <strong>не связан</strong> с употреблением ПАВ (F10-F19) и органическим поражением ЦНС (F00-F09)</label>
+    </div>
+
+    <!-- ================= ПАНЕЛЬ 2: ВЫБОР ШИФРА ================= -->
+    <div class="panel panel-subtype" id="subtypePanel" style="display: none;">
+        <h2 style="color: #c53030;">2. Результирующий клинический шифр</h2>
+        <div class="note-box" style="background:white; border-color:#fc8181; display:flex; justify-content:space-between; align-items:center;">
+            <span id="autoSuggestBanner">💡 Алгоритм подбирает шифр...</span>
+            <a href="javascript:void(0)" onclick="resetManual()" id="resetLink" style="display:none; font-size:0.85em; color:#c53030; text-decoration:underline;">[Сброс на авто-выбор]</a>
+        </div>
+
+        <select id="subtypeSelect" onchange="onManualPick()"></select>
+        
+        <!-- UI Уведомление о конфликте (НЕ идет в текст) -->
+        <div id="uiWarningBox" class="ui-warning"></div>
+    </div>
+</div>
+
+<!-- ================= НИЖНЯЯ ПАНЕЛЬ ================= -->
+<div class="bottom-panel">
+    <div class="bottom-inner">
+        <div class="status-row">
+            <span id="statusBadge" class="status-badge status-error">Диагноз не верифицирован</span>
+            <span id="hintText" style="font-size:13px; color:#475569; font-weight:bold;">Ожидание ввода...</span>
+        </div>
+        <textarea id="justificationText" class="not-verified" readonly></textarea>
+        <button class="copy-btn" onclick="copyText()">📋 Скопировать текст обоснования</button>
+    </div>
+</div>
+
+<script>
+const f30Catalog = {
+    "F30.0": { name: "Гипомания", code: "F30.0" },
+    "F30.1": { name: "Мания без психотических симптомов", code: "F30.1" },
+    "F30.23": { name: "Маниакально-бредовое состояние с конгруентным аффекту бредом", code: "F30.23" },
+    "F30.24": { name: "Маниакально-бредовое состояние с неконгруентным аффекту бредом", code: "F30.24" },
+    "F30.8": { name: "Другие маниакальные эпизоды", code: "F30.8" },
+    "F30.9": { name: "Маниакальный эпизод неуточненный", code: "F30.9" }
+};
+
+let isManual = false;
+
+function getRadio(name) {
+    const el = document.querySelector(`input[name="${name}"]:checked`);
+    return el ? el.value : null;
+}
+function isC(id) { return document.getElementById(id).checked; }
+
+function validate() {
+    const mood = getRadio('mood_type');
+    const dur = getRadio('duration');
+    const sev = getRadio('severity');
+    const psy = getRadio('psychosis');
+    const excl = isC('excl_g4');
+    
+    const sympsChecked = Array.from(document.querySelectorAll('.sym-cb:checked')).map(cb => cb.parentNode.textContent.trim().split(':')[0].replace(/^[0-9\.\s]+/, ''));
+    const symCount = sympsChecked.length;
+    
+    // Правило: если аффект только раздражительный, нужно 4 симптома, иначе 3.
+    const reqCount = (mood === 'irritable') ? 4 : 3;
+    
+    document.getElementById('symp_counter').innerHTML = `Отмечено симптомов: <strong>${symCount}</strong> (Минимум для верификации: <strong>${reqCount}</strong>)`;
+
+    const missing = [];
+    if(!mood) missing.push("тип настроения");
+    if(!dur) missing.push("длительность");
+    if(symCount < reqCount) missing.push(`минимум ${reqCount} симптома(ов)`);
+    if(!sev) missing.push("степень нарушения функционирования");
+    if(!excl) missing.push("исключение ПАВ/Органики");
+
+    const verified = (mood && dur && sev && excl && symCount >= reqCount);
+
+    return { verified, mood, dur, sev, psy, symCount, reqCount, missing, sympsChecked };
+}
+
+function getSmartCode(r) {
+    if (!r.verified) return "F30.9";
+    
+    // Если есть психоз - это F30.2
+    if (r.psy === 'congruent') return "F30.23";
+    if (r.psy === 'incongruent') return "F30.24";
+    
+    // Если нет психоза
+    if (r.sev === 'severe' && r.dur === 'mania') return "F30.1";
+    if (r.sev === 'mild') return "F30.0"; // Гипомания допускает и 4 дня, и 7 дней
+    
+    // Если тяжелое нарушение, но срок только 4-6 дней (и нет госпитализации - хотя радио 'mania' учитывает госп)
+    if (r.sev === 'severe' && r.dur === 'hypo') return "F30.8"; // Атипично
+    
+    return "F30.9";
+}
+
+function checkMismatch(code, r) {
+    let warning = "";
+    if (code === "F30.0" && r.sev === "severe") warning = "⚠️ Выбрана Гипомания (F30.0), но указано тяжелое нарушение функционирования (характерно для мании).";
+    if (code === "F30.0" && r.psy !== "none") warning = "⚠️ Выбрана Гипомания, но отмечено наличие психотических симптомов!";
+    if (code === "F30.1" && r.psy !== "none") warning = "⚠️ Выбрана Мания БЕЗ психотических симптомов, но в критериях отмечен бред/галлюцинации!";
+    if (code === "F30.1" && r.dur === "hypo") warning = "⚠️ Для F30.1 длительность должна быть от 1 недели (если не было экстренной госпитализации).";
+    if (code.startsWith("F30.2") && r.psy === "none") warning = "⚠️ Выбран психотический шифр, но в критериях (Блок Г) психоз не отмечен.";
+    return warning;
+}
+
+function buildSelect() {
+    const s = document.getElementById("subtypeSelect");
+    s.innerHTML = "";
+    for(let c in f30Catalog) {
+        s.appendChild(new Option(`${c} — ${f30Catalog[c].name}`, c));
+    }
+}
+
+function generateNarrative(r, code) {
+    let p = ["Обоснование диагноза. Психический статус пациента определяется картиной маниакального (аффективного) эпизода."];
+    
+    // Аффект
+    let moodText = r.mood === 'elevated' ? "отчетливо повышенным, экспансивным и эйфоричным фоном настроения, неадекватным для пациента" : "выраженным раздражительно-гневливым фоном настроения и подозрительностью";
+    p.push(`Аффективная сфера характеризуется ${moodText}.`);
+
+    // Сроки
+    let durText = r.dur === 'hypo' ? "около 4 и более дней" : "не менее 1 недели";
+    p.push(`Анормальное изменение настроения стабильно сохраняется на протяжении ${durText}.`);
+
+    // Симптомы
+    if (r.sympsChecked.length > 0) {
+        let sympMap = {
+            "Психомоторика": "выраженным психомоторным возбуждением",
+            "Речь": "речевым напором (логореей)",
+            "Мышление": "ускорением течения мыслей вплоть до скачки идей",
+            "Сон": "резким снижением потребности во сне",
+            "Самооценка": "идеями переоценки собственной личности и грандиозности",
+            "Социум": "утратой дистанции и социального контроля",
+            "Критика": "безрассудным, рискованным поведением без критики к последствиям",
+            "Влечения": "гиперсексуальностью"
+        };
+        let activeSymps = r.sympsChecked.map(k => sympMap[k] || k);
+        p.push(`На этом фоне объективно регистрируется симптомокомплекс, представленный: ${activeSymps.join(', ')}.`);
+    }
+
+    // Тяжесть
+    if (r.sev === 'mild') {
+        p.push("Указанные расстройства сказываются на поведении, однако не приводят к тотальному разрушению социального и профессионального функционирования пациента.");
+    } else if (r.sev === 'severe') {
+        p.push("Симптоматика достигает степени, приводящей к тяжелому нарушению личностного функционирования и повседневной жизнедеятельности, что требует медицинского вмешательства.");
+    }
+
+    // Психоз
+    if (r.psy === 'congruent') {
+        p.push("В статусе выявляется продуктивная психотическая симптоматика (бред), фабула которой конгруентна (соответствует) доминирующему гипертимическому аффекту.");
+    } else if (r.psy === 'incongruent') {
+        p.push("В статусе выявляется психотическая симптоматика, неконгруентная аффекту (исключающая при этом типичные для шизофрении критерии G1.1 б-г).");
+    }
+
+    // Исключения
+    if (r.excl) {
+        p.push("Анамнестические и клинические данные позволяют достоверно исключить связь эпизода с употреблением психоактивных веществ (F10-19) или с органической патологией головного мозга (F00-09).");
+    }
+
+    // Диагноз
+    if (code && f30Catalog[code]) {
+        p.push(`Вывод: состояние удовлетворяет исследовательским критериям МКБ-10. Диагноз: ${f30Catalog[code].name} [Код: ${code}].`);
+    }
+
+    return p.join(' ');
+}
+
+function updateUI() {
+    // Вызов обработчиков событий формы
+    document.querySelectorAll('.sym-cb').forEach(cb => cb.addEventListener('change', updateUI, {once:true}));
+    
+    const r = validate();
+    const badge = document.getElementById("statusBadge");
+    const hint = document.getElementById("hintText");
+    const tArea = document.getElementById("justificationText");
+    const subPanel = document.getElementById("subtypePanel");
+    const sel = document.getElementById("subtypeSelect");
+    const warnBox = document.getElementById("uiWarningBox");
+
+    if (r.verified) {
+        subPanel.style.display = "block";
+        const smart = getSmartCode(r);
+        document.getElementById("autoSuggestBanner").innerHTML = `💡 Авто-анализ: <strong>${smart}</strong>`;
+
+        if (!isManual) sel.value = smart;
+        
+        let warning = checkMismatch(sel.value, r);
+        if (isManual && warning) {
+            warnBox.textContent = warning;
+            warnBox.style.display = "block";
+            badge.textContent = "⚠️ Верифицировано (есть конфликт кода)";
+            badge.className = "status-badge status-error";
+            hint.textContent = "См. предупреждение в панели выбора";
+            tArea.className = "verified"; // Текст остается нормальным!
+        } else {
+            warnBox.style.display = "none";
+            badge.textContent = "✅ Диагноз F30 верифицирован";
+            badge.className = "status-badge status-success";
+            hint.textContent = "Текст сформирован.";
+            tArea.className = "verified";
+        }
+    } else {
+        badge.textContent = "❌ Критерии не достигнуты";
+        badge.className = "status-badge status-error";
+        hint.innerHTML = "Не хватает: <span style='color:#c53030'>" + r.missing.join(', ') + "</span>.";
+        tArea.className = "not-verified";
+        subPanel.style.display = "none";
+        warnBox.style.display = "none";
+    }
+
+    // Генерация текста (без добавления варнингов внутрь textarea)
+    tArea.value = generateNarrative(r, sel.value);
+    tArea.style.height = 'auto';
+    tArea.style.height = Math.min(tArea.scrollHeight, 240) + 'px';
+}
+
+function onManualPick() { isManual = true; document.getElementById("resetLink").style.display = "inline"; updateUI(); }
+function resetManual() { isManual = false; document.getElementById("resetLink").style.display = "none"; updateUI(); }
+function copyText() { 
+    navigator.clipboard.writeText(document.getElementById("justificationText").value);
+    alert("Клиническое обоснование скопировано."); 
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    buildSelect();
+    updateUI();
+});
+</script>
+</body>
+</html>

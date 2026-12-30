@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации: F24 — Индуцированное бредовое расстройство</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 20px 20px 540px 20px; background-color: #f4f6f8; color: #1a202c; }
+        .container { max-width: 100%; margin: 0 auto; }
+        .back-btn { display: inline-block; background: #2b6cb0; color: white; padding: 6px 14px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-bottom: 20px; font-weight: bold; }
+        .back-btn:hover { background: #2c5282; }
+        .header-title { font-size: 26px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #3182ce; padding-bottom: 12px; margin-bottom: 20px; }
+        .header-title .code { color: #3182ce; }
+
+        .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .panel h2 { margin-top: 0; color: #2d3748; font-size: 1.25em; border-left: 4px solid #3182ce; padding-left: 10px; }
+
+        label { display: flex; align-items: flex-start; margin: 5px 0; cursor: pointer; font-weight: 400; line-height: 1.4; font-size: 0.95em; }
+        label strong { color: #2d3748; margin-right: 5px; }
+        input[type="checkbox"], input[type="radio"] { margin-right: 10px; cursor: pointer; width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+
+        .section-divider { font-weight: bold; color: #2b6cb0; background: #ebf8ff; padding: 8px 12px; border-radius: 4px; margin: 16px 0 10px 0; font-size: 0.95em; border: 1px solid #bee3f8; }
+        .subgroup { margin-left: 28px; padding-left: 12px; border-left: 3px solid #bee3f8; }
+        .subgroup-title { font-size: 0.85em; color: #4a5568; font-weight: 600; margin: 10px 0 4px 0; text-transform: uppercase; letter-spacing: 0.03em; }
+
+        select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 15px; font-weight: bold; cursor: pointer; }
+        select:focus { outline: 2px solid #3182ce; }
+
+        .ui-warning { background: #fffaf0; border: 1px solid #dd6b20; color: #c05621; padding: 12px; border-radius: 4px; margin-top: 15px; font-size: 0.95em; display: none; font-weight: bold; white-space: pre-line; }
+        .ui-error { background: #fed7d7; border: 1px solid #fc8181; color: #9b2c2c; padding: 12px; border-radius: 4px; margin-top: 15px; font-size: 0.95em; display: none; font-weight: bold; white-space: pre-line; }
+
+        textarea { width: 100%; min-height: 140px; padding: 14px; border-radius: 6px; font-size: 15px; line-height: 1.5; font-family: 'Segoe UI', Arial, sans-serif; resize: none; overflow-y: hidden; box-sizing: border-box; border: 2px solid #cbd5e0; transition: all 0.3s ease; }
+        textarea.not-verified { background-color: #fff0f2; border-color: #fc8181; color: #742a2a; }
+        textarea.verified { background-color: #f0fff4; border-color: #68d391; color: #22543d; }
+        textarea.presumptive { background-color: #feebc8; border-color: #dd6b20; color: #7b341e; }
+
+        .bottom-panel { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 3px solid #3182ce; padding: 15px 20px; box-shadow: 0 -4px 15px rgba(0,0,0,0.07); z-index: 9999; }
+        .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+        .status-badge { padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+        .status-error { background: #fed7d7; color: #9b2c2c; }
+        .status-success { background: #c6f6d5; color: #22543d; }
+        .status-warn { background: #feebc8; color: #7b341e; }
+
+        .copy-btn { width: 100%; padding: 12px; background: #3182ce; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; transition: background 0.2s; }
+        .copy-btn:hover { background: #2b6cb0; }
+
+        .auto-suggest { font-size: 0.95em; font-weight: bold; background: #ebf8ff; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; border: 1px solid #90cdf4; color: #2b6cb0; }
+        .auto-suggest .picked { color: #1a365d; }
+        .reset-link { display: none; margin-left: 10px; font-size: 0.85em; color: #2b6cb0; text-decoration: underline; cursor: pointer; }
+
+        .counter-pill { display:inline-block; padding:2px 10px; border-radius:12px; background:#edf2f7; color:#2d3748; font-size:0.85em; font-weight:600; margin-left:6px; }
+        .counter-pill.ok { background:#c6f6d5; color:#22543d; }
+        .counter-pill.bad { background:#fed7d7; color:#9b2c2c; }
+        .counter-pill.warn { background:#feebc8; color:#7b341e; }
+
+        .note-box { background: #f7fafc; border-left: 4px solid #3182ce; padding: 12px 16px; margin: 10px 0; border-radius: 4px; font-size: 0.92em; color: #4a5568; }
+        .note-box.warning { border-left-color: #dd6b20; background: #fffbeb; }
+
+        .isolation-option { margin-top: 8px; padding: 8px 12px; background: #fffbeb; border: 1px solid #f6ad55; border-radius: 4px; }
+        .isolation-option label { font-weight: 500; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="index.html" class="back-btn">← На главную</a>
+
+    <div class="header-title">
+        <span class="code">F24</span> — Индуцированное бредовое расстройство
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 1 — ОСНОВНЫЕ КРИТЕРИИ
+         ============================================================ -->
+    <div class="panel">
+        <h2>1. Критерии МКБ-10 для F24</h2>
+
+        <div class="note-box">
+            <strong>F24 — Индуцированное бредовое расстройство</strong><br>
+            Два или более человека разделяют одинаковый бред (или бредовую систему), и один поддерживает другого в этой убежденности. Только один из них имеет истинное бредовое расстройство (индуктор), обычно шизофреническое. Чаще всего это бред преследования или величия.
+        </div>
+
+        <!-- Критерий А -->
+        <div class="criteria-section">
+            <div class="section-divider" style="margin-top:0;">А. Наличие индуктора (первичного носителя бреда)</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critA_inducer" onchange="updateUI()"> <strong>Индуктор:</strong> Выявлено лицо, являющееся первичным носителем бредовых идей (истинное бредовое расстройство, чаще шизофреническое)</label>
+                <div style="font-size:0.85em; color:#718096; margin:4px 0 0 28px;">Индуктор обычно имеет диагностированное или диагностируемое бредовое расстройство (F22, F20.0, F23.3 и др.)</div>
+            </div>
+        </div>
+
+        <!-- Критерий B1 -->
+        <div class="criteria-section">
+            <div class="section-divider">Б1. Наличие индуцируемых (вторичных носителей)</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critB_induced" onchange="updateUI()"> <strong>Индуцируемые:</strong> Один или более человек разделяют тот же бред, что и индуктор</label>
+                <div style="font-size:0.85em; color:#718096; margin:4px 0 0 28px;">Индуцируемые принимают и поддерживают бредовую систему индуктора</div>
+            </div>
+        </div>
+
+        <!-- Критерий B2 -->
+        <div class="criteria-section">
+            <div class="section-divider">Б2. Характер бреда (фабула)</div>
+            <div class="subgroup">
+                <div style="font-weight:600; color:#2d3748; margin-bottom:4px;">Содержание бреда, разделяемое индуктором и индуцируемыми:</div>
+                <label><input type="checkbox" class="sym-fabula" value="бред преследования (персекуторный)" onchange="updateUI()"> Бред преследования (персекуторный) — слежка, заговор, угроза</label>
+                <label><input type="checkbox" class="sym-fabula" value="бред величия" onchange="updateUI()"> Бред величия — исключительные способности, миссия, высокое происхождение</label>
+                <label><input type="checkbox" class="sym-fabula" value="бред ревности" onchange="updateUI()"> Бред ревности — убеждённость в неверности</label>
+                <label><input type="checkbox" class="sym-fabula" value="бред отношения" onchange="updateUI()"> Бред отношения — убеждённость в особом отношении окружающих, намёках</label>
+                <label><input type="checkbox" class="sym-fabula" value="ипохондрический бред" onchange="updateUI()"> Ипохондрический бред — убеждённость в наличии тяжёлого заболевания</label>
+                <label><input type="checkbox" class="sym-fabula" value="мистический бред" onchange="updateUI()"> Мистический (религиозный) бред — божественное избранничество, пророчества</label>
+                <label><input type="checkbox" class="sym-fabula" value="другая фабула" onchange="updateUI()"> Другая фабула (уточнить в обосновании)</label>
+            </div>
+        </div>
+
+        <!-- Критерий В -->
+        <div class="criteria-section">
+            <div class="section-divider">В. Отношения индуктора и индуцируемых</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critC_close" onchange="updateUI()"> <strong>Близкие отношения:</strong> Индуктор и индуцируемые находятся в тесной, длительной эмоциональной связи (семейные, супружеские, культовые, иерархические)</label>
+                <div style="font-size:0.85em; color:#718096; margin:4px 0 0 28px;">Чаще всего: супруги, родители-дети, сиблинги, члены религиозных сект</div>
+            </div>
+        </div>
+
+        <!-- Критерий Г -->
+        <div class="criteria-section">
+            <div class="section-divider">Г. Исчезновение бреда при изоляции</div>
+            <div class="subgroup">
+                <div style="font-weight:600; color:#2d3748; margin-bottom:4px;">Подтверждено ли исчезновение бреда при изоляции от индуктора?</div>
+                <label><input type="radio" name="isolation_status" value="confirmed" onchange="updateUI()"> <strong>Подтверждено:</strong> Бред исчезает (или значительно ослабевает) при изоляции от индуктора</label>
+                <label><input type="radio" name="isolation_status" value="not_confirmed" onchange="updateUI()"> <strong>Не подтверждено:</strong> Изоляция не проводилась или её результаты не документированы</label>
+                <div class="isolation-option">
+                    <label><input type="radio" name="isolation_status" value="impossible" onchange="updateUI()"> <strong style="color:#dd6b20;">Изоляция невозможна:</strong> Пациенты проживают вместе, разделение клинически неосуществимо (проживание в одной семье, зависимость, отсутствие альтернативного места проживания и т.п.)</label>
+                </div>
+                <div style="font-size:0.85em; color:#718096; margin:4px 0 0 28px;">Ключевой диагностический признак: при разобщении с индуктором индуцируемый теряет бредовую убеждённость</div>
+            </div>
+        </div>
+
+        <!-- Критерий Д -->
+        <div class="criteria-section">
+            <div class="section-divider">Д. Соответствие бреда индуктора и индуцируемых</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critE_match" onchange="updateUI()"> <strong>Совпадение бреда:</strong> Содержание бреда у индуцируемых по времени и характеристикам полностью совпадает с бредом индуктора</label>
+                <div style="font-size:0.85em; color:#718096; margin:4px 0 0 28px;">Индуцируемые воспроизводят бред индуктора без критического осмысления</div>
+            </div>
+        </div>
+
+        <!-- Критерий Е: галлюцинации -->
+        <div class="criteria-section">
+            <div class="section-divider">Е. Галлюцинаторные феномены</div>
+            <div class="subgroup">
+                <div style="font-weight:600; color:#2d3748; margin-bottom:4px;">Индуцированные галлюцинации НЕ исключают диагноз F24:</div>
+                <label><input type="checkbox" id="critF_hallucinations" onchange="updateUI()"> <strong>Галлюцинации:</strong> У индуцируемых отмечаются галлюцинации (чаще слуховые, реже зрительные), соответствующие бредовому содержанию</label>
+                <div style="font-size:0.85em; color:#718096; margin:4px 0 0 28px;">В отличие от шизофрении, галлюцинации при F24 являются индуцированными и исчезают при изоляции</div>
+            </div>
+        </div>
+
+        <!-- Критерий Ж: исключение других расстройств -->
+        <div class="criteria-section">
+            <div class="section-divider">Ж. Критерии исключения</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="critG_exclude" onchange="updateUI()"> <strong>Исключение:</strong> У индуцируемых отсутствует самостоятельное (первичное) бредовое расстройство, шизофрения, органический психоз или расстройство, обусловленное ПАВ</label>
+                <div style="font-size:0.85em; color:#718096; margin:4px 0 0 28px;">Индуцируемые не имеют собственной бредовой системы вне влияния индуктора</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 2 — ВЫБОР ПОДТИПА
+         ============================================================ -->
+    <div class="panel" style="background: #ebf8ff; border-color: #90cdf4;">
+        <h2 style="color: #2b6cb0;">2. Результирующий клинический шифр</h2>
+
+        <div class="auto-suggest">
+            🤖 Автоматический анализатор предлагает следующий шифр:
+            <span class="picked" id="suggestedCodeDisplay">— (заполните критерии)</span>
+        </div>
+
+        <select id="subtypeSelect" onchange="updateUI()">
+            <option value="F24">F24 — Индуцированное бредовое расстройство</option>
+        </select>
+
+        <div id="uiWarningBox" class="ui-warning"></div>
+        <div id="uiErrorBox" class="ui-error"></div>
+    </div>
+</div>
+
+<!-- ============================================================
+     НИЖНЯЯ ПАНЕЛЬ
+     ============================================================ -->
+<div class="bottom-panel">
+    <div style="max-width: 100%; margin: 0 auto;">
+        <div class="status-row">
+            <span id="statusBadge" class="status-badge status-error">Критерии не достигнуты</span>
+            <span id="hintText" style="font-size:13px; color:#4a5568; font-weight:bold;">Заполните критерии индуцированного бредового расстройства.</span>
+        </div>
+        <textarea id="justificationText" class="not-verified" readonly></textarea>
+        <button class="copy-btn" onclick="copyText()">📋 Скопировать обоснование</button>
+    </div>
+</div>
+
+<script>
+/* =============================================================================
+   F24. Индуцированное бредовое расстройство — с поддержкой невозможности изоляции
+   ============================================================================= */
+
+function chk(id) { const el = document.getElementById(id); return el ? el.checked : false; }
+function getR(name) { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : null; }
+function getCheckedValues(sel) { return Array.from(document.querySelectorAll(sel + ':checked')).map(el => el.value); }
+
+function collectState() {
+    return {
+        inducer: chk('critA_inducer'),
+        induced: chk('critB_induced'),
+        fabula: getCheckedValues('.sym-fabula'),
+        close: chk('critC_close'),
+        isolationStatus: getR('isolation_status') || 'not_confirmed',
+        match: chk('critE_match'),
+        hallucinations: chk('critF_hallucinations'),
+        exclude: chk('critG_exclude')
+    };
+}
+
+function validateCriteria(s) {
+    const missing = [];
+    const criteria = [];
+
+    // Критерий А
+    if (!s.inducer) missing.push('наличие индуктора (критерий А)');
+    else criteria.push('индуктор');
+
+    // Критерий Б1
+    if (!s.induced) missing.push('наличие индуцируемых (критерий Б1)');
+    else criteria.push('индуцируемые');
+
+    // Критерий Б2
+    if (s.fabula.length === 0) missing.push('содержание бреда (фабула) — критерий Б2');
+    else criteria.push('разделяемая фабула бреда');
+
+    // Критерий В
+    if (!s.close) missing.push('близкие отношения индуктора и индуцируемых — критерий В');
+    else criteria.push('близкие отношения');
+
+    // Критерий Г — теперь с тремя состояниями
+    let isolationStatusText = '';
+    let isolationOk = false;
+    if (s.isolationStatus === 'confirmed') {
+        isolationOk = true;
+        isolationStatusText = 'исчезновение бреда при изоляции подтверждено';
+        criteria.push('исчезновение бреда при изоляции');
+    } else if (s.isolationStatus === 'impossible') {
+        isolationOk = true; // считаем допустимым для предположительного диагноза
+        isolationStatusText = 'изоляция невозможна (пациенты проживают вместе)';
+        criteria.push('изоляция невозможна (предположительный признак)');
+    } else {
+        missing.push('исчезновение бреда у индуцируемых при изоляции от индуктора не подтверждено — критерий Г');
+    }
+
+    // Критерий Д
+    if (!s.match) missing.push('совпадение содержания бреда — критерий Д');
+    else criteria.push('совпадение фабулы бреда');
+
+    // Критерий Ж
+    if (!s.exclude) missing.push('исключение самостоятельного бредового расстройства — критерий Ж');
+    else criteria.push('исключение альтернативной этиологии');
+
+    const hasHallucinations = s.hallucinations;
+    const allBasicCriteria = s.inducer && s.induced && s.fabula.length > 0 && s.close && s.match && s.exclude;
+    const isolationOkFinal = s.isolationStatus === 'confirmed' || s.isolationStatus === 'impossible';
+
+    // Верификация:
+    // - Полная: все критерии + confirmed
+    // - Предположительная: все критерии + impossible
+    const isVerified = allBasicCriteria && (s.isolationStatus === 'confirmed');
+    const isPresumptive = allBasicCriteria && (s.isolationStatus === 'impossible');
+
+    const criteriaCount = criteria.length;
+    const totalRequired = 7;
+
+    return {
+        isVerified,
+        isPresumptive,
+        missing,
+        criteria,
+        criteriaCount,
+        totalRequired,
+        hasHallucinations,
+        fabulaText: s.fabula,
+        isolationStatus: s.isolationStatus,
+        isolationStatusText
+    };
+}
+
+function generateJustification(s, result) {
+    const parts = [];
+    parts.push('Обоснование диагноза. Клиническая картина соответствует критериям индуцированного бредового расстройства (F24 по МКБ-10).');
+    parts.push('');
+
+    // Индуктор
+    if (s.inducer) {
+        parts.push('В анамнезе выявлено лицо (индуктор), являющееся первичным носителем бредовых идей, что соответствует критерию А.');
+    } else {
+        parts.push('[Индуктор не выявлен — критерий А не выполнен.]');
+    }
+
+    // Индуцируемые
+    if (s.induced) {
+        parts.push('Один или более человек (индуцируемые) разделяют тот же бред, что и индуктор (критерий Б1).');
+    } else {
+        parts.push('[Индуцируемые не выявлены — критерий Б1 не выполнен.]');
+    }
+
+    // Фабула
+    if (s.fabula.length > 0) {
+        parts.push(`Содержание бреда: ${s.fabula.join(', ')} (критерий Б2).`);
+    } else {
+        parts.push('[Содержание бреда не уточнено — критерий Б2 не выполнен.]');
+    }
+
+    // Близкие отношения
+    if (s.close) {
+        parts.push('Индуктор и индуцируемые находятся в тесной, длительной эмоциональной связи (критерий В).');
+    } else {
+        parts.push('[Близкие отношения не подтверждены — критерий В не выполнен.]');
+    }
+
+    // Изоляция
+    if (s.isolationStatus === 'confirmed') {
+        parts.push('При изоляции индуцируемых от индуктора бредовая симптоматика исчезает — ключевой диагностический признак (критерий Г).');
+    } else if (s.isolationStatus === 'impossible') {
+        parts.push('⚠️ Изоляция индуцируемых от индуктора в настоящее время невозможна (пациенты проживают совместно). Ключевой диагностический признак не может быть подтверждён. Диагноз является ПРЕДПОЛОЖИТЕЛЬНЫМ.');
+    } else {
+        parts.push('[Исчезновение бреда при изоляции не подтверждено — критерий Г не выполнен.]');
+    }
+
+    // Совпадение бреда
+    if (s.match) {
+        parts.push('Содержание бреда у индуцируемых полностью совпадает с бредом индуктора (критерий Д).');
+    } else {
+        parts.push('[Совпадение бреда не подтверждено — критерий Д не выполнен.]');
+    }
+
+    // Галлюцинации
+    if (s.hallucinations) {
+        parts.push('У индуцируемых отмечаются галлюцинации, соответствующие бредовому содержанию; индуцированные галлюцинации не исключают диагноз F24 (критерий Е).');
+    }
+
+    // Исключение
+    if (s.exclude) {
+        parts.push('У индуцируемых отсутствует самостоятельное первичное бредовое расстройство (критерий Ж).');
+    } else {
+        parts.push('[Исключение альтернативных расстройств не подтверждено — критерий Ж не выполнен.]');
+    }
+
+    // Заключение
+    parts.push('');
+    if (result.isVerified) {
+        parts.push('Вывод: клиническая картина полностью соответствует критериям МКБ-10 для индуцированного бредового расстройства (F24).');
+        parts.push('Диагноз: Индуцированное бредовое расстройство [Код МКБ-10: F24].');
+    } else if (result.isPresumptive) {
+        parts.push('Вывод: клиническая картина соответствует индуцированному бредовому расстройству, однако подтверждение исчезновения бреда при изоляции невозможно ввиду совместного проживания пациентов.');
+        parts.push('Диагноз: Индуцированное бредовое расстройство (предположительный) [Код МКБ-10: F24].');
+        parts.push('Рекомендация: рассмотреть возможность раздельного наблюдения/госпитализации для подтверждения диагноза.');
+    } else {
+        parts.push('Вывод: на данный момент диагностические критерии F24 не достигнуты в полном объеме. Диагноз требует уточнения.');
+        if (result.missing.length > 0) {
+            parts.push(`Недостающие критерии: ${result.missing.join('; ')}.`);
+        }
+    }
+
+    return parts.join('\n');
+}
+
+function updateUI() {
+    const s = collectState();
+    const result = validateCriteria(s);
+
+    // Счетчик
+    const counter = document.getElementById('criteriaCounter');
+    if (counter) {
+        counter.textContent = `Выполнено критериев: ${result.criteriaCount}/${result.totalRequired}`;
+        counter.className = 'counter-pill';
+        if (result.isVerified) counter.classList.add('ok');
+        else if (result.isPresumptive) counter.classList.add('warn');
+        else if (result.criteriaCount > 0) counter.classList.add('bad');
+    }
+
+    // Предложение шифра
+    const suggestedDisp = document.getElementById('suggestedCodeDisplay');
+    if (result.isVerified) {
+        suggestedDisp.textContent = 'F24 — Индуцированное бредовое расстройство ✅';
+    } else if (result.isPresumptive) {
+        suggestedDisp.textContent = 'F24 — Индуцированное бредовое расстройство (предположительный) ⚠️';
+    } else if (result.criteriaCount > 0) {
+        suggestedDisp.textContent = 'F24 — недостаточно критериев (' + result.criteriaCount + '/' + result.totalRequired + ')';
+    } else {
+        suggestedDisp.textContent = '— (заполните критерии)';
+    }
+
+    // Текст, статус, поле
+    const tArea = document.getElementById('justificationText');
+    const badge = document.getElementById('statusBadge');
+    const hint = document.getElementById('hintText');
+    const warnBox = document.getElementById('uiWarningBox');
+    const errBox = document.getElementById('uiErrorBox');
+
+    tArea.value = generateJustification(s, result);
+
+    if (result.isVerified) {
+        badge.className = 'status-badge status-success';
+        badge.textContent = '✅ Диагноз верифицирован';
+        hint.textContent = 'Код: F24';
+        tArea.className = 'verified';
+        warnBox.style.display = 'none';
+        errBox.style.display = 'none';
+    } else if (result.isPresumptive) {
+        badge.className = 'status-badge status-warn';
+        badge.textContent = '⚠️ Предположительный диагноз';
+        hint.textContent = 'Код: F24 (требуется подтверждение)';
+        tArea.className = 'presumptive';
+        warnBox.textContent = '⚠️ Изоляция невозможна, диагноз предположительный. Рекомендовано раздельное наблюдение.';
+        warnBox.style.display = 'block';
+        errBox.style.display = 'none';
+    } else {
+        badge.className = 'status-badge status-error';
+        badge.textContent = '❌ Критерии не достигнуты';
+        hint.textContent = 'Отсутствует: ' + (result.missing.join('; ') || '—');
+        tArea.className = 'not-verified';
+        if (result.missing.length > 0) {
+            errBox.textContent = '⛔ Недостающие критерии:\n' + result.missing.map(m => '• ' + m).join('\n');
+            errBox.style.display = 'block';
+        } else {
+            errBox.style.display = 'none';
+        }
+        warnBox.style.display = 'none';
+    }
+
+    tArea.style.height = 'auto';
+    tArea.style.height = tArea.scrollHeight + 4 + 'px';
+}
+
+function copyText() {
+    const tArea = document.getElementById('justificationText');
+    const text = tArea.value;
+    if (!text.trim()) {
+        alert('Нет текста для копирования. Заполните критерии диагноза.');
+        return;
+    }
+    navigator.clipboard.writeText(text).then(
+        () => alert('Клиническое обоснование скопировано в буфер обмена.'),
+        () => { tArea.select(); document.execCommand('copy'); alert('Клиническое обоснование скопировано в буфер обмена.'); }
+    );
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const panel = document.querySelector('.panel h2');
+    if (panel && panel.textContent.includes('Критерии МКБ-10 для F24')) {
+        const counter = document.createElement('span');
+        counter.id = 'criteriaCounter';
+        counter.className = 'counter-pill';
+        counter.textContent = '0/7';
+        panel.appendChild(counter);
+    }
+
+    document.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(el => {
+        el.addEventListener('change', updateUI);
+    });
+
+    updateUI();
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации: F84 — Общие расстройства развития</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; background-color: #f4f6f8; color: #1a202c; height: 100vh; overflow: hidden; }
+        
+        .main-wrapper { display: flex; height: 100vh; width: 100vw; flex-direction: row; }
+        .left-panel-container { flex: 0 0 60%; overflow-y: auto; padding: 20px; min-width: 300px; display: flex; flex-direction: column; }
+        
+        /* Разработка: Батлуков М.А. */
+        /* Resizer styling */
+        .resizer { flex: 0 0 6px; background: #cbd5e0; cursor: col-resize; transition: background 0.2s; z-index: 10; display: flex; justify-content: center; align-items: center; }
+        .resizer::after { content: "⋮"; color: #718096; font-weight: bold; font-size: 18px; }
+        .resizer:hover, .resizer:active { background: #3182ce; }
+        
+        .right-panel-container { flex: 1 1 40%; min-width: 300px; display: flex; flex-direction: column; background: white; border-left: 1px solid #e2e8f0; padding: 0; box-shadow: -2px 0 10px rgba(0,0,0,0.05); z-index: 5; }
+
+        .header-title { font-size: 26px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #3182ce; padding-bottom: 12px; margin-bottom: 20px; flex-shrink: 0; }
+        .header-title .code { color: #3182ce; }
+
+        .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; flex-shrink: 0; }
+        .panel h2 { margin-top: 0; color: #2d3748; font-size: 1.25em; border-left: 4px solid #3182ce; padding-left: 10px; margin-bottom: 15px; }
+        .panel h3 { font-size: 1.1em; color: #4a5568; margin-top: 15px; margin-bottom: 10px; }
+
+        label { display: flex; align-items: flex-start; margin: 5px 0; cursor: pointer; font-weight: 400; line-height: 1.4; font-size: 0.95em; }
+        label strong { color: #2d3748; margin-right: 5px; }
+        input[type="checkbox"], input[type="radio"] { margin-right: 10px; cursor: pointer; width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+        input[type="number"], input[type="text"] { padding: 6px; border: 1px solid #cbd5e0; border-radius: 4px; width: 100%; margin-top: 5px; }
+
+        .subgroup { margin-left: 10px; padding-left: 12px; border-left: 3px solid #bee3f8; margin-bottom: 15px; }
+        .cat-label { font-weight: 600; color: #2d3748; margin: 10px 0 6px 0; font-size: 0.95em; }
+
+        select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+        select:focus { outline: 2px solid #3182ce; }
+
+        .modifier-block { background: #fdf2e9; padding: 12px; border: 1px solid #fbd38d; border-radius: 6px; margin-bottom: 15px; }
+        
+        .right-header { padding: 15px 20px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+        .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+        .status-badge { padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+        .status-error { background: #fed7d7; color: #9b2c2c; }
+        .status-success { background: #c6f6d5; color: #22543d; }
+        .status-warn { background: #feebc8; color: #7b341e; }
+        .status-conflict { background: #fed7d7; color: #9b2c2c; }
+        .status-info { background: #e2e8f0; color: #2d3748; }
+        
+        .textarea-container { flex: 1; padding: 20px; display: flex; flex-direction: column; overflow: hidden; }
+        textarea { flex: 1; width: 100%; padding: 14px; border-radius: 6px; font-size: 14px; line-height: 1.5; font-family: inherit; resize: none; border: 2px solid #cbd5e0; transition: all 0.3s ease; }
+        textarea.not-verified { background-color: #fff0f2; border-color: #fc8181; color: #742a2a; }
+        textarea.verified { background-color: #f0fff4; border-color: #68d391; color: #22543d; }
+        textarea.conflict { background-color: #fff5f5; border-color: #fc8181; color: #742a2a; }
+        textarea.info-mode { background-color: #f7fafc; border-color: #a0aec0; color: #2d3748; }
+
+        .copy-btn { width: 100%; padding: 12px; background: #3182ce; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 15px; transition: background 0.2s; }
+        .copy-btn:hover { background: #2b6cb0; }
+
+        .auto-suggest { font-size: 0.95em; font-weight: bold; background: #ebf8ff; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; border: 1px solid #90cdf4; color: #2b6cb0; }
+        .auto-suggest .picked { color: #1a365d; }
+        .reset-link { display: none; margin-left: 10px; font-size: 0.85em; color: #2b6cb0; text-decoration: underline; cursor: pointer; }
+
+        .counter-pill { display:inline-block; padding:2px 10px; border-radius:12px; background:#edf2f7; color:#2d3748; font-size:0.85em; font-weight:600; margin-left:6px; }
+        .counter-pill.ok { background:#c6f6d5; color:#22543d; }
+        .counter-pill.bad { background:#fed7d7; color:#9b2c2c; }
+
+        .range-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 0.9em; }
+        .range-row span.label-col { width: 160px; }
+        .range-row input[type=range] { flex: 1; margin: 0 10px; cursor: pointer; }
+        .range-row span.val-disp { width: 85px; text-align: left; font-weight: bold; color: #2b6cb0; }
+
+        .profile-warning { 
+            border-radius: 6px; 
+            padding: 10px; 
+            margin-top: 10px; 
+            font-size: 0.9em; 
+            display: none;
+            font-weight: bold;
+        }
+        .profile-warning.success { background: #f0fff4; border: 2px solid #68d391; color: #22543d; display: block; }
+        .profile-warning.warning { background: #fffff0; border: 2px solid #ecc94b; color: #7b5a0b; display: block; }
+        .profile-warning.danger { background: #fff5f5; border: 2px solid #fc8181; color: #9b2c2c; display: block; }
+
+        @media (max-width: 768px) {
+            .main-wrapper { flex-direction: column; overflow-y: auto; height: auto; }
+            .left-panel-container { flex: none; width: 100%; overflow-y: visible; min-width: auto; padding-bottom: 20px;}
+            .resizer { height: 12px; width: 100%; cursor: row-resize; flex: 0 0 12px; }
+            .resizer::after { content: "⋯"; display: block; line-height: 8px; }
+            .right-panel-container { flex: none; width: 100%; height: 600px; min-width: auto; position: static; border-left: none; border-top: 1px solid #e2e8f0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <!-- ЛЕВАЯ ПАНЕЛЬ: Критерии -->
+    <div class="left-panel-container" id="leftPanel">
+        <div class="header-title">
+            <span class="code">F84</span> — Общие расстройства развития
+        </div>
+        
+        <div style="background: #ebf8ff; padding: 10px; border-left: 4px solid #3182ce; margin-bottom: 20px; font-size: 0.9em;">
+            <strong>Основной принцип:</strong> Выраженность нарушения функции сама по себе не равна самостоятельному диагнозу. Необходимо установить структуру синдрома. Не используйте понятие РАС как прямую замену критериям МКБ-10.
+        </div>
+
+        <!-- 1. Источники -->
+        <div class="panel">
+            <h2>1. Источники информации</h2>
+            <div class="subgroup">
+                <label><input type="checkbox" class="info-src" value="сведения пациента" onchange="updateUI()"> Сведения пациента</label>
+                <label><input type="checkbox" class="info-src" value="сведения родителей/законных представителей" onchange="updateUI()"> Сведения родителей/законных представителей</label>
+                <label><input type="checkbox" class="info-src" value="медицинская документация" onchange="updateUI()"> Медицинская документация</label>
+                <label><input type="checkbox" class="info-src" value="данные непосредственного клинического наблюдения" onchange="updateUI()"> Данные непосредственного клинического наблюдения</label>
+                <label><input type="checkbox" class="info-src" value="данные психологического обследования" onchange="updateUI()"> Данные психологического обследования</label>
+                <label><input type="checkbox" class="info-src" value="данные логопедического/дефектологического обследования" onchange="updateUI()"> Данные логопедического/дефектологического обследования</label>
+                <label>Другое: <input type="text" id="src_other" oninput="updateUI()" placeholder="Впишите источник..."></label>
+            </div>
+        </div>
+
+        <!-- 2. Анамнез -->
+        <div class="panel">
+            <h2>2. Анамнез и базовые критерии (Критерий А)</h2>
+            <div class="subgroup" style="border-left-color: #ecc94b;">
+                <label><input type="radio" name="onset" value="under3" onchange="updateUI()"> <strong>До 3 лет:</strong> Аномальное развитие отчетливо проявляется в возрасте до 3 лет.</label>
+                <label><input type="radio" name="onset" value="over3" onchange="updateUI()"> <strong>После 3 лет:</strong> Аномальное развитие выявлено только в возрасте 3 лет или старше.</label>
+                <label><input type="radio" name="onset" value="asperger" onchange="updateUI()"> <strong>С. Аспергера:</strong> Отсутствие задержки речи и когнитивного развития (IQ в норме).</label>
+                <label><input type="radio" name="onset" value="rett" onchange="updateUI()"> <strong>С. Ретта:</strong> Нормальное развитие до 5 месяцев, затем утрата навыков и регресс.</label>
+                <label><input type="radio" name="onset" value="disint" onchange="updateUI()"> <strong>Дезинтегративное:</strong> Абсолютно нормальное развитие до 2 лет, затем выраженная потеря навыков.</label>
+                <label><input type="radio" name="onset" value="hyper" onchange="updateUI()"> <strong>F84.4:</strong> Тяжелая гиперактивность, стереотипии и УО, при отсутствии аутистического нарушения общения.</label>
+            </div>
+            <div class="modifier-block">
+                <label><input type="checkbox" id="mod_organic" onchange="updateUI()"> Установлено органическое заболевание головного мозга (обуславливает F84.01).</label>
+            </div>
+        </div>
+
+        <!-- 3. Симптомы -->
+        <div class="panel">
+            <h2>3. Клинические критерии (Симптомы)</h2>
+            <div class="cat-label">Б1. Нарушения социального взаимодействия <span id="b1Counter" class="counter-pill">0/2</span></div>
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-b1" value="неспособность адекватно использовать контакт взора, мимику, жесты и позы" onchange="updateUI()"> Б1.а) Неспособность адекватно использовать контакт взора, мимику, жесты и позы.</label>
+                <label><input type="checkbox" class="sym-b1" value="неспособность к установлению взаимосвязей со сверстниками" onchange="updateUI()"> Б1.б) Неспособность к установлению взаимосвязей со сверстниками.</label>
+                <label><input type="checkbox" class="sym-b1" value="отсутствие социо-эмоциональной взаимности" onchange="updateUI()"> Б1.в) Отсутствие социо-эмоциональной взаимности (девиантная реакция на эмоции, поведение).</label>
+                <label><input type="checkbox" class="sym-b1" value="отсутствие спонтанного поиска разделяемой радости, общих интересов" onchange="updateUI()"> Б1.г) Отсутствие спонтанного поиска разделяемой радости, общих интересов.</label>
+            </div>
+
+            <div class="cat-label">Б2. Качественные аномалии в общении <span id="b2Counter" class="counter-pill">0/1</span></div>
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-b2" value="задержка/отсутствие речи без попыток компенсации жестами" onchange="updateUI()"> Б2.а) Задержка/отсутствие речи без попыток компенсации жестами.</label>
+                <label><input type="checkbox" class="sym-b2" value="неспособность начинать или поддерживать беседу" onchange="updateUI()"> Б2.б) Неспособность начинать или поддерживать диалог (при любом уровне речи).</label>
+                <label><input type="checkbox" class="sym-b2" value="стереотипная речь, эхолалии, идиосинкратическое использование слов" onchange="updateUI()"> Б2.в) Стереотипная речь, эхолалии, идиосинкратическое использование слов.</label>
+                <label><input type="checkbox" class="sym-b2" value="отсутствие спонтанных ролевых или подражательных игр" onchange="updateUI()"> Б2.г) Отсутствие спонтанных ролевых или подражательных игр.</label>
+            </div>
+
+            <div class="cat-label">Б3. Стереотипные поведение и интересы <span id="b3Counter" class="counter-pill">0/1</span></div>
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-b3" value="поглощенность стереотипными и ограниченными интересами" onchange="updateUI()"> Б3.а) Поглощенность стереотипными и ограниченными интересами.</label>
+                <label><input type="checkbox" class="sym-b3" value="навязчивая привязанность к нефункциональным ритуалам" onchange="updateUI()"> Б3.б) Навязчивая привязанность к нефункциональным ритуалам.</label>
+                <label><input type="checkbox" class="sym-b3" value="стереотипные моторные манеризмы" onchange="updateUI()"> Б3.в) Стереотипные моторные манеризмы.</label>
+                <label><input type="checkbox" class="sym-b3" value="повышенное внимание к частям предметов или сенсорным свойствам" onchange="updateUI()"> Б3.г) Повышенное внимание к частям предметов или их сенсорным свойствам.</label>
+            </div>
+        </div>
+        
+        <!-- 4. Специфические синдромы -->
+        <div id="rarePanel" class="panel" style="border-color: #f6ad55; display: none;">
+            <h2 style="border-color: #f6ad55; color: #c05621;">4. Специфические синдромы</h2>
+            
+            <div id="rettCriteria" style="display: none;">
+                <div style="font-weight: bold; margin-bottom: 8px; color: #c05621;">Критерии Синдрома Ретта (F84.2):</div>
+                <div class="subgroup">
+                    <label><input type="checkbox" class="sym-rett" value="задержка роста головы между 5 мес. и 4 годами" onchange="updateUI()"> Задержка роста головы (5 мес. - 4 года).</label>
+                    <label><input type="checkbox" class="sym-rett" value="потеря целенаправленных ручных навыков" onchange="updateUI()"> Потеря целенаправленных ручных навыков.</label>
+                    <label><input type="checkbox" class="sym-rett" value="тяжелое нарушение речи" onchange="updateUI()"> Тяжелое нарушение речи.</label>
+                    <label><input type="checkbox" class="sym-rett" value="стереотипные движения руками" onchange="updateUI()"> Стереотипные движения руками (моющие, выкручивающие движения).</label>
+                </div>
+            </div>
+
+            <div id="disintCriteria" style="display: none;">
+                <div style="font-weight: bold; margin-bottom: 8px; color: #c05621;">Критерии Дезинтегративного расстройства (F84.3):</div>
+                <div class="subgroup">
+                    <label><input type="checkbox" class="sym-dis" value="потеря навыков речи" onchange="updateUI()"> Потеря навыков речи (экспрессивной или рецептивной).</label>
+                    <label><input type="checkbox" class="sym-dis" value="потеря навыков игры" onchange="updateUI()"> Потеря навыков игровой деятельности.</label>
+                    <label><input type="checkbox" class="sym-dis" value="потеря социальных навыков" onchange="updateUI()"> Потеря адаптивных и социальных навыков.</label>
+                    <label><input type="checkbox" class="sym-dis" value="потеря контроля над кишечником/мочевым пузырем" onchange="updateUI()"> Потеря контроля над кишечником/мочевым пузырем.</label>
+                </div>
+            </div>
+
+            <div id="hyperCriteria" style="display: none;">
+                <div style="font-weight: bold; margin-bottom: 8px; color: #c05621;">Критерии расстройства F84.4 (Гиперактивность + УО + Стереотипии):</div>
+                <div class="subgroup">
+                    <div style="font-size:0.85em; font-weight: bold;">Двигательная активность (минимум 2):</div>
+                    <label><input type="checkbox" class="sym-hyp-a" value="непрерывное двигательное беспокойство" onchange="updateUI()"> Непрерывное двигательное беспокойство.</label>
+                    <label><input type="checkbox" class="sym-hyp-a" value="затруднения в сохранении сидячего положения" onchange="updateUI()"> Затруднения в сохранении сидячего положения.</label>
+                    <label><input type="checkbox" class="sym-hyp-a" value="чрезмерная активность при ожидании неподвижности" onchange="updateUI()"> Чрезмерная активность при ожидании неподвижности.</label>
+                    
+                    <div style="font-size:0.85em; font-weight: bold; margin-top:10px;">Стереотипии (минимум 1):</div>
+                    <label><input type="checkbox" class="sym-hyp-b" value="установившиеся моторные манеризмы" onchange="updateUI()"> Установившиеся моторные манеризмы.</label>
+                    <label><input type="checkbox" class="sym-hyp-b" value="нефункциональное повторение деятельности" onchange="updateUI()"> Нефункциональное повторение деятельности.</label>
+                    
+                    <div style="font-size:0.85em; font-weight: bold; margin-top:10px; color:#2f855a;">Сохранность социального контакта (минимум 3 — подтверждает отсутствие аутизма):</div>
+                    <label><input type="checkbox" class="sym-hyp-c" value="взор/мимика адекватны развитию" onchange="updateUI()"> Взор и мимика адекватны уровню развития.</label>
+                    <label><input type="checkbox" class="sym-hyp-c" value="формирование взаимосвязей со сверстниками" onchange="updateUI()"> Формирование взаимосвязей со сверстниками.</label>
+                    <label><input type="checkbox" class="sym-hyp-c" value="обращается за утешением" onchange="updateUI()"> Обращается за утешением и сочувствием.</label>
+                    <label><input type="checkbox" class="sym-hyp-c" value="способность разделять радость" onchange="updateUI()"> Способность разделять радость и эмоции.</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Интеллект и когнитивный профиль -->
+        <div class="panel">
+            <h2>5. Интеллект и когнитивный профиль</h2>
+            
+            <div style="margin-top: 10px; padding: 12px; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 15px;">
+                <div style="font-size: 0.9em; font-weight: bold; color: #4a5568; margin-bottom: 8px;">Количественные и качественные параметры интеллекта:</div>
+                <div style="display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;">
+                    <div style="flex:1; min-width: 120px;">
+                        <label>IQ значение: 
+                            <input type="number" id="iqValue" min="0" max="200" placeholder="напр. 85" oninput="onIqChange()">
+                        </label>
+                    </div>
+                    <div style="flex:1; min-width: 120px;">
+                        <label>Возраст обслед.: 
+                            <input type="number" id="iqAge" min="0" max="120" placeholder="лет" oninput="updateUI()">
+                        </label>
+                    </div>
+                </div>
+                <label style="margin-bottom: 8px;">Название методики: <input type="text" id="iqMethod" placeholder="Векслер, Лейтер, прогрессивные матрицы Равена и т.д." oninput="updateUI()"></label>
+                <div class="subgroup" style="margin-top: 8px; margin-bottom: 12px;">
+                    <label><input type="radio" name="iqValid" value="valid" onchange="updateUI()"> Результат валиден</label>
+                    <label><input type="radio" name="iqValid" value="limited" onchange="updateUI()"> Имеются ограничения интерпретации (поведенческие, речевые, сенсорные)</label>
+                </div>
+                
+                <div style="font-size: 0.85em; color: #718096; margin-bottom: 5px;">Уровень интеллектуального функционирования (F7x):</div>
+                <select id="f7Level" onchange="onF7Change()">
+                    <option value="none">Без интеллектуального снижения (или нет данных за F7)</option>
+                    <option value="F70">F70 — Легкая умственная отсталость</option>
+                    <option value="F71">F71 — Умеренная умственная отсталость</option>
+                    <option value="F72">F72 — Тяжелая умственная отсталость</option>
+                    <option value="F73">F73 — Глубокая умственная отсталость</option>
+                    <option value="F79">F79 — Умственная отсталость неуточненная</option>
+                </select>
+            </div>
+
+            <div id="f7SpecificityBlock" style="display:none; margin-top: 15px; background: #fffaf0; padding: 12px; border: 1px solid #fbd38d; border-radius: 6px;">
+                <div style="font-weight: bold; color: #975a16; margin-bottom: 8px;">Анализ специфичности (Обязательно при F7)</div>
+                <div style="font-size: 0.9em; margin-bottom: 10px;">Являются ли выявленные социально-коммуникативные нарушения качественно специфичными и выходящими за пределы того, что можно объяснить общим уровнем интеллектуального развития?</div>
+                <label><input type="radio" name="f7Spec" value="yes" onchange="updateUI()"> Да, специфичность доказана (рекомендуется F84).</label>
+                <label><input type="radio" name="f7Spec" value="no" onchange="updateUI()"> Нет, нарушения объясняются уровнем интеллектуального развития (рекомендуется F7_).</label>
+                <label><input type="radio" name="f7Spec" value="unclear" onchange="updateUI()" checked> Неясно / недостаточно данных.</label>
+                
+                <div style="margin-top: 10px;">
+                    <label style="font-size:0.9em; color:#4a5568;">Качественный аутистический паттерн:</label>
+                    <textarea id="f7Qualitative" rows="3" style="width:100%; min-height:60px;" placeholder="Опишите нарушение социальной взаимности, стереотипии, своеобразный зрительный контакт и т.д." oninput="updateUI()"></textarea>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 20px;">Профиль функций (Клиническая модель)</h3>
+            <div style="font-size: 0.85em; color: #718096; margin-bottom: 10px;">Ползунки автоматически подстраиваются под выбранный уровень F7/IQ и симптомы. При выборе более легкого уровня они корректно поднимаются. 10 = норма, 0 = тяжелое нарушение.</div>
+            <div id="profileSliders">
+                <!-- Sliders generated via JS -->
+            </div>
+            
+            <div id="profileWarning" class="profile-warning">
+                <span id="profileWarningText"></span>
+            </div>
+        </div>
+        
+        <!-- 6. Выбор шифра -->
+        <div class="panel" style="background: #ebf8ff; border-color: #90cdf4;">
+            <h2 style="color: #2b6cb0;">6. Выбор шифра</h2>
+            <div class="auto-suggest">
+                🤖 Авто-предложение: <span class="picked" id="suggestedCodeDisplay">—</span>
+                <a class="reset-link" id="resetLink" onclick="resetManual()">[вернуть авто-выбор]</a>
+            </div>
+            <select id="subtypeSelect" onchange="onManualPick()">
+                <option value="none">-- Выберите шифр --</option>
+                <option value="F84.01">F84.01 — Детский аутизм, органический</option>
+                <option value="F84.02">F84.02 — Детский аутизм, другие причины</option>
+                <option value="F84.10">F84.10 — Атипичный аутизм (по возрасту)</option>
+                <option value="F84.11">F84.11 — Атипичный аутизм (по симптоматике)</option>
+                <option value="F84.12">F84.12 — Атипичный аутизм (возраст+симптом)</option>
+                <option value="F84.2">F84.2 — Синдром Ретта</option>
+                <option value="F84.3">F84.3 — Другое дезинтегративное расстройство</option>
+                <option value="F84.4">F84.4 — Гиперактивное расстройство с УО</option>
+                <option value="F84.5">F84.5 — Синдром Аспергера</option>
+                <option value="F84.8">F84.8 — Другие общие расстройства развития</option>
+                <option value="F84.9">F84.9 — Общее расстройство развития неуточненное</option>
+                <option value="F7_">F7x — Ведущий диагноз умственная отсталость (F84 исключен)</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Разделитель -->
+    <div class="resizer" id="dragMe"></div>
+
+    <!-- ПРАВАЯ ПАНЕЛЬ: Обоснование -->
+    <div class="right-panel-container" id="rightPanel">
+        <div class="right-header">
+            <div class="status-row">
+                <span id="statusBadge" class="status-badge status-error">Ожидание ввода</span>
+            </div>
+            <div id="hintText" style="font-size:13px; color:#4a5568; font-weight:bold;">Укажите источники, интеллект, начало и симптомы.</div>
+            
+            <div id="conflictContainer" style="margin-top: 10px; display: none; max-height:150px; overflow-y:auto;">
+                <div style="background: #fff5f5; border: 1px solid #fc8181; border-radius: 4px; padding: 8px; color: #9b2c2c; font-size:0.85em;">
+                    <div style="font-weight: bold;">⚠️ Обнаружены противоречия:</div>
+                    <div id="conflictMessages" style="white-space: pre-line; margin-top: 5px;"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="textarea-container">
+            <textarea id="justificationText" class="not-verified" readonly placeholder="Текст обоснования формируется автоматически..."></textarea>
+            <button class="copy-btn" onclick="copyText()">📋 Скопировать обоснование</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// === Логика изменения границ (Resizer) ===
+const resizer = document.getElementById('dragMe');
+const leftSide = document.getElementById('leftPanel');
+let x = 0; let y = 0; let leftWidth = 0; let leftHeight = 0; let isResizing = false;
+
+const mouseMoveHandler = function(e) {
+    if (!isResizing) return;
+    if (window.innerWidth <= 768) {
+        const dy = e.clientY - y;
+        const newHeight = ((leftHeight + dy) * 100) / resizer.parentNode.getBoundingClientRect().height;
+        if (newHeight > 10 && newHeight < 90) leftSide.style.flex = `0 0 ${newHeight}%`;
+    } else {
+        const dx = e.clientX - x;
+        const newWidth = ((leftWidth + dx) * 100) / resizer.parentNode.getBoundingClientRect().width;
+        if (newWidth > 15 && newWidth < 85) leftSide.style.flex = `0 0 ${newWidth}%`;
+    }
+};
+
+const mouseUpHandler = function() {
+    isResizing = false;
+    document.removeEventListener('mousemove', mouseMoveHandler);
+    document.removeEventListener('mouseup', mouseUpHandler);
+    document.body.style.cursor = 'default';
+};
+
+resizer.addEventListener('mousedown', function(e) {
+    isResizing = true;
+    x = e.clientX; y = e.clientY;
+    leftWidth = leftSide.getBoundingClientRect().width; leftHeight = leftSide.getBoundingClientRect().height;
+    document.addEventListener('mousemove', mouseMoveHandler); document.addEventListener('mouseup', mouseUpHandler);
+    document.body.style.cursor = window.innerWidth <= 768 ? 'row-resize' : 'col-resize';
+});
+
+// === Инициализация ползунков профиля ===
+const profFuncs = [
+    {id: 'p_soc', name: 'Социальное познание', val: 9}, 
+    {id: 'p_speech', name: 'Речевое развитие', val: 9}, 
+    {id: 'p_mem', name: 'Память', val: 9}, 
+    {id: 'p_abs', name: 'Абстрактное мышление', val: 9}, 
+    {id: 'p_exec', name: 'Исполнительные функции', val: 9}, 
+    {id: 'p_att', name: 'Внимание', val: 9}, 
+    {id: 'p_learn', name: 'Обучаемость', val: 9}, 
+    {id: 'p_adapt', name: 'Адаптивные навыки', val: 9}
+];
+const profContainer = document.getElementById('profileSliders');
+profFuncs.forEach(f => {
+    profContainer.innerHTML += `
+        <div class="range-row">
+            <span class="label-col">${f.name}</span>
+            <input type="range" id="${f.id}" min="0" max="10" value="${f.val}" oninput="onSliderManualInput('${f.id}')">
+            <span class="val-disp" id="${f.id}_val">${f.val}</span>
+        </div>`;
+});
+
+// Храним целевые базовые значения пользователя (по умолчанию 9)
+let sliderUserValues = {};
+profFuncs.forEach(f => {
+    sliderUserValues[f.id] = f.val;
+});
+
+function onSliderManualInput(id) {
+    const el = document.getElementById(id);
+    if (el) {
+        sliderUserValues[id] = parseInt(el.value, 10);
+    }
+    updateUI();
+}
+
+// === Вспомогательные функции ===
+let isManual = false;
+function getR(name) { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : null; }
+function chk(id)    { const el = document.getElementById(id); return el ? el.checked : false; }
+function val(id)    { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function getNum(id) { const el = document.getElementById(id); return el && el.value !== '' ? parseInt(el.value, 10) : null; }
+function getCheckedValues(sel) { return Array.from(document.querySelectorAll(sel + ':checked')).map(n => n.value); }
+
+function setCounter(id, count, need) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = count + '/' + need;
+    el.classList.remove('ok','bad');
+    if (count >= need) el.classList.add('ok');
+    else if (count > 0) el.classList.add('bad');
+}
+
+function getAutismCriteria() {
+    const b1Vals = getCheckedValues('.sym-b1');
+    const b2Vals = getCheckedValues('.sym-b2');
+    const b3Vals = getCheckedValues('.sym-b3');
+    return {
+        b1: b1Vals.length, b2: b2Vals.length, b3: b3Vals.length,
+        total: b1Vals.length + b2Vals.length + b3Vals.length,
+        b1Vals, b2Vals, b3Vals,
+        isFull: b1Vals.length >= 2 && b2Vals.length >= 1 && b3Vals.length >= 1 && (b1Vals.length + b2Vals.length + b3Vals.length) >= 6,
+        hasAny: (b1Vals.length + b2Vals.length + b3Vals.length) > 0
+    };
+}
+
+function getProfileValues() {
+    const profile = {};
+    profFuncs.forEach(f => {
+        const el = document.getElementById(f.id);
+        profile[f.id] = el ? parseInt(el.value, 10) : 9;
+    });
+    return profile;
+}
+
+// === Анализ когнитивно-социального профиля ===
+function checkIntellectualProfile() {
+    const profile = getProfileValues();
+    const soc = profile.p_soc;
+    const others = [profile.p_speech, profile.p_mem, profile.p_abs, 
+                    profile.p_exec, profile.p_att, profile.p_learn, profile.p_adapt];
+    const avgOthers = others.reduce((a,b) => a + b, 0) / others.length;
+    
+    const isDisproportionateSocialDeficit = soc < (avgOthers - 1.5);
+    const isUniformDeficit = Math.abs(soc - avgOthers) <= 0.8;
+    const isModerateSocialDeficit = soc < avgOthers && !isDisproportionateSocialDeficit && !isUniformDeficit;
+    const isSocialHigher = soc > avgOthers;
+    
+    return { 
+        isDisproportionateSocialDeficit, 
+        isUniformDeficit, 
+        isModerateSocialDeficit,
+        isSocialHigher,
+        soc, 
+        avgOthers,
+        diff: avgOthers - soc
+    };
+}
+
+// === Интеллектуальная синхронизация IQ и F7 в обе стороны ===
+function onIqChange() {
+    const iq = getNum('iqValue');
+    const sel = document.getElementById('f7Level');
+    if (iq !== null && iq >= 0) {
+        if (iq > 69) sel.value = 'none';
+        else if (iq >= 50) sel.value = 'F70';
+        else if (iq >= 35) sel.value = 'F71';
+        else if (iq >= 20) sel.value = 'F72';
+        else sel.value = 'F73';
+        
+        // Если указан высокий интеллект (IQ >= 100) и нет снижения, поднимаем целевые когнитивные ползунки до 10
+        if (iq >= 100) {
+            profFuncs.forEach(f => {
+                if (f.id === 'p_abs' || f.id === 'p_learn' || f.id === 'p_mem') {
+                    sliderUserValues[f.id] = 10;
+                }
+            });
+        }
+    }
+    updateUI();
+}
+
+function getRangeForF7(f7Lvl) {
+    if (f7Lvl === 'none') return { min: 70, max: 130, def: 85 };
+    if (f7Lvl === 'F70') return { min: 50, max: 69, def: 60 };
+    if (f7Lvl === 'F71') return { min: 35, max: 49, def: 42 };
+    if (f7Lvl === 'F72') return { min: 20, max: 34, def: 28 };
+    if (f7Lvl === 'F73') return { min: 0, max: 19, def: 15 };
+    if (f7Lvl === 'F79') return { min: 20, max: 69, def: 55 };
+    return null;
+}
+
+function onF7Change() {
+    const f7Lvl = val('f7Level');
+    const iqInput = document.getElementById('iqValue');
+    const range = getRangeForF7(f7Lvl);
+    
+    if (range) {
+        const currentIq = getNum('iqValue');
+        if (currentIq === null || currentIq === 0 || currentIq < range.min || currentIq > range.max) {
+            // Автоматически подстраиваем IQ под выбранный диапазон при переключении вверх или вниз!
+            iqInput.value = range.def;
+        }
+    }
+    updateUI();
+}
+
+// === Применение динамических ограничений (верхняя и нижняя граница) к ползункам профиля ===
+function applyConstraints() {
+    let maxLimits = { p_soc: 10, p_speech: 10, p_mem: 10, p_abs: 10, p_exec: 10, p_att: 10, p_learn: 10, p_adapt: 10 };
+    let minLimits = { p_soc: 0, p_speech: 0, p_mem: 0, p_abs: 0, p_exec: 0, p_att: 0, p_learn: 0, p_adapt: 0 };
+    
+    // 1. Ограничения от уровня интеллекта (F7x / IQ)
+    // В соответствии с клинической психопатологией:
+    // Мышление при олигофрении первично страдает в звене абстрактно-логических обобщений (олигофренический дефект).
+    // При F70 (легкая): абстрактное мышление незрелое/конкретное (max 4-5), обучаемость ограничена (max 5-6).
+    // При F71 (умеренная): абстрактное мышление практически полностью отсутствует (max 1-2), обучаемость элементарная (max 3).
+    // При F72 (тяжелая): абстрактное мышление 0-1, обучаемость 1, адаптация резко нарушена.
+    // При F73 (глубокая): 0.
+    let f7 = val('f7Level');
+    let iq = getNum('iqValue');
+    
+    if (f7 === 'F70') {
+        maxLimits.p_abs = Math.min(maxLimits.p_abs, 4);
+        maxLimits.p_learn = Math.min(maxLimits.p_learn, 5);
+        maxLimits.p_exec = Math.min(maxLimits.p_exec, 6);
+        maxLimits.p_adapt = Math.min(maxLimits.p_adapt, 6);
+        maxLimits.p_mem = Math.min(maxLimits.p_mem, 7); // механическая память сохраннее
+        maxLimits.p_att = Math.min(maxLimits.p_att, 6);
+    } else if (f7 === 'F71') {
+        maxLimits.p_abs = Math.min(maxLimits.p_abs, 1); // абстрактное мышление почти на нуле
+        maxLimits.p_learn = Math.min(maxLimits.p_learn, 3);
+        maxLimits.p_exec = Math.min(maxLimits.p_exec, 4);
+        maxLimits.p_adapt = Math.min(maxLimits.p_adapt, 4);
+        maxLimits.p_mem = Math.min(maxLimits.p_mem, 5);
+        maxLimits.p_att = Math.min(maxLimits.p_att, 4);
+    } else if (f7 === 'F72') {
+        maxLimits.p_abs = Math.min(maxLimits.p_abs, 0);
+        maxLimits.p_learn = Math.min(maxLimits.p_learn, 1);
+        maxLimits.p_exec = Math.min(maxLimits.p_exec, 2);
+        maxLimits.p_adapt = Math.min(maxLimits.p_adapt, 2);
+        maxLimits.p_mem = Math.min(maxLimits.p_mem, 3);
+        maxLimits.p_att = Math.min(maxLimits.p_att, 2);
+    } else if (f7 === 'F73') {
+        maxLimits.p_abs = 0;
+        maxLimits.p_learn = 0;
+        maxLimits.p_exec = 1;
+        maxLimits.p_adapt = 1;
+        maxLimits.p_mem = 1;
+        maxLimits.p_att = 1;
+    } else if (f7 === 'F79') {
+        maxLimits.p_abs = Math.min(maxLimits.p_abs, 3);
+        maxLimits.p_learn = Math.min(maxLimits.p_learn, 4);
+        maxLimits.p_exec = Math.min(maxLimits.p_exec, 5);
+        maxLimits.p_adapt = Math.min(maxLimits.p_adapt, 5);
+    }
+
+    // Нижние границы для интеллекта нормы (если IQ в норме, когнитивные шкалы не падают до патологии без причин)
+    if (f7 === 'none' && (iq === null || iq >= 70)) {
+        minLimits.p_abs = Math.max(minLimits.p_abs, 6);
+        minLimits.p_learn = Math.max(minLimits.p_learn, 6);
+        minLimits.p_mem = Math.max(minLimits.p_mem, 6);
+    }
+    if (iq !== null && iq >= 100) {
+        minLimits.p_abs = Math.max(minLimits.p_abs, 8);
+        minLimits.p_learn = Math.max(minLimits.p_learn, 8);
+        minLimits.p_mem = Math.max(minLimits.p_mem, 8);
+    }
+
+    // 2. Ограничения от симптомов аутизма (Б1-Б3) с плавной клинической градацией
+    let b1 = getCheckedValues('.sym-b1').length;
+    if (b1 === 0) {
+        // Если нет симптомов Б1, социальное познание сохранено (норма >= 7)
+        minLimits.p_soc = Math.max(minLimits.p_soc, 7);
+    } else if (b1 === 1) {
+        // 1 симптом — легкое/умеренное качественное своеобразие контакта
+        maxLimits.p_soc = Math.min(maxLimits.p_soc, 7);
+    } else if (b1 === 2) {
+        // 2 симптома — отчетливый дефицит социального взаимодействия
+        maxLimits.p_soc = Math.min(maxLimits.p_soc, 5);
+    } else if (b1 === 3) {
+        // 3 симптома — выраженное расстройство взаимности и контакта
+        maxLimits.p_soc = Math.min(maxLimits.p_soc, 3);
+    } else if (b1 >= 4) {
+        // 4 симптома — тяжелый аутистический барьер / отрешенность
+        maxLimits.p_soc = Math.min(maxLimits.p_soc, 2);
+    }
+    
+    let b2 = getCheckedValues('.sym-b2');
+    if (b2.length === 0) {
+        // Если нет качественных аномалий речи/общения, речь ограничена снизу (норма >= 7)
+        minLimits.p_speech = Math.max(minLimits.p_speech, 7);
+    } else if (b2.includes("задержка/отсутствие речи без попыток компенсации жестами")) {
+        maxLimits.p_speech = Math.min(maxLimits.p_speech, 2);
+    } else if (b2.length === 1) {
+        maxLimits.p_speech = Math.min(maxLimits.p_speech, 7);
+    } else if (b2.length === 2) {
+        maxLimits.p_speech = Math.min(maxLimits.p_speech, 5);
+    } else if (b2.length >= 3) {
+        maxLimits.p_speech = Math.min(maxLimits.p_speech, 4);
+    }
+    
+    let b3 = getCheckedValues('.sym-b3').length;
+    if (b3 === 0) {
+        minLimits.p_exec = Math.max(minLimits.p_exec, 6);
+    } else if (b3 === 1) {
+        maxLimits.p_exec = Math.min(maxLimits.p_exec, 7);
+    } else if (b3 >= 2) {
+        maxLimits.p_exec = Math.min(maxLimits.p_exec, 4);
+    }
+
+    // 3. Ограничения от специфических синдромов (Ретт, Дезинтегративное, F84.4)
+    let onset = getR('onset');
+    let rettCount = getCheckedValues('.sym-rett').length;
+    let disCount = getCheckedValues('.sym-dis').length;
+    let hypACount = getCheckedValues('.sym-hyp-a').length;
+
+    if (onset === 'rett' && rettCount >= 2) {
+        maxLimits.p_adapt = Math.min(maxLimits.p_adapt, 3);
+        maxLimits.p_speech = Math.min(maxLimits.p_speech, 2);
+    }
+    if (onset === 'disint' && disCount >= 2) {
+        maxLimits.p_adapt = Math.min(maxLimits.p_adapt, 3);
+        maxLimits.p_speech = Math.min(maxLimits.p_speech, 3);
+        maxLimits.p_learn = Math.min(maxLimits.p_learn, 3);
+    }
+    if (onset === 'hyper' && hypACount >= 2) {
+        maxLimits.p_att = Math.min(maxLimits.p_att, 3);
+        maxLimits.p_exec = Math.min(maxLimits.p_exec, 3);
+    }
+
+    // 4. Корректировка целевых значений при высоком IQ (>= 100)
+    if (iq !== null && iq >= 100 && f7 === 'none') {
+        profFuncs.forEach(f => {
+            if (f.id === 'p_abs' || f.id === 'p_learn') {
+                if (sliderUserValues[f.id] < 10) sliderUserValues[f.id] = 10;
+            }
+        });
+    }
+
+    // 5. Вычисление актуального значения с учетом диапазона [min, max]
+    profFuncs.forEach(f => {
+        let el = document.getElementById(f.id);
+        if (el) {
+            let maxL = maxLimits[f.id];
+            let minL = minLimits[f.id];
+            if (minL > maxL) minL = maxL;
+
+            let userTarget = sliderUserValues[f.id] !== undefined ? sliderUserValues[f.id] : 9;
+            let effectiveVal = Math.min(userTarget, maxL);
+            effectiveVal = Math.max(effectiveVal, minL);
+            el.value = effectiveVal;
+            
+            let disp = document.getElementById(f.id + '_val');
+            let infoNote = "";
+            if (maxL < 10 && minL > 0) infoNote = `(${minL}-${maxL})`;
+            else if (maxL < 10) infoNote = `(max ${maxL})`;
+            else if (minL > 0) infoNote = `(min ${minL})`;
+
+            if (infoNote) {
+                disp.innerHTML = `${effectiveVal} <span style="font-size:0.75em; color:#a0aec0; font-weight:normal;">${infoNote}</span>`;
+            } else {
+                disp.textContent = effectiveVal;
+            }
+        }
+    });
+}
+
+// === Проверка клинических и логических противоречий ===
+function checkConflicts(manualCode, autism, onset, f7Lvl) {
+    const conflicts = [];
+    const isF7 = f7Lvl !== 'none';
+    const spec = getR('f7Spec');
+    const profile = checkIntellectualProfile();
+    const iq = getNum('iqValue');
+    
+    // 1. Проверка специфичности и профиля функций при F7
+    if (isF7 && spec === 'yes' && !profile.isDisproportionateSocialDeficit) {
+        conflicts.push(`⚠️ ПРОТИВОРЕЧИЕ: указано "специфичность доказана", но профиль не подтверждает это: социальное познание (${profile.soc}) не является непропорционально сниженным относительно других сфер (среднее: ${profile.avgOthers.toFixed(1)}). Для аутистического спектра характерен выраженный селективный провал социального познания.`);
+    }
+    
+    if (isF7 && spec === 'no' && profile.isDisproportionateSocialDeficit) {
+        conflicts.push(`⚠️ ПРОТИВОРЕЧИЕ: указано "нарушения объясняются уровнем интеллекта", но профиль указывает на качественную аутистическую специфичность (социальное познание ${profile.soc} существенно ниже среднего уровня остальных функций ${profile.avgOthers.toFixed(1)}).`);
+    }
+
+    // 2. Проверка соответствия IQ и выбранного шифра / уровня интеллекта
+    if (iq !== null) {
+        if (iq < 70 && f7Lvl === 'none') {
+            conflicts.push(`• Значение IQ = ${iq} соответствует уровню умственной отсталости (F7), но в селекторе указано "Без интеллектуального снижения".`);
+        }
+        if (iq >= 70 && f7Lvl !== 'none') {
+            conflicts.push(`• Значение IQ = ${iq} соответствует норме интеллекта (>= 70), однако выбран диагноз умственной отсталости ${f7Lvl}.`);
+        }
+    }
+
+    // 3. Проверка специфических синдромов (Ретт, Дезинтегративное, F84.4) с флажками, ползунками и IQ
+    const rettSyms = getCheckedValues('.sym-rett');
+    const disSyms = getCheckedValues('.sym-dis');
+    const hypA = getCheckedValues('.sym-hyp-a');
+    const hypB = getCheckedValues('.sym-hyp-b');
+    const hypC = getCheckedValues('.sym-hyp-c');
+
+    // Проверка F84.2 (Синдром Ретта)
+    if (onset === 'rett' || (isManual && manualCode === 'F84.2')) {
+        if (onset !== 'rett') conflicts.push('• Для синдрома Ретта в анамнезе должно быть указано нормальное развитие до 5 месяцев с последующим регрессом.');
+        if (rettSyms.length < 2) conflicts.push('• Для синдрома Ретта (F84.2) отметьте специфические симптомы (задержка роста головы, потеря целенаправленных движений рук и др.).');
+        if (profile.p_adapt > 5) conflicts.push(`• При синдроме Ретта наблюдается глубокий распад двигательных и адаптивных навыков, однако ползунок "Адаптивные навыки" равен ${profile.p_adapt} (ожидается <= 4).`);
+        if (iq !== null && iq >= 50) conflicts.push(`• Синдром Ретта сопровождается тяжелой умственной отсталостью (IQ < 50), текущее значение IQ = ${iq}.`);
+    }
+
+    // Проверка F84.3 (Дезинтегративное расстройство)
+    if (onset === 'disint' || (isManual && manualCode === 'F84.3')) {
+        if (onset !== 'disint') conflicts.push('• Для дезинтегративного расстройства требуется нормальное развитие не менее чем до 2 лет.');
+        if (disSyms.length < 2) conflicts.push('• Для дезинтегративного расстройства (F84.3) отметьте как минимум 2 сферы утраты ранее приобретенных навыков.');
+        if (profile.p_adapt > 5 || profile.p_learn > 5) conflicts.push(`• При дезинтегративном расстройстве происходит тяжелый общий регресс, однако обучаемость (${profile.p_learn}) или адаптивные навыки (${profile.p_adapt}) отмечены как сохранные (> 5).`);
+        if (iq !== null && iq >= 70) conflicts.push(`• Дезинтегративное расстройство сопровождается выраженным интеллектуальным снижением (F7), текущее значение IQ = ${iq}.`);
+    }
+
+    // Проверка F84.4 (Гиперактивное расстройство с УО и стереотипиями)
+    if (onset === 'hyper' || (isManual && manualCode === 'F84.4')) {
+        if (onset !== 'hyper') conflicts.push('• Для диагноза F84.4 выберите в анамнезе соответствующий тип начала (F84.4).');
+        if (!isF7 || f7Lvl === 'none' || f7Lvl === 'F70') conflicts.push('• Для диагноза F84.4 требуется умеренная, тяжелая или глубокая УО (F71-F73, IQ < 50).');
+        if (iq !== null && iq >= 50) conflicts.push(`• Для диагноза F84.4 критерием является IQ < 50 (F71-F73), сейчас указан IQ = ${iq}.`);
+        if (hypA.length < 2) conflicts.push('• Для F84.4 недостаточно критериев двигательной активности (требуется >= 2).');
+        if (hypB.length < 1) conflicts.push('• Для F84.4 требуется как минимум 1 стереотипия.');
+        if (hypC.length < 3) conflicts.push('• Для F84.4 требуется сохранность базового социального контакта (минимум 3 пункта), исключающая классический аутизм.');
+        if (autism.b1 >= 2 && autism.b2 >= 1) conflicts.push('• ПРЯМОЙ ДИАГНОСТИЧЕСКИЙ КОНФЛИКТ: отмечены классические аутистические нарушения общения (Б1 и Б2), что исключает F84.4 и требует рубрикации в F84.0/F84.1.');
+        if (profile.p_att > 5) conflicts.push(`• При гиперактивном расстройстве F84.4 внимание резко нарушено, однако ползунок "Внимание" установлен на ${profile.p_att} (> 5).`);
+    }
+
+    // 4. Проверка остальных кодов при ручном выборе
+    if (manualCode !== 'none' && isManual) {
+        if (manualCode.startsWith('F84.0')) {
+            if (onset !== 'under3') conflicts.push(`• Для F84.0 требуется манифестация в возрасте до 3 лет.`);
+            if (!autism.isFull) conflicts.push(`• Для F84.0 требуется полный триадный набор критериев (Б1≥2, Б2≥1, Б3≥1, суммарно≥6). Сейчас: Б1=${autism.b1}, Б2=${autism.b2}, Б3=${autism.b3}.`);
+            if (isF7 && spec === 'no') conflicts.push('• Выбран F84.0 на фоне УО (F7), но указано, что нарушения объясняются интеллектом (требуется шифр F7x без F84).');
+            if (isF7 && spec === 'unclear') conflicts.push('• Выбран F84.0 на фоне УО (F7), но специфичность аутистических расстройств не подтверждена.');
+        }
+
+        if (manualCode === 'F84.10') {
+            if (onset !== 'over3') conflicts.push(`• Для F84.10 требуется манифестация ПОСЛЕ 3 лет.`);
+            if (!autism.isFull) conflicts.push(`• Для F84.10 требуется полный симптомокомплекс аутизма (Б1≥2, Б2≥1, Б3≥1, всего≥6), но возникший после 3 лет.`);
+            if (isF7 && spec === 'no') conflicts.push('• Выбран F84.10 на фоне УО, но указано отсутствие качественной специфичности.');
+        }
+
+        if (manualCode === 'F84.11') {
+            if (onset !== 'under3') conflicts.push(`• Для F84.11 требуется появление до 3 лет.`);
+            if (autism.isFull) conflicts.push('• При F84.11 симптоматика должна быть неполной (не достигать всех 3 сфер или < 6 симптомов).');
+            if (!autism.hasAny) conflicts.push('• Для F84.11 требуются клинические симптомы хотя бы в одной из сфер Б.');
+        }
+
+        if (manualCode === 'F84.12') {
+            if (onset !== 'over3') conflicts.push(`• Для F84.12 требуется манифестация после 3 лет.`);
+            if (autism.isFull) conflicts.push('• При F84.12 симптоматика должна быть неполной.');
+            if (!autism.hasAny) conflicts.push('• Для F84.12 требуются симптомы в сфере Б.');
+        }
+
+        if (manualCode === 'F84.5') {
+            if (onset !== 'asperger') conflicts.push('• Для С. Аспергера в анамнезе должно быть отсутствие задержки речи и интеллекта.');
+            if (autism.b2 > 0) conflicts.push('• Для F84.5 критерий Б2 (качественные аномалии речи) должен быть строго равен 0.');
+            if (isF7) conflicts.push('• Для С. Аспергера интеллект должен быть в пределах нормы (диагноз F7 исключен).');
+            if (iq !== null && iq < 70) conflicts.push(`• Для С. Аспергера IQ должен быть >= 70, указано: ${iq}.`);
+            if (autism.b1 < 2 || autism.b3 < 1) conflicts.push('• Для F84.5 требуется Б1≥2 и Б3≥1.');
+        }
+        
+        if (manualCode === 'F7_') {
+            if (spec === 'yes') conflicts.push('• Выбран ведущий диагноз F7, однако указана качественная аутистическая специфичность (требуется рубрика F84).');
+        }
+    }
+
+    return conflicts;
+}
+
+// === Основная функция обновления интерфейса и генерации обоснования ===
+function updateUI() {
+    // 1. Защита от отрицательных чисел
+    const iqVal = document.getElementById('iqValue');
+    if (iqVal.value && parseInt(iqVal.value, 10) < 0) iqVal.value = 0;
+    const ageVal = document.getElementById('iqAge');
+    if (ageVal.value && parseInt(ageVal.value, 10) < 0) ageVal.value = 0;
+
+    // 2. Применяем ограничения ползунков
+    applyConstraints();
+
+    const f7Lvl = val('f7Level');
+    const isF7 = f7Lvl !== 'none';
+    const specBlock = document.getElementById('f7SpecificityBlock');
+    specBlock.style.display = isF7 ? 'block' : 'none';
+
+    const onset = getR('onset');
+    const autism = getAutismCriteria();
+    const modOrg = chk('mod_organic');
+    const spec = getR('f7Spec');
+    
+    // 3. Счетчики критериев
+    setCounter('b1Counter', autism.b1, 2);
+    setCounter('b2Counter', autism.b2, 1);
+    setCounter('b3Counter', autism.b3, 1);
+
+    // 4. Панели специфических синдромов (Ретт, Дезинтегративное, F84.4)
+    const rarePanel = document.getElementById('rarePanel');
+    const isRareOnset = (onset === 'rett' || onset === 'disint' || onset === 'hyper');
+    rarePanel.style.display = isRareOnset ? 'block' : 'none';
+    document.getElementById('rettCriteria').style.display = (onset === 'rett') ? 'block' : 'none';
+    document.getElementById('disintCriteria').style.display = (onset === 'disint') ? 'block' : 'none';
+    document.getElementById('hyperCriteria').style.display = (onset === 'hyper') ? 'block' : 'none';
+
+    // 5. Анализ профиля
+    const profile = checkIntellectualProfile();
+    const profileWarning = document.getElementById('profileWarning');
+    const profileWarningText = document.getElementById('profileWarningText');
+    
+    if (isF7 || autism.hasAny) {
+        if (profile.isDisproportionateSocialDeficit) {
+            profileWarning.className = 'profile-warning success';
+            profileWarningText.textContent = `✅ Профиль соответствует аутистическому типу: социальное познание (${profile.soc}) непропорционально ниже других функций (среднее остальных: ${profile.avgOthers.toFixed(1)}, разница: ${profile.diff.toFixed(1)}). Это свидетельствует о качественной специфичности расстройства.`;
+        } else if (profile.isModerateSocialDeficit) {
+            profileWarning.className = 'profile-warning warning';
+            profileWarningText.textContent = `⚠️ Профиль неоднозначен: социальное познание (${profile.soc}) умеренно снижено (среднее остальных: ${profile.avgOthers.toFixed(1)}, разница: ${profile.diff.toFixed(1)}). Рекомендуется дополнительный дифференциальный анализ.`;
+        } else if (profile.isUniformDeficit) {
+            profileWarning.className = 'profile-warning danger';
+            profileWarningText.textContent = `❌ Профиль НЕ соответствует аутистическому типу: социальное познание (${profile.soc}) снижено равномерно с другими сферами (среднее остальных: ${profile.avgOthers.toFixed(1)}). Характерно для первичной умственной отсталости (F7).`;
+        } else if (profile.isSocialHigher) {
+            profileWarning.className = 'profile-warning danger';
+            profileWarningText.textContent = `❌ Профиль противоречит аутизму: социальное познание (${profile.soc}) выше или равно уровню других функций (среднее остальных: ${profile.avgOthers.toFixed(1)}).`;
+        } else {
+            profileWarning.className = 'profile-warning danger';
+            profileWarningText.textContent = `❌ Социальное познание (${profile.soc}) не является наиболее нарушенной функцией.`;
+        }
+        profileWarning.style.display = 'block';
+    } else {
+        profileWarning.style.display = 'none';
+    }
+
+    // 6. Логика авто-выбора шифра
+    let suggestedCode = "none";
+    let status = "error"; 
+    let statusText = "Критерии не достигнуты"; 
+    let hint = "Проверьте полноту заполнения.";
+    let blockTextGen = false;
+    let blockReason = "";
+
+    if (!onset) {
+        blockTextGen = true; 
+        blockReason = "Выберите время начала заболевания (Критерий А).";
+    } else {
+        if (onset === 'under3') {
+            if (autism.isFull) {
+                if (isF7 && spec === 'no') {
+                    suggestedCode = 'F7_'; 
+                    status = "info"; 
+                    statusText = "ℹ️ Ведущий F7"; 
+                    hint = "Нарушения коммуникации объясняются уровнем интеллекта (равномерный дефицит).";
+                } else if (isF7 && spec === 'unclear') {
+                    suggestedCode = modOrg ? 'F84.01' : 'F84.02';
+                    status = "warn"; 
+                    statusText = "⚠️ F84.0 (неясно)"; 
+                    hint = "Недостаточно данных для исключения определяющей роли F7.";
+                } else {
+                    suggestedCode = modOrg ? 'F84.01' : 'F84.02'; 
+                    status = "success"; 
+                    statusText = "✅ F84.0"; 
+                    hint = "Критерии детского аутизма достигнуты.";
+                }
+            } else if (autism.hasAny) {
+                suggestedCode = 'F84.11'; 
+                status = "warn"; 
+                statusText = "⚠️ Атипичный (симптом)"; 
+                hint = "Неполная клиническая картина (F84.11).";
+            } else { 
+                blockTextGen = true; 
+                blockReason = "Отметьте клинические симптомы."; 
+            }
+        } 
+        else if (onset === 'over3') {
+            if (autism.isFull) { 
+                suggestedCode = 'F84.10'; 
+                status = "success"; 
+                statusText = "✅ F84.10"; 
+                hint = "Атипичность по возрасту манифестации."; 
+            }
+            else if (autism.hasAny) { 
+                suggestedCode = 'F84.12'; 
+                status = "warn"; 
+                statusText = "⚠️ F84.12"; 
+                hint = "Атипичность по возрасту и симптоматике."; 
+            }
+            else { 
+                blockTextGen = true; 
+                blockReason = "Отметьте клинические симптомы."; 
+            }
+        }
+        else if (onset === 'asperger') {
+            if (isF7) { 
+                blockTextGen = true; 
+                blockReason = "Для С. Аспергера когнитивное развитие должно быть в пределах нормы."; 
+            }
+            else if (autism.b2 > 0) { 
+                blockTextGen = true; 
+                blockReason = "Для F84.5 критерий Б2 должен быть строго равен нулю."; 
+            }
+            else if (autism.b1 >= 2 && autism.b3 >= 1) { 
+                suggestedCode = 'F84.5'; 
+                status = "success"; 
+                statusText = "✅ F84.5"; 
+                hint = "Критерии Синдрома Аспергера достигнуты."; 
+            }
+            else { 
+                blockTextGen = true; 
+                blockReason = "Не хватает критериев Б1 (≥2) или Б3 (≥1)."; 
+            }
+        }
+        else if (onset === 'hyper') {
+            const hypA = getCheckedValues('.sym-hyp-a').length;
+            const hypB = getCheckedValues('.sym-hyp-b').length;
+            const hypC = getCheckedValues('.sym-hyp-c').length;
+            if (!isF7 || (f7Lvl === 'none' || f7Lvl === 'F70')) { 
+                blockTextGen = true; 
+                blockReason = "Для F84.4 требуется умеренная/тяжелая УО (F71-F73)."; 
+            }
+            else if (hypA >= 2 && hypB >= 1 && hypC >= 3) { 
+                suggestedCode = 'F84.4'; 
+                status = "success"; 
+                statusText = "✅ F84.4"; 
+                hint = "Критерии гиперактивного расстройства с УО достигнуты."; 
+            }
+            else {
+                blockTextGen = true;
+                blockReason = "Не хватает критериев F84.4 (Активность≥2, Стереотипии≥1, Соц.сохранность≥3).";
+            }
+        }
+        else if (onset === 'rett') {
+            const rettSyms = getCheckedValues('.sym-rett').length;
+            if (rettSyms >= 2) {
+                suggestedCode = 'F84.2';
+                status = "success";
+                statusText = "✅ F84.2";
+                hint = "Критерии Синдрома Ретта подтверждены.";
+            } else {
+                blockTextGen = true;
+                blockReason = "Недостаточно отмеченных симптомов Синдрома Ретта (минимум 2).";
+            }
+        }
+        else if (onset === 'disint') {
+            const disSyms = getCheckedValues('.sym-dis').length;
+            if (disSyms >= 2) {
+                suggestedCode = 'F84.3';
+                status = "success";
+                statusText = "✅ F84.3";
+                hint = "Критерии другого дезинтегративного расстройства подтверждены.";
+            } else {
+                blockTextGen = true;
+                blockReason = "Недостаточно отмеченных признаков утраты навыков (минимум 2).";
+            }
+        }
+    }
+
+    const sel = document.getElementById('subtypeSelect');
+    if (!isManual && suggestedCode !== "none") {
+        sel.value = suggestedCode;
+    }
+    const finalCode = sel.value;
+
+    document.getElementById('resetLink').style.display = isManual ? 'inline' : 'none';
+    const suggestedOpt = sel.querySelector(`option[value="${suggestedCode}"]`);
+    document.getElementById('suggestedCodeDisplay').textContent = suggestedOpt ? suggestedOpt.text.split('—')[0].trim() : '—';
+
+    // 7. Проверка противоречий
+    const conflicts = checkConflicts(finalCode, autism, onset, f7Lvl);
+    const cCont = document.getElementById('conflictContainer');
+    if (conflicts.length > 0) {
+        cCont.style.display = 'block'; 
+        document.getElementById('conflictMessages').innerHTML = conflicts.join('<br>');
+    } else {
+        cCont.style.display = 'none';
+    }
+
+    // 8. Генерация полного клинического текста
+    let textParts = [];
+    if (finalCode !== "none" && !blockTextGen) {
+         // Заголовок обоснования
+        textParts.push(`Обоснование диагноза.`);
+        // Источники
+        let srcs = getCheckedValues('.info-src');
+        if (val('src_other')) srcs.push(val('src_other'));
+        if (srcs.length > 0) textParts.push(`Источники информации: ${srcs.join(', ')}.`);
+        
+        // Анамнез
+        if (onset === 'under3') textParts.push("Анамнез раннего развития: аномальное развитие отчетливо проявилось в возрасте до 3 лет.");
+        else if (onset === 'over3') textParts.push("Анамнез раннего развития: аномалии развития выявлены в возрасте 3 лет или старше.");
+        else if (onset === 'asperger') textParts.push("Анамнез раннего развития: отсутствует задержка речевого и общего когнитивного развития в раннем детстве.");
+        else if (onset === 'rett') textParts.push("Анамнез раннего развития: нормальное развитие в первые месяцы жизни (до 5 мес.) с последующим регрессом, замедлением роста головы и утратой целенаправленных движений рук.");
+        else if (onset === 'disint') textParts.push("Анамнез раннего развития: нормальное развитие не менее чем до 2-летнего возраста с последующей выраженной утратой ранее приобретенных навыков.");
+        else if (onset === 'hyper') textParts.push("Анамнез раннего развития: выраженная двигательная расторможенность, сочетающаяся со стереотипными паттернами поведения и интеллектуальной недостаточностью при сохранности базовой потребности в общении.");
+
+        // Интеллект
+        textParts.push(`\nУровень интеллектуального функционирования: ${isF7 ? document.querySelector(`#f7Level option[value="${f7Lvl}"]`).text : 'Клинически значимого снижения интеллекта не выявлено'}.`);
+        if (val('iqValue')) {
+            let iqStr = `Результат психометрического измерения: IQ = ${val('iqValue')} (Методика: ${val('iqMethod') || 'не указана'})`;
+            if (val('iqAge')) iqStr += `, возраст на момент обследования: ${val('iqAge')} лет.`;
+            if (getR('iqValid') === 'limited') iqStr += " Отмечаются ограничения валидности/интерпретации результата (сенсорные, речевые, поведенческие факторы).";
+            textParts.push(iqStr);
+        }
+
+        // Профиль функций
+        const profVals = profFuncs.map(f => `${f.name}: ${val(f.id)}/10`);
+        textParts.push(`\nКлиническая оценка профиля функций (0 - тяжелое нарушение, 10 - возрастная норма): ${profVals.join(', ')}.`);
+
+        // Анализ профиля
+        if (isF7 || autism.hasAny) {
+            if (profile.isDisproportionateSocialDeficit) {
+                textParts.push(`\nАнализ структуры дефицита: социальное познание (${profile.soc}) непропорционально снижено относительно других когнитивных функций (среднее остальных: ${profile.avgOthers.toFixed(1)}, диссоциация: ${profile.diff.toFixed(1)}). Данный диссоциированный паттерн объективно подтверждает качественную специфичность аутистического дефекта.`);
+            } else if (profile.isUniformDeficit) {
+                textParts.push(`\nАнализ структуры дефицита: социальное познание (${profile.soc}) снижено равномерно с другими когнитивными функциями (среднее остальных: ${profile.avgOthers.toFixed(1)}). Равномерный когнитивный дефицит типичен для первичного интеллектуального недоразвития (F7) без самостоятельного аутистического расстройства.`);
+            } else if (profile.isModerateSocialDeficit) {
+                textParts.push(`\nАнализ структуры дефицита: социальное познание (${profile.soc}) умеренно отстает от среднего уровня других сфер (${profile.avgOthers.toFixed(1)}). Требуется динамическое наблюдение.`);
+            } else {
+                textParts.push(`\nАнализ структуры дефицита: социальное познание (${profile.soc}) сохраннее или равно другим когнитивным функциям (${profile.avgOthers.toFixed(1)}), что противоречит специфическому аутистическому спектру.`);
+            }
+        }
+
+        // Дифференциальный анализ
+        if (isF7 && (finalCode.startsWith('F84.0') || finalCode.startsWith('F84.1') || finalCode === 'F7_')) {
+            textParts.push("\nДифференциально-диагностическое заключение (F7 vs F84):");
+            if (spec === 'yes') {
+                textParts.push("Выявленные социально-коммуникативные нарушения качественно специфичны и выходят за пределы того, что можно объяснить исключительно уровнем интеллектуального снижения.");
+                if (val('f7Qualitative')) textParts.push(`Качественный аутистический паттерн: ${val('f7Qualitative')}.`);
+            } else if (spec === 'no' || finalCode === 'F7_') {
+                textParts.push("Выявленные нарушения социальной адаптации и коммуникации структурно не специфичны и преимущественно обусловлены общим интеллектуальным недоразвитием пациента.");
+            } else {
+                textParts.push("В настоящий момент данных для категорического разграничения специфического аутистического расстройства и интеллектуальной недостаточности недостаточно.");
+            }
+        }
+
+        // Клинические симптомы
+        if (finalCode !== 'F7_') {
+            if (onset === 'rett') {
+                textParts.push(`\nСпецифические проявления (Синдром Ретта): ${getCheckedValues('.sym-rett').join('; ')}.`);
+            } else if (onset === 'disint') {
+                textParts.push(`\nСпецифические проявления дезинтеграции (утрата навыков): ${getCheckedValues('.sym-dis').join('; ')}.`);
+            } else if (onset === 'hyper') {
+                const hA = getCheckedValues('.sym-hyp-a').join('; ');
+                const hB = getCheckedValues('.sym-hyp-b').join('; ');
+                const hC = getCheckedValues('.sym-hyp-c').join('; ');
+                textParts.push(`\nКлиническая картина F84.4:\n— Двигательная гиперактивность: ${hA}.\n— Стереотипные паттерны: ${hB}.\n— Сохранные аспекты социального контакта: ${hC}.`);
+            } else if (autism.total > 0) {
+                textParts.push(`\nКлинические проявления:`);
+                if (autism.b1 > 0) textParts.push(`— Качественные нарушения социального взаимодействия: ${autism.b1Vals.join('; ')}.`);
+                if (autism.b2 > 0) textParts.push(`— Качественные аномалии в общении: ${autism.b2Vals.join('; ')}.`);
+                if (autism.b3 > 0) textParts.push(`— Ограниченные/стереотипные паттерны поведения и интересов: ${autism.b3Vals.join('; ')}.`);
+                textParts.push(`\nВыполнены критерии МКБ-10: Б1=${autism.b1}, Б2=${autism.b2}, Б3=${autism.b3} (Суммарно: ${autism.total}).`);
+            }
+        }
+
+        
+        // Итог (с учетом соотношения тяжести социального и общего когнитивного дефицита)
+        if (finalCode === 'F7_') {
+            textParts.push(`\nВывод: Клиническая картина не соответствует критериям общих расстройств развития (F84 исключен). Ведущим является диагноз умственной отсталости.`);
+        } else {
+            // Проверяем, является ли социальное познание наиболее нарушенной сферой (специфический аутистический профиль)
+            const isSpecificAutismProfile = profile.isDisproportionateSocialDeficit;
+            
+            if (isSpecificAutismProfile) {
+                // Специфический аутистический профиль — рубрика F84 обоснована
+                textParts.push(`\nВывод: Клиническая картина соответствует критериям диагностической рубрики: ${sel.options[sel.selectedIndex].text}. Выраженное селективное снижение социального познания относительно других когнитивных сфер подтверждает качественную специфичность выявленных нарушений.`);
+            } else {
+                // Профиль не специфичен для аутизма (социальное познание не является наиболее сниженным или снижено равномерно)
+                textParts.push(`\nВывод: Формально выявленные симптомы соответствуют критериям рубрики ${sel.options[sel.selectedIndex].text}. Однако соотношение степени выраженности отдельных нарушений (социальное познание ${profile.soc}/10 не является наиболее сниженным показателем при среднем уровне остальных сфер ${profile.avgOthers.toFixed(1)}/10) указывает на то, что социально-коммуникативные трудности носят неспецифический характер и соразмерны общему снижению когнитивного уровня. В этом случае ведущей является первичная умственная отсталость, в рамках которой страдают все сферы психической деятельности, включая способности к социальному взаимодействию и осмыслению социальных ситуаций.`);
+                if (spec === 'yes') {
+                    textParts.push(`Указанная специфичность требует дополнительного обоснования, поскольку не подтверждается профилем когнитивных функций.`);
+                }
+            }
+        }        
+
+        if (isManual) {
+            textParts.push(`(Шифр верифицирован/выбран клиницистом вручную).`);
+        }
+    }
+
+    // 9. Статусы и стили текста
+    const tArea = document.getElementById('justificationText');
+    const badge = document.getElementById('statusBadge');
+    
+    if (blockTextGen) {
+        badge.className = 'status-badge status-error'; 
+        badge.textContent = "❌ Неполные данные";
+        document.getElementById('hintText').textContent = blockReason;
+        tArea.className = 'not-verified'; 
+        tArea.value = "";
+    } else if (conflicts.length > 0) {
+        badge.className = 'status-badge status-conflict'; 
+        badge.textContent = `⚠️ Противоречия (${conflicts.length})`;
+        document.getElementById('hintText').textContent = `Обнаружены клинические противоречия в критериях.`;
+        tArea.className = 'conflict'; 
+        tArea.value = textParts.join('\n');
+    } else if (finalCode === 'F7_') {
+        badge.className = 'status-badge status-info'; 
+        badge.textContent = statusText;
+        document.getElementById('hintText').textContent = hint;
+        tArea.className = 'info-mode'; 
+        tArea.value = textParts.join('\n');
+    } else if (finalCode === 'none') {
+        badge.className = 'status-badge status-error'; 
+        badge.textContent = "❌ Шифр не выбран";
+        document.getElementById('hintText').textContent = "Выберите шифр вручную или отметьте критерии.";
+        tArea.className = 'not-verified'; 
+        tArea.value = "";
+    } else {
+        badge.className = `status-badge status-${status}`; 
+        badge.textContent = statusText;
+        document.getElementById('hintText').textContent = hint;
+        tArea.className = 'verified'; 
+        tArea.value = textParts.join('\n');
+    }
+}
+
+function onManualPick() { 
+    isManual = true; 
+    updateUI(); 
+}
+
+function resetManual() { 
+    isManual = false; 
+    updateUI(); 
+}
+
+function copyText() {
+    const tArea = document.getElementById('justificationText');
+    if(!tArea.value) return alert("Невозможно скопировать: текст обоснования пуст.");
+    navigator.clipboard.writeText(tArea.value).then(() => alert('Текст скопирован в буфер обмена.')).catch(() => {
+        tArea.select(); document.execCommand('copy'); alert('Текст скопирован.');
+    });
+}
+
+// Инициализация событий
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('input, select').forEach(el => {
+        el.addEventListener('change', () => { 
+            if (el.id !== 'subtypeSelect') {
+                // Изменение входных параметров не сбрасывает ручной выбор, но актуализирует логику
+            }
+            updateUI(); 
+        });
+    });
+    updateUI();
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации: F42 — Обсессивно-компульсивное расстройство</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; background-color: #f4f6f8; color: #1a202c; height: 100vh; overflow: hidden; }
+        
+        .main-wrapper { display: flex; height: 100vh; width: 100vw; flex-direction: row; }
+        .left-panel-container { flex: 0 0 60%; overflow-y: auto; padding: 20px; min-width: 300px; display: flex; flex-direction: column; }
+        
+        .resizer { flex: 0 0 6px; background: #cbd5e0; cursor: col-resize; transition: background 0.2s; z-index: 10; display: flex; justify-content: center; align-items: center; }
+        .resizer::after { content: "⋮"; color: #718096; font-weight: bold; font-size: 18px; }
+        .resizer:hover, .resizer:active { background: #3182ce; }
+        
+        .right-panel-container { flex: 1 1 40%; min-width: 300px; display: flex; flex-direction: column; background: white; border-left: 1px solid #e2e8f0; padding: 0; box-shadow: -2px 0 10px rgba(0,0,0,0.05); z-index: 5; }
+
+        .header-title { font-size: 26px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #3182ce; padding-bottom: 12px; margin-bottom: 20px; flex-shrink: 0; }
+        .header-title .code { color: #3182ce; }
+
+        .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; flex-shrink: 0; }
+        .panel h2 { margin-top: 0; color: #2d3748; font-size: 1.25em; border-left: 4px solid #3182ce; padding-left: 10px; margin-bottom: 15px; }
+        .panel h3 { font-size: 1.1em; color: #4a5568; margin-top: 15px; margin-bottom: 10px; }
+
+        label { display: flex; align-items: flex-start; margin: 5px 0; cursor: pointer; font-weight: 400; line-height: 1.4; font-size: 0.95em; }
+        label strong { color: #2d3748; margin-right: 5px; }
+        input[type="checkbox"], input[type="radio"] { margin-right: 10px; cursor: pointer; width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+        input[type="number"], input[type="text"] { padding: 6px; border: 1px solid #cbd5e0; border-radius: 4px; width: 100%; margin-top: 5px; }
+
+        .subgroup { margin-left: 10px; padding-left: 12px; border-left: 3px solid #bee3f8; margin-bottom: 15px; }
+        .cat-label { font-weight: 600; color: #2d3748; margin: 10px 0 6px 0; font-size: 0.95em; }
+
+        select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+        select:focus { outline: 2px solid #3182ce; }
+
+        .modifier-block { background: #fdf2e9; padding: 12px; border: 1px solid #fbd38d; border-radius: 6px; margin-bottom: 15px; }
+        
+        .right-header { padding: 15px 20px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+        .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+        .status-badge { padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+        .status-error { background: #fed7d7; color: #9b2c2c; }
+        .status-success { background: #c6f6d5; color: #22543d; }
+        .status-warn { background: #feebc8; color: #7b341e; }
+        .status-conflict { background: #fed7d7; color: #9b2c2c; }
+        .status-info { background: #e2e8f0; color: #2d3748; }
+        
+        .textarea-container { flex: 1; padding: 20px; display: flex; flex-direction: column; overflow: hidden; }
+        textarea { flex: 1; width: 100%; padding: 14px; border-radius: 6px; font-size: 14px; line-height: 1.5; font-family: inherit; resize: none; border: 2px solid #cbd5e0; transition: all 0.3s ease; }
+        textarea.not-verified { background-color: #fff0f2; border-color: #fc8181; color: #742a2a; }
+        textarea.verified { background-color: #f0fff4; border-color: #68d391; color: #22543d; }
+        textarea.conflict { background-color: #fff5f5; border-color: #fc8181; color: #742a2a; }
+        textarea.info-mode { background-color: #f7fafc; border-color: #a0aec0; color: #2d3748; }
+
+        .copy-btn { width: 100%; padding: 12px; background: #3182ce; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 15px; transition: background 0.2s; }
+        .copy-btn:hover { background: #2b6cb0; }
+
+        .auto-suggest { font-size: 0.95em; font-weight: bold; background: #ebf8ff; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; border: 1px solid #90cdf4; color: #2b6cb0; }
+        .auto-suggest .picked { color: #1a365d; }
+        .reset-link { display: none; margin-left: 10px; font-size: 0.85em; color: #2b6cb0; text-decoration: underline; cursor: pointer; }
+
+        .counter-pill { display:inline-block; padding:2px 10px; border-radius:12px; background:#edf2f7; color:#2d3748; font-size:0.85em; font-weight:600; margin-left:6px; }
+        .counter-pill.ok { background:#c6f6d5; color:#22543d; }
+        .counter-pill.bad { background:#fed7d7; color:#9b2c2c; }
+
+        .profile-warning { border-radius: 6px; padding: 10px; margin-top: 10px; font-size: 0.9em; display: none; font-weight: bold; }
+        .profile-warning.success { background: #f0fff4; border: 2px solid #68d391; color: #22543d; display: block; }
+        .profile-warning.warning { background: #fffff0; border: 2px solid #ecc94b; color: #7b5a0b; display: block; }
+        .profile-warning.danger { background: #fff5f5; border: 2px solid #fc8181; color: #9b2c2c; display: block; }
+
+        @media (max-width: 768px) {
+            .main-wrapper { flex-direction: column; overflow-y: auto; height: auto; }
+            .left-panel-container { flex: none; width: 100%; overflow-y: visible; min-width: auto; padding-bottom: 20px;}
+            .resizer { height: 12px; width: 100%; cursor: row-resize; flex: 0 0 12px; }
+            .resizer::after { content: "⋯"; display: block; line-height: 8px; }
+            .right-panel-container { flex: none; width: 100%; height: 600px; min-width: auto; position: static; border-left: none; border-top: 1px solid #e2e8f0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="left-panel-container" id="leftPanel">
+        <div class="header-title">
+            <span class="code">F42</span> — Обсессивно-компульсивное расстройство
+        </div>
+        
+        <div style="background: #ebf8ff; padding: 10px; border-left: 4px solid #3182ce; margin-bottom: 20px; font-size: 0.9em;">
+            <strong>Основной принцип:</strong> Обсессии и компульсии должны восприниматься как собственные мысли и действия, вызывать дистресс и сопротивление, а также не приносить удовольствия. Необходимо исключить психотическую и аффективную патологию.
+        </div>
+
+        <!-- 1. Источники -->
+        <div class="panel">
+            <h2>1. Источники информации</h2>
+            <div class="subgroup">
+                <label><input type="checkbox" class="info-src" value="сведения пациента" onchange="updateUI()"> Сведения пациента</label>
+                <label><input type="checkbox" class="info-src" value="сведения родителей/законных представителей" onchange="updateUI()"> Сведения родителей/законных представителей</label>
+                <label><input type="checkbox" class="info-src" value="медицинская документация" onchange="updateUI()"> Медицинская документация</label>
+                <label><input type="checkbox" class="info-src" value="данные непосредственного клинического наблюдения" onchange="updateUI()"> Данные непосредственного клинического наблюдения</label>
+                <label><input type="checkbox" class="info-src" value="данные психологического обследования" onchange="updateUI()"> Данные психологического обследования</label>
+                <label><input type="checkbox" class="info-src" value="данные логопедического/дефектологического обследования" onchange="updateUI()"> Данные логопедического/дефектологического обследования</label>
+                <label>Другое: <input type="text" id="src_other" oninput="updateUI()" placeholder="Впишите источник..."></label>
+            </div>
+        </div>
+
+        <!-- 2. Анамнез и длительность -->
+        <div class="panel">
+            <h2>2. Анамнез и длительность (Критерий А)</h2>
+            <div class="subgroup" style="border-left-color: #ecc94b;">
+                <label><input type="radio" name="duration" value="over2weeks" onchange="updateUI()"> <strong>≥ 2 недель:</strong> Симптомы присутствуют в большинстве дней на протяжении как минимум двухнедельного периода.</label>
+                <label><input type="radio" name="duration" value="under2weeks" onchange="updateUI()"> <strong>&lt; 2 недель:</strong> Длительность симптомов менее двух недель.</label>
+            </div>
+        </div>
+
+        <!-- 3. Обсессии и компульсии -->
+        <div class="panel">
+            <h2>3. Характеристики обсессий и компульсий (Критерий Б) <span id="bCounter" class="counter-pill">0/4</span></h2>
+            <div style="font-size:0.85em; color:#718096; margin-bottom:12px;">
+                Все четыре признака должны присутствовать для постановки диагноза F42.
+            </div>
+
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-b1" value="обсессии и компульсии воспринимаются как возникшие в собственном разуме, не навязаны извне" onchange="updateUI()">
+                    <strong>Б.1.</strong> Обсессии и компульсии воспринимаются как возникшие в собственном разуме, не навязаны извне.</label>
+                <label><input type="checkbox" class="sym-b2" value="обсессии/компульсии повторяются и субъективно неприятны; минимум одна воспринимается как чрезмерная или бессмысленная" onchange="updateUI()">
+                    <strong>Б.2.</strong> Обсессии/компульсии повторяются и субъективно неприятны; минимум одна воспринимается как чрезмерная или бессмысленная.</label>
+                <label><input type="checkbox" class="sym-b3" value="пациент пытается противостоять обсессиям/компульсиям; как минимум одна попытка сопротивления оказалась безуспешной" onchange="updateUI()">
+                    <strong>Б.3.</strong> Пациент пытается противостоять обсессиям/компульсиям; как минимум одна попытка сопротивления оказалась безуспешной.</label>
+                <label><input type="checkbox" class="sym-b4" value="осуществление компульсивных актов и обсессивные мысли сами по себе не вызывают приятных ощущений (только временное облегчение тревоги)" onchange="updateUI()">
+                    <strong>Б.4.</strong> Осуществление компульсивных актов и обсессивные мысли сами по себе не вызывают приятных ощущений (только временное облегчение тревоги).</label>
+            </div>
+        </div>
+
+        <!-- 4. Дистресс и нарушение функционирования -->
+        <div class="panel">
+            <h2>4. Дистресс и нарушение функционирования (Критерий В)</h2>
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-v" value="обсессии/компульсии вызывают выраженный дистресс" onchange="updateUI()"> Обсессии/компульсии вызывают выраженный дистресс.</label>
+                <label><input type="checkbox" class="sym-v" value="обсессии/компульсии мешают социальной или индивидуальной деятельности" onchange="updateUI()"> Обсессии/компульсии мешают социальной или индивидуальной деятельности.</label>
+                <label><input type="checkbox" class="sym-v" value="симптомы занимают более 1 часа в день" onchange="updateUI()"> Симптомы занимают более 1 часа в день (клинически значимый уровень).</label>
+            </div>
+        </div>
+
+        <!-- 5. Исключение других расстройств -->
+        <div class="panel">
+            <h2>5. Исключение других расстройств (Критерий Г)</h2>
+            <div class="subgroup" style="border-left-color: #fc8181;">
+                <label><input type="checkbox" id="excl_psychosis" onchange="updateUI()"> <strong>Исключить:</strong> Обсессии/компульсии не являются результатом шизофрении или связанных расстройств (F20–F29).</label>
+                <label><input type="checkbox" id="excl_mood" onchange="updateUI()"> <strong>Исключить:</strong> Обсессии/компульсии не являются результатом аффективных расстройств настроения (F30–F39).</label>
+            </div>
+            <div class="modifier-block">
+                <label><input type="checkbox" id="mod_tics" onchange="updateUI()"> Установлено коморбидное тикозное расстройство (например, синдром Туретта).</label>
+            </div>
+        </div>
+
+        <!-- 6. Клиническая структура симптомов (для подтипа) -->
+        <div class="panel">
+            <h2>6. Клиническая структура симптомов (для выбора подтипа)</h2>
+            <div style="font-size:0.85em; color:#718096; margin-bottom:12px;">
+                Оцените, что преобладает в клинической картине. Это определит рекомендуемый подтип F42.x.
+            </div>
+
+            <div class="cat-label">Преобладание обсессий (мыслей, размышлений)</div>
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-f420" value="доминируют повторяющиеся идеи, образы или побуждения" onchange="updateUI()"> Доминируют повторяющиеся идеи, образы или побуждения.</label>
+                <label><input type="checkbox" class="sym-f420" value="мысли принимают форму бесконечных, безрезультатных размышлений («умственная жвачка»)" onchange="updateUI()"> Мысли принимают форму бесконечных, безрезультатных размышлений («умственная жвачка»).</label>
+                <label><input type="checkbox" class="sym-f420" value="неспособность принять даже тривиальное повседневное решение из-за бесконечного взвешивания альтернатив" onchange="updateUI()"> Неспособность принять даже тривиальное повседневное решение из-за бесконечного взвешивания альтернатив.</label>
+            </div>
+
+            <div class="cat-label">Преобладание компульсий (ритуалов)</div>
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-f421" value="преобладают стереотипные, повторяющиеся действия или ритуалы" onchange="updateUI()"> Преобладают стереотипные, повторяющиеся действия или ритуалы.</label>
+                <label><input type="checkbox" class="sym-f421" value="ритуалы связаны с избыточной чистотой (многократное мытьё рук)" onchange="updateUI()"> Ритуалы связаны с избыточной чистотой (многократное мытьё рук).</label>
+                <label><input type="checkbox" class="sym-f421" value="ритуалы связаны с непрерывным контролем (проверка замков, утюга, газа)" onchange="updateUI()"> Ритуалы связаны с непрерывным контролем (проверка замков, утюга, газа).</label>
+                <label><input type="checkbox" class="sym-f421" value="ритуалы связаны со строгим упорядочением предметов" onchange="updateUI()"> Ритуалы связаны со строгим упорядочением предметов.</label>
+                <label><input type="checkbox" class="sym-f421" value="ритуалы совершаются как символическая попытка предотвратить опасную ситуацию, а не ради удовольствия" onchange="updateUI()"> Ритуалы совершаются как символическая попытка предотвратить опасную ситуацию, а не ради удовольствия.</label>
+            </div>
+
+            <div class="cat-label">Смешанная картина</div>
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-f422" value="выраженное сочетание обсессий и компульсий примерно с одинаковой интенсивностью" onchange="updateUI()"> Выраженное сочетание обсессий и компульсий примерно с одинаковой интенсивностью.</label>
+                <label><input type="checkbox" class="sym-f422" value="мыслительный цикл (сомнения, пугающие образы) напрямую подкрепляется повторяющимися действиями" onchange="updateUI()"> Мыслительный цикл (сомнения, пугающие образы) напрямую подкрепляется повторяющимися действиями.</label>
+            </div>
+
+            <div class="cat-label">Атипичная картина / недостаточно данных</div>
+            <div class="subgroup">
+                <label><input type="checkbox" class="sym-atypical" value="картина обсессивно-компульсивного спектра не укладывается в рамки чисто обсессивных, чисто компульсивных или смешанных проявлений" onchange="updateUI()"> Картина ОКС-спектра не укладывается в рамки классических категорий.</label>
+                <label><input type="checkbox" class="sym-atypical" value="имеются явные признаки ОКР, но недостаточно данных для определения преобладания мыслей или действий" onchange="updateUI()"> Имеются явные признаки ОКР, но недостаточно данных для определения преобладания мыслей или действий.</label>
+            </div>
+        </div>
+
+        <!-- 7. Выбор шифра -->
+        <div class="panel" style="background: #ebf8ff; border-color: #90cdf4;">
+            <h2 style="color: #2b6cb0;">7. Выбор шифра</h2>
+            <div class="auto-suggest">
+                🤖 Авто-предложение: <span class="picked" id="suggestedCodeDisplay">—</span>
+                <a class="reset-link" id="resetLink" onclick="resetManual()">[вернуть авто-выбор]</a>
+            </div>
+            <select id="subtypeSelect" onchange="onManualPick()">
+                <option value="none">-- Выберите шифр --</option>
+                <option value="F42.0">F42.0 — Преимущественно навязчивые мысли или размышления («умственная жвачка»)</option>
+                <option value="F42.1">F42.1 — Преимущественно компульсивное действие (навязчивые ритуалы)</option>
+                <option value="F42.2">F42.2 — Смешанные навязчивые мысли и действия</option>
+                <option value="F42.8">F42.8 — Другие обсессивно-компульсивные расстройства</option>
+                <option value="F42.9">F42.9 — Обсессивно-компульсивное расстройство неуточненное</option>
+            </select>
+        </div>
+
+        <!-- 8. Шкала Йеля-Брауна (Y-BOCS) -->
+        <div class="panel" style="border-color: #a0aec0;">
+            <details id="ybocsDetails" style="cursor: pointer;">
+                <summary style="font-weight: 700; color: #2d3748; font-size: 1.1em; outline: none;">
+                    8. Оценка тяжести по шкале Йеля-Брауна (Y-BOCS) ▸
+                </summary>
+                <div style="margin-top: 15px; font-size: 0.9em; color: #4a5568;">
+                    <p style="margin-bottom: 12px;">
+                        Шкала предназначена для оценки <strong>тяжести</strong> симптомов ОКР, а не для постановки диагноза.
+                        Оцените каждый пункт за последнюю неделю по шкале от 0 до 4.
+                    </p>
+                    
+                    <div id="ybocsItems">
+                        <!-- Генерируется JS -->
+                    </div>
+                    
+                    <div style="margin-top: 15px; padding: 12px; background: #f7fafc; border-radius: 6px; border: 1px solid #e2e8f0;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                            <span>Сумма обсессий (пункты 1–5):</span>
+                            <strong id="ybocsObsScore">0</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                            <span>Сумма компульсий (пункты 6–10):</span>
+                            <strong id="ybocsCompScore">0</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; border-top: 2px solid #cbd5e0; padding-top: 6px; margin-top: 6px;">
+                            <span><strong>Общий балл Y-BOCS:</strong></span>
+                            <strong id="ybocsTotalScore" style="font-size: 1.2em; color: #2b6cb0;">0</strong>
+                        </div>
+                        <div id="ybocsInterpretation" style="margin-top: 10px; padding: 8px; border-radius: 4px; font-weight: bold; display: none;">
+                            <!-- Интерпретация -->
+                        </div>
+                    </div>
+                    
+                    <button onclick="resetYbocs()" style="margin-top: 12px; padding: 6px 12px; background: #edf2f7; border: 1px solid #cbd5e0; border-radius: 4px; cursor: pointer; font-size: 0.85em;">
+                        Сбросить шкалу
+                    </button>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <div class="resizer" id="dragMe"></div>
+
+    <div class="right-panel-container" id="rightPanel">
+        <div class="right-header">
+            <div class="status-row">
+                <span id="statusBadge" class="status-badge status-error">Ожидание ввода</span>
+            </div>
+            <div id="hintText" style="font-size:13px; color:#4a5568; font-weight:bold;">Укажите источники, длительность и симптомы.</div>
+            
+            <div id="conflictContainer" style="margin-top: 10px; display: none; max-height:150px; overflow-y:auto;">
+                <div style="background: #fff5f5; border: 1px solid #fc8181; border-radius: 4px; padding: 8px; color: #9b2c2c; font-size:0.85em;">
+                    <div style="font-weight: bold;">⚠️ Обнаружены противоречия:</div>
+                    <div id="conflictMessages" style="white-space: pre-line; margin-top: 5px;"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="textarea-container">
+            <textarea id="justificationText" class="not-verified" readonly placeholder="Текст обоснования формируется автоматически..."></textarea>
+            <button class="copy-btn" onclick="copyText()">📋 Скопировать обоснование</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// === Resizer ===
+const resizer = document.getElementById('dragMe');
+const leftSide = document.getElementById('leftPanel');
+let x = 0, y = 0, leftWidth = 0, leftHeight = 0, isResizing = false;
+
+const mouseMoveHandler = function(e) {
+    if (!isResizing) return;
+    if (window.innerWidth <= 768) {
+        const dy = e.clientY - y;
+        const newHeight = ((leftHeight + dy) * 100) / resizer.parentNode.getBoundingClientRect().height;
+        if (newHeight > 10 && newHeight < 90) leftSide.style.flex = `0 0 ${newHeight}%`;
+    } else {
+        const dx = e.clientX - x;
+        const newWidth = ((leftWidth + dx) * 100) / resizer.parentNode.getBoundingClientRect().width;
+        if (newWidth > 15 && newWidth < 85) leftSide.style.flex = `0 0 ${newWidth}%`;
+    }
+};
+const mouseUpHandler = function() {
+    isResizing = false;
+    document.removeEventListener('mousemove', mouseMoveHandler);
+    document.removeEventListener('mouseup', mouseUpHandler);
+    document.body.style.cursor = 'default';
+};
+resizer.addEventListener('mousedown', function(e) {
+    isResizing = true;
+    x = e.clientX; y = e.clientY;
+    leftWidth = leftSide.getBoundingClientRect().width; leftHeight = leftSide.getBoundingClientRect().height;
+    document.addEventListener('mousemove', mouseMoveHandler); document.addEventListener('mouseup', mouseUpHandler);
+    document.body.style.cursor = window.innerWidth <= 768 ? 'row-resize' : 'col-resize';
+});
+
+// === Вспомогательные функции ===
+let isManual = false;
+function getR(name) { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : null; }
+function chk(id)    { const el = document.getElementById(id); return el ? el.checked : false; }
+function val(id)    { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function getCheckedValues(sel) { return Array.from(document.querySelectorAll(sel + ':checked')).map(n => n.value); }
+
+function setCounter(id, count, need) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = count + '/' + need;
+    el.classList.remove('ok','bad');
+    if (count >= need) el.classList.add('ok');
+    else if (count > 0) el.classList.add('bad');
+}
+
+function getOCDCriteria() {
+    const b1 = getCheckedValues('.sym-b1').length;
+    const b2 = getCheckedValues('.sym-b2').length;
+    const b3 = getCheckedValues('.sym-b3').length;
+    const b4 = getCheckedValues('.sym-b4').length;
+    const v = getCheckedValues('.sym-v').length;
+    return {
+        b1, b2, b3, b4, v,
+        allB: (b1 >= 1 && b2 >= 1 && b3 >= 1 && b4 >= 1),
+        anyB: (b1 + b2 + b3 + b4) > 0,
+        hasDistress: v > 0
+    };
+}
+
+function getSubtypeProfile() {
+    const f420 = getCheckedValues('.sym-f420').length;
+    const f421 = getCheckedValues('.sym-f421').length;
+    const f422 = getCheckedValues('.sym-f422').length;
+    const atypical = getCheckedValues('.sym-atypical').length;
+    return { f420, f421, f422, atypical };
+}
+
+function checkYbocsConsistency(ocd) {
+    const warnings = [];
+    const yb = getYbocsScore();
+    if (yb.answered < 10) return warnings;
+    if (yb.total <= 7 && ocd.hasDistress) {
+        warnings.push(`• Несоответствие Y-BOCS и Критерия В: общий балл Y-BOCS = ${yb.total} (субклинический уровень), однако отмечен клинически значимый дистресс/нарушение функционирования (Критерий В). Субклинический балл не предполагает выраженного дистресса.`);
+    }
+    if (yb.total >= 16 && !ocd.hasDistress) {
+        warnings.push(`• Несоответствие Y-BOCS и Критерия В: общий балл Y-BOCS = ${yb.total} (умеренная степень и выше), однако Критерий В (дистресс/нарушение функционирования) не отмечен. При такой тяжести симптоматика обычно вызывает значимый дистресс.`);
+    }
+    return warnings;
+}
+
+function checkConflicts(manualCode, ocd, duration) {
+    const conflicts = [];
+    const ybWarnings = checkYbocsConsistency(ocd);
+    conflicts.push(...ybWarnings);
+    if (manualCode === 'none' || !isManual) return conflicts;
+    
+    const exclPsychosis = chk('excl_psychosis');
+    const exclMood = chk('excl_mood');
+    
+    if (duration !== 'over2weeks') {
+        conflicts.push('• Для F42 требуется длительность симптомов не менее 2 недель в большинстве дней (Критерий А не выполнен).');
+    }
+    if (!ocd.allB) {
+        const missing = [];
+        if (ocd.b1 === 0) missing.push('Б.1');
+        if (ocd.b2 === 0) missing.push('Б.2');
+        if (ocd.b3 === 0) missing.push('Б.3');
+        if (ocd.b4 === 0) missing.push('Б.4');
+        conflicts.push(`• Для F42 требуется наличие всех четырёх признаков Критерия Б. Не отмечены: ${missing.join(', ')}.`);
+    }
+    if (!ocd.hasDistress) {
+        conflicts.push('• Для F42 требуется наличие дистресса или нарушения функционирования (Критерий В не выполнен).');
+    }
+    if (!exclPsychosis) {
+        conflicts.push('• Не подтверждено исключение шизофрении и расстройств спектра F20–F29.');
+    }
+    if (!exclMood) {
+        conflicts.push('• Не подтверждено исключение аффективных расстройств (F30–F39).');
+    }
+    const subtype = getSubtypeProfile();
+    if (manualCode === 'F42.0') {
+        if (subtype.f421 > subtype.f420 && subtype.f420 === 0) conflicts.push('• Для F42.0 (преимущественно обсессии) отмечено преобладание компульсий. Рассмотрите F42.1 или F42.2.');
+        if (subtype.f422 > 0 && subtype.f420 === 0) conflicts.push('• Отмечена смешанная картина, но выбран F42.0. Рассмотрите F42.2.');
+    }
+    if (manualCode === 'F42.1') {
+        if (subtype.f420 > subtype.f421 && subtype.f421 === 0) conflicts.push('• Для F42.1 (преимущественно компульсии) отмечено преобладание обсессий. Рассмотрите F42.0 или F42.2.');
+        if (subtype.f422 > 0 && subtype.f421 === 0) conflicts.push('• Отмечена смешанная картина, но выбран F42.1. Рассмотрите F42.2.');
+    }
+    if (manualCode === 'F42.2') {
+        if (subtype.f420 > 0 && subtype.f421 === 0) conflicts.push('• Для F42.2 (смешанный) не отмечены компульсии, только обсессии. Рассмотрите F42.0.');
+        if (subtype.f421 > 0 && subtype.f420 === 0) conflicts.push('• Для F42.2 (смешанный) не отмечены обсессии, только компульсии. Рассмотрите F42.1.');
+    }
+    if (manualCode === 'F42.8') {
+        if (subtype.atypical === 0) conflicts.push('• Для F42.8 (другие) требуется указание на атипичную картину, не укладывающуюся в классические подтипы.');
+    }
+    if (manualCode === 'F42.9') {
+        if (subtype.atypical === 0 && subtype.f420 > 0 && subtype.f421 > 0) conflicts.push('• Для F42.9 (неуточненное) обычно требуется недостаток данных. При наличии достаточной структуры рассмотрите F42.0–F42.2.');
+    }
+    return conflicts;
+}
+
+function suggestSubtype() {
+    const subtype = getSubtypeProfile();
+    if (subtype.atypical > 0 && subtype.f420 === 0 && subtype.f421 === 0 && subtype.f422 === 0) return 'F42.8';
+    if (subtype.f422 > 0 && subtype.f420 > 0 && subtype.f421 > 0) return 'F42.2';
+    if (subtype.f420 > 0 && subtype.f421 === 0 && subtype.f422 === 0) return 'F42.0';
+    if (subtype.f421 > 0 && subtype.f420 === 0 && subtype.f422 === 0) return 'F42.1';
+    if (subtype.f420 > 0 && subtype.f421 > 0) return 'F42.2';
+    return 'F42.9';
+}
+
+// === Склонение источников в родительном падеже ===
+function getSourcesGenitive() {
+    const map = {
+        'сведения пациента': 'сведений пациента',
+        'сведения родителей/законных представителей': 'сведений родителей/законных представителей',
+        'медицинская документация': 'медицинской документации',
+        'данные непосредственного клинического наблюдения': 'данных непосредственного клинического наблюдения',
+        'данные психологического обследования': 'данных психологического обследования',
+        'данные логопедического/дефектологического обследования': 'данных логопедического/дефектологического обследования'
+    };
+    const selected = getCheckedValues('.info-src').map(v => map[v] || v);
+    const other = val('src_other');
+    if (other) selected.push(other);
+    return selected;
+}
+
+// === Основной updateUI ===
+function updateUI() {
+    const duration = getR('duration');
+    const ocd = getOCDCriteria();
+    const exclPsychosis = chk('excl_psychosis');
+    const exclMood = chk('excl_mood');
+    const modTics = chk('mod_tics');
+    const subtype = getSubtypeProfile();
+    
+    setCounter('bCounter', ocd.b1 + ocd.b2 + ocd.b3 + ocd.b4, 4);
+
+    let suggestedCode = "none";
+    let status = "error";
+    let statusText = "Критерии не достигнуты";
+    let hint = "Заполните все обязательные критерии.";
+    let blockTextGen = false;
+    let blockReason = "";
+
+    if (!duration) {
+        blockTextGen = true;
+        blockReason = "Укажите длительность расстройства (Критерий А).";
+    } else if (duration !== 'over2weeks') {
+        blockTextGen = true;
+        blockReason = "Для F42 требуется длительность не менее 2 недель (Критерий А не выполнен).";
+    } else if (!ocd.allB) {
+        blockTextGen = true;
+        blockReason = "Для F42 требуется наличие всех четырёх признаков Критерия Б.";
+    } else if (!ocd.hasDistress) {
+        blockTextGen = true;
+        blockReason = "Отметьте наличие дистресса или нарушения функционирования (Критерий В).";
+    } else if (!exclPsychosis || !exclMood) {
+        blockTextGen = true;
+        blockReason = "Необходимо подтвердить исключение психотических и аффективных расстройств (Критерий Г).";
+    } else {
+        suggestedCode = suggestSubtype();
+        status = "success";
+        statusText = "✅ Критерии F42 выполнены";
+        hint = "Подтип определён на основе клинической структуры. При необходимости скорректируйте вручную.";
+    }
+
+    const sel = document.getElementById('subtypeSelect');
+    if (!isManual && suggestedCode !== "none") sel.value = suggestedCode;
+    const finalCode = sel.value;
+
+    document.getElementById('resetLink').style.display = isManual ? 'inline' : 'none';
+    const suggestedOpt = sel.querySelector(`option[value="${suggestedCode}"]`);
+    document.getElementById('suggestedCodeDisplay').textContent = suggestedOpt ? suggestedOpt.text.split('—')[0].trim() : '—';
+
+    const conflicts = checkConflicts(finalCode, ocd, duration);
+    const cCont = document.getElementById('conflictContainer');
+    if (conflicts.length > 0) {
+        cCont.style.display = 'block';
+        document.getElementById('conflictMessages').innerHTML = conflicts.join('<br>');
+    } else {
+        cCont.style.display = 'none';
+    }
+
+    // === Генерация литературного текста обоснования ===
+    let textParts = [];
+    if (finalCode !== "none" && !blockTextGen) {
+        const subtypeText = sel.options[sel.selectedIndex].text;
+        const subtypeFull = subtypeText;
+        
+        // 1. Вводная фраза с источниками в родительном падеже
+        const srcGen = getSourcesGenitive();
+        let intro = "На основании ";
+        if (srcGen.length > 0) {
+            intro += srcGen.join(', ');
+        } else {
+            intro += "клинического обследования";
+        }
+        intro += " установлено следующее.";
+        textParts.push(intro);
+        
+        // 2. Анамнез
+        textParts.push("Анамнестически обсессивно-компульсивная симптоматика присутствует в большинстве дней на протяжении не менее двух недель, что соответствует критерию А диагностических указаний МКБ-10.");
+        
+        // 3. Симптомы критерия Б
+        const b1v = getCheckedValues('.sym-b1');
+        const b2v = getCheckedValues('.sym-b2');
+        const b3v = getCheckedValues('.sym-b3');
+        const b4v = getCheckedValues('.sym-b4');
+        let bList = [];
+        if (b1v.length) bList.push("обсессии и компульсии воспринимаются как возникшие в собственном разуме и не навязаны извне");
+        if (b2v.length) bList.push("они повторяются и субъективно неприятны, причём как минимум одна воспринимается как чрезмерная или бессмысленная");
+        if (b3v.length) bList.push("пациент пытается им противостоять, однако как минимум одна попытка сопротивления оказывается безуспешной");
+        if (b4v.length) bList.push("осуществление компульсивных актов и обсессивные мысли сами по себе не вызывают приятных ощущений, а дают лишь временное облегчение тревоги");
+        if (bList.length > 0) {
+            textParts.push("В клинической картине выявлена следующая совокупность признаков критерия Б: " + bList.join("; ") + ".");
+        }
+        
+        // 4. Критерий В
+        const vv = getCheckedValues('.sym-v');
+        if (vv.length) {
+            textParts.push("Указанная симптоматика сопровождается клинически значимыми последствиями: " + vv.join("; ") + ", что соответствует критерию В.");
+        }
+        
+        // 5. Критерий Г
+        let exclParts = [];
+        if (exclPsychosis) exclParts.push("не являются результатом шизофрении или расстройств спектра F20-F29");
+        if (exclMood) exclParts.push("не являются результатом аффективных расстройств F30-F39");
+        if (exclParts.length > 0) {
+            textParts.push("Дифференциально-диагностически подтверждено, что обсессии и компульсии " + exclParts.join(" и ") + ", что соответствует критерию Г.");
+        }
+        
+        // 6. Коморбидность
+        if (modTics) {
+            textParts.push("Дополнительно установлено коморбидное тикозное расстройство, например синдром Туретта, что не исключает основного диагноза.");
+        }
+        
+        // 7. Клиническая структура (логично, без дублирования)
+        let structParts = [];
+        const hasObs = subtype.f420 > 0;
+        const hasComp = subtype.f421 > 0;
+        const hasMixed = subtype.f422 > 0;
+
+        if (hasObs && hasComp) {
+            // Если есть и обсессии, и компульсии - говорим о наличии, а не о преобладании
+            structParts.push("признаки наличия обсессий: " + getCheckedValues('.sym-f420').join('; '));
+            structParts.push("признаки наличия компульсий: " + getCheckedValues('.sym-f421').join('; '));
+        } else if (hasObs) {
+            structParts.push("признаки преобладания обсессий: " + getCheckedValues('.sym-f420').join('; '));
+        } else if (hasComp) {
+            structParts.push("признаки преобладания компульсий: " + getCheckedValues('.sym-f421').join('; '));
+        }
+
+        if (hasMixed) {
+            // Если смешанная картина отмечена, но обсессии и компульсии уже описаны - не дублируем общий тезис
+            if (hasObs && hasComp) {
+                structParts.push("клиническая картина приобретает смешанный характер: " + getCheckedValues('.sym-f422').join('; '));
+            } else {
+                structParts.push("признаки смешанной картины: " + getCheckedValues('.sym-f422').join('; '));
+            }
+        }
+        if (subtype.atypical > 0) {
+            structParts.push("атипичные проявления или недостаточные данные: " + getCheckedValues('.sym-atypical').join('; '));
+        }
+        if (structParts.length > 0) {
+            textParts.push("Анализ клинической структуры симптомов показал " + structParts.join("; ") + ".");
+        }
+        
+        // 8. Характеристика подтипа (без дословного дублирования структуры)
+        if (finalCode === 'F42.0') {
+            textParts.push("Клиническая картина характеризуется преимущественно навязчивыми мыслями и размышлениями по типу умственной жвачки, то есть бесконечным рассмотрением альтернатив и неспособностью принять даже тривиальное повседневное решение. Пациент безуспешно пытается сопротивляться этим мыслям, что усиливает внутреннее напряжение.");
+        } else if (finalCode === 'F42.1') {
+            textParts.push("Клиническая картина характеризуется преимущественно компульсивными действиями, то есть навязчивыми ритуалами: избыточным соблюдением чистоты, непрерывным контролем или строгим упорядочением. Ритуалы совершаются не ради удовольствия, а как символическая попытка предотвратить потенциально опасную ситуацию или снизить острую тревогу.");
+        } else if (finalCode === 'F42.2') {
+            // Не повторяем дословно «выраженное сочетание обсессий и компульсий», а развиваем мысль
+            textParts.push("Навязчивые мысли и компульсивные ритуалы представлены в клинической картине с сопоставимой интенсивностью. Мыслительный цикл, включающий сомнения и пугающие образы, напрямую подкрепляется повторяющимися физическими или ментальными действиями, что замыкает патологический круг и поддерживает тревогу.");
+        } else if (finalCode === 'F42.8') {
+            textParts.push("Клиническая картина относится к обсессивно-компульсивному спектру, но не укладывается в рамки классических категорий чисто обсессивных, чисто компульсивных или смешанных проявлений, например соответствует специфическим вариантам расстройств привычек и влечений.");
+        } else if (finalCode === 'F42.9') {
+            textParts.push("Имеются явные признаки обсессивно-компульсивного расстройства, однако недостаточно данных для точного определения преобладания мыслей или действий, либо информация о структуре симптомов неполная.");
+        }
+        
+        // 9. Y-BOCS
+        const yb = getYbocsScore();
+        if (yb.answered === 10) {
+            let sev = '';
+            if (yb.total <= 7) sev = 'субклиническому уровню';
+            else if (yb.total <= 15) sev = 'легкой степени';
+            else if (yb.total <= 23) sev = 'умеренной степени';
+            else if (yb.total <= 31) sev = 'тяжелой степени';
+            else sev = 'крайне тяжелой степени';
+            textParts.push(`Тяжесть состояния по шкале Йеля-Брауна Y-BOCS оценена в ${yb.total} баллов, что соответствует ${sev} (обсессии ${yb.obs}, компульсии ${yb.comp}).`);
+        } else {
+            textParts.push("Для оценки тяжести может использоваться шкала Йеля-Брауна Y-BOCS, где 0-7 баллов соответствуют субклиническому уровню, 8-15 легкой степени, 16-23 умеренной, 24-31 тяжелой, 32-40 крайне тяжелой.");
+        }
+        
+        // 10. Итоговый вывод
+        textParts.push(`На основании изложенного установлен клинический диагноз: Обсессивно-компульсивное расстройство, ${subtypeFull}.`);
+        
+        if (isManual) {
+            textParts.push("Шифр выбран и верифицирован клиницистом вручную.");
+        }
+    }
+
+    const tArea = document.getElementById('justificationText');
+    const badge = document.getElementById('statusBadge');
+    
+    if (blockTextGen) {
+        badge.className = 'status-badge status-error';
+        badge.textContent = "❌ Неполные данные";
+        document.getElementById('hintText').textContent = blockReason;
+        tArea.className = 'not-verified';
+        tArea.value = "";
+    } else if (conflicts.length > 0) {
+        badge.className = 'status-badge status-conflict';
+        badge.textContent = `⚠️ Противоречия (${conflicts.length})`;
+        document.getElementById('hintText').textContent = "Обнаружены клинические противоречия.";
+        tArea.className = 'conflict';
+        tArea.value = textParts.join('\n');
+    } else if (finalCode === 'none') {
+        badge.className = 'status-badge status-error';
+        badge.textContent = "❌ Шифр не выбран";
+        document.getElementById('hintText').textContent = "Выберите шифр вручную.";
+        tArea.className = 'not-verified';
+        tArea.value = "";
+    } else {
+        badge.className = `status-badge status-${status}`;
+        badge.textContent = statusText;
+        document.getElementById('hintText').textContent = hint;
+        tArea.className = 'verified';
+        tArea.value = textParts.join('\n');
+    }
+}
+
+function onManualPick() { isManual = true; updateUI(); }
+function resetManual() { isManual = false; updateUI(); }
+
+function copyText() {
+    const tArea = document.getElementById('justificationText');
+    if (!tArea.value) return alert("Невозможно скопировать: текст обоснования пуст.");
+    navigator.clipboard.writeText(tArea.value).then(() => alert('Текст скопирован в буфер обмена.')).catch(() => {
+        tArea.select(); document.execCommand('copy'); alert('Текст скопирован.');
+    });
+}
+
+// === Y-BOCS ===
+const ybocsItemsData = [
+    { id: 'y1', text: '1. Общая продолжительность навязчивых мыслей (обсессий) в течение суток', type: 'obs', 
+      options: ['не наблюдаются вообще', 'по совокупности меньше часа', 'по совокупности 1–3 часа в течение дня', 'по совокупности 3–8 часов в течение дня', 'по совокупности более 8 часов в течение дня'] },
+    { id: 'y2', text: '2. Степень нарушения повседневной жизни вследствие наличия навязчивых мыслей', type: 'obs',
+      options: ['совсем не нарушена', 'нарушена слабо', 'чувствуется негативное влияние, но образ жизни прежний', 'сильно нарушен повседневный образ жизни', 'образ жизни полностью нарушен'] },
+    { id: 'y3', text: '3. Уровень психологического дискомфорта вследствие навязчивых мыслей', type: 'obs',
+      options: ['не испытывает вообще', 'испытывает слабый дискомфорт', 'испытывает сильный дискомфорт, но в общем, чувствует себя хорошо', 'испытывает сильный дискомфорт и это сказывается на самочувствии', 'практически весь день испытывает очень сильный дискомфорт'] },
+    { id: 'y4', text: '4. Сопротивление обсессиям', type: 'obs',
+      options: ['в состоянии им сопротивляться практически всегда', 'может оказать сопротивление большей части обсессий', 'иногда может оказать им хорошее сопротивление', 'чаще всего не может сопротивляться им', 'не в состоянии сопротивляться обсессиям'] },
+    { id: 'y5', text: '5. Степень контроля над обсессиями', type: 'obs',
+      options: ['обсессии полностью находятся под контролем', 'в большинстве случаев контролирует их', 'иногда удается контролировать обсессии', 'может контролировать их незначительно', 'обсессии неконтролируемы'] },
+    { id: 'y6', text: '6. Продолжительность навязчивых действий, ритуалов (компульсий) в течение суток', type: 'comp',
+      options: ['не наблюдаются вообще', 'по совокупности меньше часа', 'по совокупности 1–3 часа в течение дня', 'по совокупности 3–8 часов в течение дня', 'по совокупности более 8 часов в течение дня'] },
+    { id: 'y7', text: '7. Степень нарушения повседневной жизни вследствие компульсий', type: 'comp',
+      options: ['совсем не нарушают', 'оказывают слабое влияние', 'чувствуется негативное влияние, но образ жизни прежний', 'сильно нарушают повседневный образ жизни', 'образ жизни полностью нарушен'] },
+    { id: 'y8', text: '8. Уровень психологического дискомфорта вследствие компульсий', type: 'comp',
+      options: ['не испытывает вообще', 'испытывает слабый дискомфорт', 'испытывает сильный дискомфорт, но в общем, чувствует себя хорошо', 'испытывает сильный дискомфорт и это сказывается на самочувствии', 'практически весь день испытывает очень сильный дискомфорт'] },
+    { id: 'y9', text: '9. Сопротивление компульсиям', type: 'comp',
+      options: ['в состоянии им сопротивляться практически всегда', 'может оказать сопротивление большей части компульсий', 'иногда может оказать им хорошее сопротивление', 'чаще всего не может сопротивляться им', 'не в состоянии сопротивляться компульсиям'] },
+    { id: 'y10', text: '10. Степень контроля над компульсиями', type: 'comp',
+      options: ['компульсии полностью находятся под контролем', 'в большинстве случаев контролирует их', 'иногда удается контролировать компульсии', 'может контролировать их незначительно', 'компульсии неконтролируемы'] }
+];
+
+function renderYbocs() {
+    const container = document.getElementById('ybocsItems');
+    if (!container || container.children.length > 0) return;
+    ybocsItemsData.forEach(item => {
+        let html = `<div style="margin-bottom: 12px; padding: 8px; background: #f7fafc; border-radius: 4px;">`;
+        html += `<div style="font-weight: 600; margin-bottom: 6px; font-size: 0.95em;">${item.text}</div>`;
+        html += `<div style="display: flex; flex-wrap: wrap; gap: 4px;">`;
+        item.options.forEach((opt, idx) => {
+            html += `<label style="display: inline-flex; align-items: center; margin: 2px 6px; font-weight: 400; font-size: 0.85em; cursor: pointer;">
+                <input type="radio" name="${item.id}" value="${idx}" onchange="updateYbocs()" style="width: 14px; height: 14px; margin-right: 3px;">
+                ${opt} (${idx})
+            </label>`;
+        });
+        html += `</div></div>`;
+        container.innerHTML += html;
+    });
+}
+
+function getYbocsScore() {
+    let obs = 0, comp = 0, answered = 0;
+    ybocsItemsData.forEach(item => {
+        const el = document.querySelector(`input[name="${item.id}"]:checked`);
+        if (el) {
+            const v = parseInt(el.value);
+            if (item.type === 'obs') obs += v;
+            else comp += v;
+            answered++;
+        }
+    });
+    return { obs, comp, total: obs + comp, answered };
+}
+
+function updateYbocs() {
+    const { obs, comp, total, answered } = getYbocsScore();
+    document.getElementById('ybocsObsScore').textContent = obs;
+    document.getElementById('ybocsCompScore').textContent = comp;
+    document.getElementById('ybocsTotalScore').textContent = total;
+    const interpDiv = document.getElementById('ybocsInterpretation');
+    if (answered < 10) {
+        interpDiv.style.display = 'block';
+        interpDiv.style.background = '#edf2f7';
+        interpDiv.style.color = '#4a5568';
+        interpDiv.textContent = `Заполнено ${answered} из 10 пунктов. Для интерпретации требуется ответить на все пункты.`;
+        updateUI();
+        return;
+    }
+    let severity = '', color = '', bg = '';
+    if (total <= 7) { severity = 'Субклинический уровень'; color = '#22543d'; bg = '#c6f6d5'; }
+    else if (total <= 15) { severity = 'Легкая степень'; color = '#7b5a0b'; bg = '#fefcbf'; }
+    else if (total <= 23) { severity = 'Умеренная степень'; color = '#7b341e'; bg = '#feebc8'; }
+    else if (total <= 31) { severity = 'Тяжелая степень'; color = '#9b2c2c'; bg = '#fed7d7'; }
+    else { severity = 'Крайне тяжелая степень'; color = '#742a2a'; bg = '#feb2b2'; }
+    interpDiv.style.display = 'block';
+    interpDiv.style.background = bg;
+    interpDiv.style.color = color;
+    interpDiv.innerHTML = `<strong>Интерпретация:</strong> ${severity} (${total} баллов).<br>
+        <span style="font-weight: 400; font-size: 0.9em;">Диапазоны: 0–7 субклинический, 8–15 легкий, 16–23 умеренный, 24–31 тяжелый, 32–40 крайне тяжелый.</span>`;
+    updateUI();
+}
+
+function resetYbocs() {
+    ybocsItemsData.forEach(item => {
+        document.querySelectorAll(`input[name="${item.id}"]`).forEach(el => el.checked = false);
+    });
+    updateYbocs();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('input, select').forEach(el => {
+        el.addEventListener('change', () => { updateUI(); });
+    });
+    renderYbocs();
+    updateYbocs();
+    updateUI();
+});
+</script>
+
+</body>
+</html>

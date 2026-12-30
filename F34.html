@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Модуль верификации: F34 — Хронические аффективные расстройства настроения</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 20px 20px 540px 20px; background-color: #f4f6f8; color: #1a202c; }
+        .container { max-width: 100%; margin: 0 auto; }
+        .back-btn { display: inline-block; background: #2b6cb0; color: white; padding: 6px 14px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-bottom: 20px; font-weight: bold; }
+        .back-btn:hover { background: #2c5282; }
+        .header-title { font-size: 26px; font-weight: 700; color: #1a202c; border-bottom: 3px solid #3182ce; padding-bottom: 12px; margin-bottom: 20px; }
+        .header-title .code { color: #3182ce; }
+
+        .panel { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+        .panel h2 { margin-top: 0; color: #2d3748; font-size: 1.25em; border-left: 4px solid #3182ce; padding-left: 10px; }
+
+        label { display: flex; align-items: flex-start; margin: 5px 0; cursor: pointer; font-weight: 400; line-height: 1.4; font-size: 0.95em; }
+        label strong { color: #2d3748; margin-right: 5px; }
+        input[type="checkbox"], input[type="radio"] { margin-right: 10px; cursor: pointer; width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+
+        .section-divider { font-weight: bold; color: #2b6cb0; background: #ebf8ff; padding: 8px 12px; border-radius: 4px; margin: 16px 0 10px 0; font-size: 0.95em; border: 1px solid #bee3f8; }
+        .subgroup { margin-left: 28px; padding-left: 12px; border-left: 3px solid #bee3f8; }
+        .subgroup-title { font-size: 0.85em; color: #4a5568; font-weight: 600; margin: 10px 0 4px 0; text-transform: uppercase; letter-spacing: 0.03em; }
+
+        select { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 15px; font-weight: bold; cursor: pointer; }
+        select:focus { outline: 2px solid #3182ce; }
+
+        .ui-warning { background: #fffaf0; border: 1px solid #dd6b20; color: #c05621; padding: 12px; border-radius: 4px; margin-top: 15px; font-size: 0.95em; display: none; font-weight: bold; white-space: pre-line; }
+        .ui-error { background: #fed7d7; border: 1px solid #fc8181; color: #9b2c2c; padding: 12px; border-radius: 4px; margin-top: 15px; font-size: 0.95em; display: none; font-weight: bold; white-space: pre-line; }
+
+        textarea { width: 100%; min-height: 140px; padding: 14px; border-radius: 6px; font-size: 15px; line-height: 1.5; font-family: 'Segoe UI', Arial, sans-serif; resize: none; overflow-y: hidden; box-sizing: border-box; border: 2px solid #cbd5e0; transition: all 0.3s ease; }
+        textarea.not-verified { background-color: #fff0f2; border-color: #fc8181; color: #742a2a; }
+        textarea.verified { background-color: #f0fff4; border-color: #68d391; color: #22543d; }
+        textarea.presumptive { background-color: #feebc8; border-color: #dd6b20; color: #7b341e; }
+
+        .bottom-panel { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 3px solid #3182ce; padding: 15px 20px; box-shadow: 0 -4px 15px rgba(0,0,0,0.07); z-index: 9999; }
+        .status-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+        .status-badge { padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; display: inline-block; }
+        .status-error { background: #fed7d7; color: #9b2c2c; }
+        .status-success { background: #c6f6d5; color: #22543d; }
+        .status-warn { background: #feebc8; color: #7b341e; }
+
+        .copy-btn { width: 100%; padding: 12px; background: #3182ce; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; transition: background 0.2s; }
+        .copy-btn:hover { background: #2b6cb0; }
+
+        .auto-suggest { font-size: 0.95em; font-weight: bold; background: #ebf8ff; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; border: 1px solid #90cdf4; color: #2b6cb0; }
+        .auto-suggest .picked { color: #1a365d; }
+        .reset-link { display: none; margin-left: 10px; font-size: 0.85em; color: #2b6cb0; text-decoration: underline; cursor: pointer; }
+
+        .counter-pill { display:inline-block; padding:2px 10px; border-radius:12px; background:#edf2f7; color:#2d3748; font-size:0.85em; font-weight:600; margin-left:6px; }
+        .counter-pill.ok { background:#c6f6d5; color:#22543d; }
+        .counter-pill.bad { background:#fed7d7; color:#9b2c2c; }
+        .counter-pill.warn { background:#feebc8; color:#7b341e; }
+
+        .note-box { background: #f7fafc; border-left: 4px solid #3182ce; padding: 12px 16px; margin: 10px 0; border-radius: 4px; font-size: 0.92em; color: #4a5568; }
+        .note-box.warning { border-left-color: #dd6b20; background: #fffbeb; }
+
+        .subtype-panel { background: #ebf8ff; border-color: #90cdf4; margin-top: 20px; }
+        .subtype-panel h2 { color: #2b6cb0; }
+
+        .depression-period { margin-top: 15px; padding: 12px; background: #ebf8ff; border: 1px solid #90cdf4; border-radius: 6px; }
+        .hypomania-period { margin-top: 15px; padding: 12px; background: #fffaf0; border: 1px solid #fbd38d; border-radius: 6px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="index.html" class="back-btn">← На главную</a>
+
+    <div class="header-title">
+        <span class="code">F34</span> — Хронические аффективные расстройства настроения
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 1 — ОБЩИЕ КРИТЕРИИ
+         ============================================================ -->
+    <div class="panel">
+        <h2>1. Общие критерии для F34</h2>
+
+        <div class="note-box">
+            <strong>F34 — Хронические аффективные расстройства настроения</strong><br>
+            Расстройства настроения, характеризующиеся длительным течением (не менее 2 лет) с колебаниями настроения, не достигающими тяжести маниакального или депрессивного эпизода.
+        </div>
+
+        <!-- Длительность -->
+        <div class="criteria-section">
+            <div class="section-divider" style="margin-top:0;">А. Длительность расстройства</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="crit_duration" onchange="updateUI()"> <strong>Длительность ≥ 2 лет:</strong> Симптомы наблюдаются непрерывно или с короткими периодами ремиссии на протяжении не менее двух лет</label>
+                <div style="font-size:0.85em; color:#718096; margin:4px 0 0 28px;">Ключевой критерий для всех подтипов F34</div>
+            </div>
+        </div>
+
+        <!-- Исключение тяжелых эпизодов -->
+        <div class="criteria-section">
+            <div class="section-divider">Б. Исключение тяжелых эпизодов</div>
+            <div class="subgroup">
+                <label><input type="checkbox" id="crit_no_severe" onchange="updateUI()"> <strong>Отсутствие тяжелых эпизодов:</strong> За период наблюдения не было эпизодов, отвечающих критериям маниакального (F30.1/F30.2) или тяжелого депрессивного эпизода (F32.2/F32.3)</label>
+                <div style="font-size:0.85em; color:#718096; margin:4px 0 0 28px;">Допустимы лишь эпизоды легкой или умеренной тяжести, а также гипомании</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 2 — СИМПТОМЫ ДЕПРЕССИВНЫХ ПЕРИОДОВ
+         ============================================================ -->
+    <div class="panel">
+        <h2>2. Симптомы депрессивных периодов
+            <span id="depCounter" class="counter-pill">0/3</span>
+        </h2>
+        <div style="font-size:0.85em; color:#718096; margin-bottom:8px;">
+            Для F34.0 (циклотимия) и F34.1 (дистимия): необходимо как минимум <strong>3 симптома</strong> из перечисленных.
+        </div>
+        <div class="subgroup">
+            <label><input type="checkbox" class="sym-dep" value="снижение энергии или активности" onchange="updateUI()">
+                <strong>1.</strong> Снижение энергии или активности</label>
+            <label><input type="checkbox" class="sym-dep" value="бессонница" onchange="updateUI()">
+                <strong>2.</strong> Бессонница</label>
+            <label><input type="checkbox" class="sym-dep" value="снижение уверенности в себе или чувство неполноценности" onchange="updateUI()">
+                <strong>3.</strong> Снижение уверенности в себе или чувство неполноценности</label>
+            <label><input type="checkbox" class="sym-dep" value="трудности в концентрации внимания" onchange="updateUI()">
+                <strong>4.</strong> Трудности в концентрации внимания</label>
+            <label><input type="checkbox" class="sym-dep" value="социальная отгороженность" onchange="updateUI()">
+                <strong>5.</strong> Социальная отгороженность</label>
+            <label><input type="checkbox" class="sym-dep" value="снижение интереса или удовольствия от секса или приятных видов деятельности" onchange="updateUI()">
+                <strong>6.</strong> Снижение интереса или удовольствия от секса или приятных видов деятельности</label>
+            <label><input type="checkbox" class="sym-dep" value="снижение разговорчивости" onchange="updateUI()">
+                <strong>7.</strong> Снижение разговорчивости</label>
+            <label><input type="checkbox" class="sym-dep" value="пессимистическое отношение к будущему и негативная оценка прошлого" onchange="updateUI()">
+                <strong>8.</strong> Пессимистическое отношение к будущему и негативная оценка прошлого</label>
+            <!-- Дополнительные для дистимии (F34.1) -->
+            <div style="font-weight:600; color:#2d3748; margin:10px 0 4px 0; font-size:0.93em;">▸ Дополнительные симптомы для дистимии (F34.1):</div>
+            <label><input type="checkbox" class="sym-dep-extra" value="частая слезливость" onchange="updateUI()">
+                <strong>9.</strong> Частая слезливость</label>
+            <label><input type="checkbox" class="sym-dep-extra" value="чувство безнадежности или отчаяния" onchange="updateUI()">
+                <strong>10.</strong> Чувство безнадежности или отчаяния</label>
+            <label><input type="checkbox" class="sym-dep-extra" value="неспособность справляться с рутинными обязанностями" onchange="updateUI()">
+                <strong>11.</strong> Неспособность справляться с рутинными обязанностями повседневной жизни</label>
+        </div>
+        <div style="font-size:0.85em; color:#718096; margin-top:8px;">
+            <em>Примечание:</em> Симптомы 9-11 учитываются только для дистимии (F34.1).
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 3 — СИМПТОМЫ ГИПОМАНИАКАЛЬНЫХ ПЕРИОДОВ
+         ============================================================ -->
+    <div class="panel">
+        <h2>3. Симптомы гипоманиакальных периодов (для циклотимии F34.0)
+            <span id="hypoCounter" class="counter-pill">0/3</span>
+        </h2>
+        <div style="font-size:0.85em; color:#718096; margin-bottom:8px;">
+            Для F34.0 (циклотимия): необходимо как минимум <strong>3 симптома</strong> из перечисленных.
+        </div>
+        <div class="subgroup">
+            <label><input type="checkbox" class="sym-hypo" value="повышение энергии или активности" onchange="updateUI()">
+                <strong>1.</strong> Повышение энергии или активности</label>
+            <label><input type="checkbox" class="sym-hypo" value="снижение необходимости во сне" onchange="updateUI()">
+                <strong>2.</strong> Снижение необходимости во сне</label>
+            <label><input type="checkbox" class="sym-hypo" value="повышенная самооценка" onchange="updateUI()">
+                <strong>3.</strong> Повышенная самооценка</label>
+            <label><input type="checkbox" class="sym-hypo" value="обостренное или необычное творческое мышление" onchange="updateUI()">
+                <strong>4.</strong> Обостренное или необычное творческое мышление</label>
+            <label><input type="checkbox" class="sym-hypo" value="повышенная общительность" onchange="updateUI()">
+                <strong>5.</strong> Повышенная общительность</label>
+            <label><input type="checkbox" class="sym-hypo" value="повышенная разговорчивость или умничание" onchange="updateUI()">
+                <strong>6.</strong> Повышенная разговорчивость или умничание</label>
+            <label><input type="checkbox" class="sym-hypo" value="повышение интереса к сексу и увеличение сексуальных связей" onchange="updateUI()">
+                <strong>7.</strong> Повышение интереса к сексу и увеличение сексуальных связей</label>
+            <label><input type="checkbox" class="sym-hypo" value="сверхоптимизм и переоценка прошлых достижений" onchange="updateUI()">
+                <strong>8.</strong> Сверхоптимизм и переоценка прошлых достижений</label>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         ПАНЕЛЬ 4 — ВЫБОР ПОДТИПА
+         ============================================================ -->
+    <div class="panel subtype-panel">
+        <h2 style="color: #2b6cb0;">4. Результирующий клинический шифр</h2>
+
+        <div class="auto-suggest">
+            🤖 Автоматический анализатор предлагает следующий шифр:
+            <span class="picked" id="suggestedCodeDisplay">— (заполните критерии)</span>
+            <a class="reset-link" id="resetLink" onclick="resetManual()">[вернуть авто-выбор]</a>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+            <label style="font-weight:600; color:#2d3748;">Начало расстройства (необязательно):</label>
+            <div style="display:flex; gap:20px; margin-top:4px;">
+                <label><input type="radio" name="onset" value="early" onchange="updateUI()"> Раннее (до 30 лет)</label>
+                <label><input type="radio" name="onset" value="late" onchange="updateUI()"> Позднее (30–50 лет)</label>
+                <label><input type="radio" name="onset" value="unspecified" checked onchange="updateUI()"> Не уточнено</label>
+            </div>
+        </div>
+
+        <select id="subtypeSelect" onchange="onManualPick()">
+            <option value="F34.0">F34.0 — Циклотимия</option>
+            <option value="F34.1">F34.1 — Дистимия</option>
+            <option value="F34.8">F34.8 — Другие хронические аффективные расстройства настроения</option>
+            <option value="F34.9">F34.9 — Хроническое аффективное расстройство настроения неуточненное</option>
+        </select>
+
+        <div id="uiWarningBox" class="ui-warning"></div>
+        <div id="uiErrorBox" class="ui-error"></div>
+    </div>
+</div>
+
+<!-- ============================================================
+     НИЖНЯЯ ПАНЕЛЬ
+     ============================================================ -->
+<div class="bottom-panel">
+    <div style="max-width: 100%; margin: 0 auto;">
+        <div class="status-row">
+            <span id="statusBadge" class="status-badge status-error">Критерии не достигнуты</span>
+            <span id="hintText" style="font-size:13px; color:#4a5568; font-weight:bold;">Заполните критерии расстройства.</span>
+        </div>
+        <textarea id="justificationText" class="not-verified" readonly></textarea>
+        <button class="copy-btn" onclick="copyText()">📋 Скопировать обоснование</button>
+    </div>
+</div>
+
+<script>
+/* =============================================================================
+   F34. Хронические аффективные расстройства настроения
+   ============================================================================= */
+
+let isManual = false;
+
+function chk(id) { const el = document.getElementById(id); return el ? el.checked : false; }
+function getR(name) { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : null; }
+function getCheckedValues(sel) { return Array.from(document.querySelectorAll(sel + ':checked')).map(el => el.value); }
+function countChecked(sel) { return document.querySelectorAll(sel + ':checked').length; }
+
+function pluralize(count, one, two, five) {
+    const n = Math.abs(count);
+    if (n % 10 === 1 && n % 100 !== 11) return one;
+    if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return two;
+    return five;
+}
+
+function collectState() {
+    return {
+        duration: chk('crit_duration'),
+        noSevere: chk('crit_no_severe'),
+        depSymptoms: getCheckedValues('.sym-dep'),
+        depExtra: getCheckedValues('.sym-dep-extra'),
+        depCount: countChecked('.sym-dep'),
+        depExtraCount: countChecked('.sym-dep-extra'),
+        hypoCount: countChecked('.sym-hypo'),
+        hypoSymptoms: getCheckedValues('.sym-hypo'),
+        onset: getR('onset') || 'unspecified'
+    };
+}
+
+function validateCriteria(s) {
+    const missing = [];
+    const warnings = [];
+    let suggestedCode = 'F34.9';
+    let isVerified = false;
+
+    if (!s.duration) missing.push('длительность ≥ 2 лет (критерий А)');
+    if (!s.noSevere) missing.push('отсутствие тяжелых аффективных эпизодов (критерий Б)');
+
+    const depValid = s.depCount >= 3;
+    const hypoValid = s.hypoCount >= 3;
+    const dysthymiaDepCount = s.depCount + s.depExtraCount;
+    const dysthymiaValid = dysthymiaDepCount >= 3;
+
+    if (s.duration && s.noSevere) {
+        if (depValid && hypoValid) {
+            suggestedCode = 'F34.0';
+            isVerified = true;
+        }
+        else if (dysthymiaValid && s.hypoCount === 0) {
+            suggestedCode = 'F34.1';
+            isVerified = true;
+        }
+        else if ((s.depCount > 0 || s.depExtraCount > 0 || s.hypoCount > 0) &&
+                 !(depValid && hypoValid) &&
+                 !(dysthymiaValid && s.hypoCount === 0)) {
+            suggestedCode = 'F34.8';
+            isVerified = true;
+        }
+        else if (s.duration && s.noSevere) {
+            suggestedCode = 'F34.9';
+            isVerified = true;
+        }
+    }
+
+    if (!s.duration) missing.push('длительность ≥ 2 лет');
+    if (!s.noSevere) missing.push('отсутствие тяжелых эпизодов');
+
+    if (s.duration && s.noSevere && suggestedCode === 'F34.0') {
+        if (s.depCount < 3) missing.push(`для циклотимии нужно ≥3 депрессивных симптома (выбрано ${s.depCount})`);
+        if (s.hypoCount < 3) missing.push(`для циклотимии нужно ≥3 гипоманиакальных симптома (выбрано ${s.hypoCount})`);
+    }
+
+    if (s.duration && s.noSevere && suggestedCode === 'F34.1') {
+        if (dysthymiaDepCount < 3) missing.push(`для дистимии нужно ≥3 депрессивных симптома (выбрано ${dysthymiaDepCount})`);
+        if (s.hypoCount > 0) missing.push('при дистимии не должно быть гипоманиакальных периодов');
+    }
+
+    if (s.duration && s.noSevere && suggestedCode === 'F34.8') {
+        if (s.depCount === 0 && s.depExtraCount === 0 && s.hypoCount === 0) {
+            missing.push('не отмечено ни одного симптома');
+        }
+    }
+
+    if (isVerified && s.onset !== 'unspecified') {
+        const onsetText = s.onset === 'early' ? 'раннее (до 30 лет)' : 'позднее (30–50 лет)';
+        warnings.push(`Начало расстройства: ${onsetText}`);
+    }
+
+    return {
+        isVerified,
+        missing,
+        warnings,
+        suggestedCode,
+        depCount: s.depCount,
+        depExtraCount: s.depExtraCount,
+        dysthymiaDepCount,
+        hypoCount: s.hypoCount,
+        depValid,
+        hypoValid,
+        dysthymiaValid,
+        onset: s.onset,
+        duration: s.duration,
+        noSevere: s.noSevere
+    };
+}
+
+function generateJustification(s, result, finalCode) {
+    const parts = [];
+    
+    // Вступление
+    parts.push('Обоснование диагноза.');
+    parts.push('Клиническая картина соответствует хроническому аффективному расстройству настроения (F34 по МКБ‑10).');
+    parts.push('');
+
+    // Длительность
+    if (s.duration) {
+        parts.push('На протяжении более двух лет у пациента отмечаются устойчивые колебания настроения. За время наблюдения не выявлено эпизодов, отвечающих критериям маниакального или тяжёлого депрессивного эпизода.');
+    } else {
+        parts.push('[Длительность менее 2 лет — критерий А не выполнен.]');
+    }
+
+    // Депрессивные симптомы
+    if (s.depCount > 0 || s.depExtraCount > 0) {
+        let depText = [];
+        if (s.depCount > 0) {
+            depText.push(...s.depSymptoms);
+        }
+        if (s.depExtraCount > 0) {
+            depText.push(...s.depExtra);
+        }
+        const total = s.depCount + s.depExtraCount;
+        const word = pluralize(total, 'симптом', 'симптома', 'симптомов');
+        
+        let intro = 'В фазах с признаками депрессии основными проявлениями являются: ';
+        if (depText.length === 1) {
+            intro = 'В фазах с признаками депрессии основным проявлением является: ';
+        }
+        parts.push(intro + depText.join('; ') + ' (всего ' + total + ' ' + word + ').');
+    } else {
+        parts.push('Депрессивные симптомы не выявлены.');
+    }
+
+    // Гипоманиакальные симптомы
+    if (s.hypoCount > 0) {
+        const word = pluralize(s.hypoCount, 'симптом', 'симптома', 'симптомов');
+        let intro = 'В фазах с признаками подъёма настроения отмечаются: ';
+        if (s.hypoSymptoms.length === 1) {
+            intro = 'В фазах с признаками подъёма настроения отмечается: ';
+        }
+        parts.push(intro + s.hypoSymptoms.join('; ') + ' (всего ' + s.hypoCount + ' ' + word + ').');
+    } else {
+        parts.push('Гипоманиакальные периоды не выявлены.');
+    }
+
+    // Заключение в зависимости от подтипа
+    parts.push('');
+    if (result.isVerified) {
+        const onsetText = {
+            'early': ' (раннее начало, до 30 лет)',
+            'late': ' (позднее начало, 30–50 лет)',
+            'unspecified': ''
+        }[s.onset] || '';
+
+        if (finalCode === 'F34.0') {
+            const depWord = pluralize(s.depCount, 'симптом', 'симптома', 'симптомов');
+            const hypoWord = pluralize(s.hypoCount, 'симптом', 'симптома', 'симптомов');
+            parts.push('Таким образом, симптоматика сохраняется хронически, соответствует критериям длительности и исключения тяжёлых эпизодов, а чередование депрессивных и гипоманиакальных фаз позволяет квалифицировать состояние как циклотимию.');
+            parts.push(`Депрессивных симптомов: ${s.depCount} ${depWord} из 3 (требуется ≥3), гипоманиакальных: ${s.hypoCount} ${hypoWord} из 3 (требуется ≥3).`);
+            parts.push('Диагноз: Циклотимия [МКБ‑10: F34.0].');
+        } 
+        else if (finalCode === 'F34.1') {
+            const total = s.depCount + s.depExtraCount;
+            const word = pluralize(total, 'симптом', 'симптома', 'симптомов');
+            parts.push('Таким образом, симптоматика сохраняется хронически, соответствует критериям длительности и исключения тяжёлых эпизодов, а стойкое депрессивное настроение без гипоманиакальных фаз позволяет квалифицировать состояние как дистимию.');
+            parts.push(`Депрессивных симптомов: ${total} ${word} из 3 (требуется ≥3), гипоманиакальных периодов не выявлено.`);
+            parts.push('Диагноз: Дистимия [МКБ‑10: F34.1].');
+        }
+        else if (finalCode === 'F34.8') {
+            parts.push('Таким образом, симптоматика сохраняется хронически, соответствует критериям длительности и исключения тяжёлых эпизодов, но не укладывается полностью в рамки циклотимии или дистимии.');
+            parts.push('Диагноз: Другие хронические аффективные расстройства настроения [МКБ‑10: F34.8].');
+        }
+        else if (finalCode === 'F34.9') {
+            if (s.depCount < 3 && s.hypoCount < 3) {
+                parts.push('Таким образом, симптоматика сохраняется хронически, соответствует критериям длительности и исключения тяжёлых эпизодов, однако количество выявленных симптомов недостаточно для верификации циклотимии (требуется ≥3 депрессивных и ≥3 гипоманиакальных симптомов) или дистимии (требуется ≥3 депрессивных симптомов).');
+            } else if (s.depCount >= 3 && s.hypoCount > 0 && s.hypoCount < 3) {
+                parts.push('Таким образом, симптоматика сохраняется хронически, соответствует критериям длительности и исключения тяжёлых эпизодов, однако количество гипоманиакальных симптомов (<3) недостаточно для диагностики циклотимии, а наличие гипоманиакальных проявлений не позволяет отнести состояние к дистимии.');
+            } else if (s.depCount + s.depExtraCount >= 3 && s.hypoCount > 0) {
+                parts.push('Таким образом, симптоматика сохраняется хронически, соответствует критериям длительности и исключения тяжёлых эпизодов, однако наличие гипоманиакальных симптомов не позволяет с уверенностью отнести расстройство к дистимии (при которой гипоманиакальные периоды должны отсутствовать).');
+            } else {
+                parts.push('Таким образом, симптоматика сохраняется хронически, соответствует критериям длительности и исключения тяжёлых эпизодов, но нестабильность и неполнота клинической картины не позволяют уточнить подтип хронического аффективного расстройства.');
+            }
+            parts.push('Диагноз: Хроническое аффективное расстройство настроения неуточненное [МКБ‑10: F34.9].');
+        }
+    } else {
+        parts.push('Вывод: на данный момент диагностические критерии F34 не достигнуты в полном объеме. Диагноз требует уточнения.');
+        if (result.missing.length > 0) {
+            parts.push(`Недостающие критерии: ${result.missing.join('; ')}.`);
+        }
+    }
+
+    return parts.join('\n');
+}
+
+function calculateSuggestedSubtype(s) {
+    const depValid = s.depCount >= 3;
+    const hypoValid = s.hypoCount >= 3;
+    const dysthymiaDepCount = s.depCount + s.depExtraCount;
+    const dysthymiaValid = dysthymiaDepCount >= 3;
+
+    if (!s.duration || !s.noSevere) return 'F34.9';
+
+    if (depValid && hypoValid) return 'F34.0';
+    if (dysthymiaValid && s.hypoCount === 0) return 'F34.1';
+    if ((s.depCount > 0 || s.depExtraCount > 0 || s.hypoCount > 0) &&
+        !(depValid && hypoValid) &&
+        !(dysthymiaValid && s.hypoCount === 0)) return 'F34.8';
+    if (s.duration && s.noSevere) return 'F34.9';
+    return 'F34.9';
+}
+
+function verifyManualCode(code, s, result) {
+    const errors = [];
+    const warnings = [];
+
+    if (!s.duration) errors.push('Не выполнено требование длительности ≥ 2 лет.');
+    if (!s.noSevere) errors.push('Не выполнено требование отсутствия тяжелых аффективных эпизодов.');
+
+    if (code === 'F34.0') {
+        if (s.depCount < 3) errors.push(`Для F34.0 требуется ≥3 депрессивных симптома (выбрано ${s.depCount}).`);
+        if (s.hypoCount < 3) errors.push(`Для F34.0 требуется ≥3 гипоманиакальных симптома (выбрано ${s.hypoCount}).`);
+    } else if (code === 'F34.1') {
+        const dysthymiaDepCount = s.depCount + s.depExtraCount;
+        if (dysthymiaDepCount < 3) errors.push(`Для F34.1 требуется ≥3 депрессивных симптома (выбрано ${dysthymiaDepCount}).`);
+        if (s.hypoCount > 0) errors.push('Для F34.1 не должно быть гипоманиакальных периодов.');
+    } else if (code === 'F34.8') {
+        if (s.depCount === 0 && s.depExtraCount === 0 && s.hypoCount === 0) {
+            errors.push('Для F34.8 требуется наличие хотя бы одной группы симптомов.');
+        }
+        const dysthymiaDepCount = s.depCount + s.depExtraCount;
+        if (s.depCount >= 3 && s.hypoCount >= 3) {
+            warnings.push('Клиническая картина соответствует циклотимии (F34.0).');
+        }
+        if (dysthymiaDepCount >= 3 && s.hypoCount === 0) {
+            warnings.push('Клиническая картина соответствует дистимии (F34.1).');
+        }
+    } else if (code === 'F34.9') {
+        const dysthymiaDepCount = s.depCount + s.depExtraCount;
+        if (s.depCount >= 3 && s.hypoCount >= 3) {
+            warnings.push('Клиническая картина более соответствует циклотимии (F34.0), чем неуточненному расстройству.');
+        }
+        if (dysthymiaDepCount >= 3 && s.hypoCount === 0) {
+            warnings.push('Клиническая картина более соответствует дистимии (F34.1), чем неуточненному расстройству.');
+        }
+        if (s.depCount === 0 && s.depExtraCount === 0 && s.hypoCount === 0) {
+            warnings.push('Отсутствие симптомов при хроническом течении — требуется уточнение клинической картины.');
+        }
+    }
+
+    return { errors, warnings };
+}
+
+function updateUI() {
+    const s = collectState();
+    const result = validateCriteria(s);
+
+    const depCounter = document.getElementById('depCounter');
+    const hypoCounter = document.getElementById('hypoCounter');
+
+    if (depCounter) {
+        depCounter.textContent = `${s.depCount + s.depExtraCount}/3`;
+        depCounter.className = 'counter-pill';
+        if (s.depCount + s.depExtraCount >= 3) depCounter.classList.add('ok');
+        else if (s.depCount + s.depExtraCount > 0) depCounter.classList.add('bad');
+    }
+
+    if (hypoCounter) {
+        hypoCounter.textContent = `${s.hypoCount}/3`;
+        hypoCounter.className = 'counter-pill';
+        if (s.hypoCount >= 3) hypoCounter.classList.add('ok');
+        else if (s.hypoCount > 0) hypoCounter.classList.add('bad');
+    }
+
+    const suggested = calculateSuggestedSubtype(s);
+    const sel = document.getElementById('subtypeSelect');
+    if (!isManual) sel.value = suggested;
+    const finalCode = sel.value;
+
+    let manualValidation = { errors: [], warnings: [] };
+    if (isManual) {
+        manualValidation = verifyManualCode(finalCode, s, result);
+    }
+
+    const allWarnings = [...result.warnings, ...manualValidation.warnings];
+    const allErrors = [...result.missing, ...manualValidation.errors];
+
+    const isVerified = result.isVerified && manualValidation.errors.length === 0;
+    const isPresumptive = result.isVerified && manualValidation.errors.length === 0 && allWarnings.length > 0;
+
+    const suggestedDisp = document.getElementById('suggestedCodeDisplay');
+    const subtypeNames = {
+        'F34.0': 'Циклотимия',
+        'F34.1': 'Дистимия',
+        'F34.8': 'Другие хронические аффективные расстройства настроения',
+        'F34.9': 'Хроническое аффективное расстройство настроения неуточненное'
+    };
+    if (isVerified) {
+        suggestedDisp.textContent = `${finalCode} — ${subtypeNames[finalCode] || finalCode} ✅`;
+    } else if (isPresumptive) {
+        suggestedDisp.textContent = `${finalCode} — ${subtypeNames[finalCode] || finalCode} ⚠️`;
+    } else if (result.criteriaCount > 0) {
+        suggestedDisp.textContent = `${finalCode} — недостаточно критериев`;
+    } else {
+        suggestedDisp.textContent = '— (заполните критерии)';
+    }
+
+    const tArea = document.getElementById('justificationText');
+    const badge = document.getElementById('statusBadge');
+    const hint = document.getElementById('hintText');
+    const warnBox = document.getElementById('uiWarningBox');
+    const errBox = document.getElementById('uiErrorBox');
+
+    tArea.value = generateJustification(s, result, finalCode);
+
+    document.getElementById('resetLink').style.display = isManual ? 'inline' : 'none';
+
+    if (allErrors.length > 0) {
+        badge.className = 'status-badge status-error';
+        badge.textContent = '❌ Критерии не достигнуты';
+        hint.textContent = 'Отсутствует: ' + (allErrors.join('; ') || '—');
+        tArea.className = 'not-verified';
+        errBox.textContent = '⛔ ' + allErrors.join('\n⛔ ');
+        errBox.style.display = 'block';
+        warnBox.style.display = 'none';
+    } else if (isVerified) {
+        if (allWarnings.length > 0) {
+            badge.className = 'status-badge status-warn';
+            badge.textContent = '⚠️ Верифицирован с уточнением';
+            hint.textContent = 'Код: ' + finalCode;
+            tArea.className = 'presumptive';
+            warnBox.textContent = '⚠️ ' + allWarnings.join('\n⚠️ ');
+            warnBox.style.display = 'block';
+            errBox.style.display = 'none';
+        } else {
+            badge.className = 'status-badge status-success';
+            badge.textContent = '✅ Диагноз верифицирован';
+            hint.textContent = 'Код: ' + finalCode;
+            tArea.className = 'verified';
+            warnBox.style.display = 'none';
+            errBox.style.display = 'none';
+        }
+    } else {
+        badge.className = 'status-badge status-error';
+        badge.textContent = '❌ Критерии не достигнуты';
+        hint.textContent = 'Отсутствует: ' + (allErrors.join('; ') || '—');
+        tArea.className = 'not-verified';
+        errBox.textContent = '⛔ ' + allErrors.join('\n⛔ ');
+        errBox.style.display = 'block';
+        warnBox.style.display = 'none';
+    }
+
+    tArea.style.height = 'auto';
+    tArea.style.height = tArea.scrollHeight + 4 + 'px';
+}
+
+function onManualPick() { isManual = true; updateUI(); }
+function resetManual() { isManual = false; updateUI(); }
+
+function copyText() {
+    const tArea = document.getElementById('justificationText');
+    const text = tArea.value;
+    if (!text.trim()) {
+        alert('Нет текста для копирования. Заполните критерии диагноза.');
+        return;
+    }
+    navigator.clipboard.writeText(text).then(
+        () => alert('Клиническое обоснование скопировано в буфер обмена.'),
+        () => { tArea.select(); document.execCommand('copy'); alert('Клиническое обоснование скопировано в буфер обмена.'); }
+    );
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(el => {
+        el.addEventListener('change', () => { isManual = false; updateUI(); });
+    });
+    updateUI();
+});
+</script>
+
+</body>
+</html>

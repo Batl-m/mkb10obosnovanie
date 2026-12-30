@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Обоснование диагноза деменции (МКБ‑10)</title>
+<style>
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f4f9;
+}
+* { box-sizing: border-box; }
+.wrapper {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px 10px 320px 10px;
+}
+h1, h2, h3 { text-align: center; }
+fieldset {
+    border: 1px solid #ccc;
+    margin-bottom: 18px;
+    padding: 14px;
+    border-radius: 7px;
+    background: #fff;
+}
+legend { font-weight: bold; }
+.section { margin-bottom: 18px; }
+label {
+    cursor: pointer;
+    display: block;
+    margin: 5px 0;
+}
+input[type="checkbox"], input[type="radio"] { margin-right: 8px; }
+.suboption {
+    margin-left: 1.7em;
+    font-size: .96em;
+    color: #444;
+}
+.result-block {
+    margin-top: 0;
+    padding: 15px;
+    background: #e8f5e9;
+    border: 1px solid #bde3be;
+    border-radius: 7px 7px 0 0;
+    font-size: 1.08em;
+    min-height: 60px;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 99;
+    background: #e8f5e9;
+    padding-bottom: 1.2em;
+    max-width: unset;
+    box-shadow: 0 -3px 8px #ddd;
+    border-left: none; border-right: none; border-bottom: none;
+}
+.result-block.result-err { background: #fdecea; border-color: #f3c8c8; color: #b22222;}
+.result-block.result-warn { background: #fff9e6; border-color: #f6e6b4; color: #a86d00;}
+.result-block.result-ok { background: #e8f5e9; border-color: #bde3be; color: #186418;}
+#etiology-section {
+    display: none;
+    margin-top: 30px;
+    margin-bottom: 30px;
+}
+.etiology-type-row {
+    font-weight: bold;
+    font-size: 1.07em;
+    margin-bottom: 8px;
+}
+.etiology-block {
+    margin-bottom: 18px;
+    padding: 0.5em 0.75em;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    background: #f7f7fa;
+}
+.etiology-block.collapsed { display: none; }
+.etiology-block legend { color: #2976c9; font-weight: bold; }
+.optional-block legend { color: #017; font-weight:500; }
+.attn-red { color: #b22222; font-weight: bold; }
+.attn-list-red { color: #b22222; font-weight: normal; }
+@media (max-width: 800px) {
+    .wrapper { padding: 3px; }
+    .result-block { font-size: 0.97rem; }
+}
+/* Более читаемая компоновка и статус результата по образцу F42 */
+body { color:#1a202c; background:#f4f6f8; }
+.wrapper { max-width:1180px; padding-bottom:260px; }
+h1 { color:#1a202c; border-bottom:3px solid #3182ce; padding:12px 0; }
+fieldset { border-color:#e2e8f0; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+.result-block { border-radius:8px 8px 0 0; box-shadow:0 -3px 12px rgba(0,0,0,.12); line-height:1.55; }
+.copy-result { display:inline-block; margin:10px 0 0 10px; border:0; border-radius:6px; padding:9px 14px; background:#3182ce; color:white; font-weight:700; cursor:pointer; }
+.copy-result:hover { background:#2b6cb0; }
+.clinical-note { background:#ebf8ff; border-left:4px solid #3182ce; padding:10px 12px; margin:12px 0 20px; }
+.diagnosis-code { color:#1a365d; font-weight:700; }
+@media (max-width:800px) { .wrapper {padding:8px 8px 340px;} .copy-result {margin-left:0;} }
+/* Рабочая область: критерии слева, обоснование справа */
+.wrapper { height:100vh; max-width:none; padding:14px 18px; display:flex; flex-direction:column; overflow:hidden; }
+.wrapper > h1 { flex:0 0 auto; margin:0 0 8px; text-align:left; font-size:22px; }
+.criteria-pane > h1 { flex:0 0 auto; margin:0 0 8px; text-align:left; font-size:22px; }
+.clinical-note { flex:0 0 auto; margin:4px 0 10px; }
+.dementia-layout { flex:1 1 auto; min-height:0; display:flex; width:100%; }
+.criteria-pane { flex:0 0 58%; min-width:280px; overflow:auto; padding:0 14px 20px 0; }
+.criteria-pane form { width:100%; }
+.result-splitter { flex:0 0 8px; cursor:col-resize; background:#e2e8f0; border-radius:8px; position:relative; touch-action:none; }
+.result-splitter::after { content:'⋮'; color:#718096; position:absolute; left:1px; top:50%; transform:translateY(-50%); font-weight:bold; }
+.result-splitter:hover,.result-splitter.dragging { background:#3182ce; }
+.result-pane { flex:1 1 42%; min-width:280px; display:flex; flex-direction:column; padding:0 0 0 14px; overflow:hidden; }
+.result-pane h2 { font-size:18px; margin:0 0 10px; text-align:left; color:#2d3748; }
+.result-status { flex:0 0 auto; padding:8px 10px; margin-bottom:8px; border-radius:6px; font-size:13px; font-weight:700; background:#edf2f7; color:#2d3748; }
+.result-pane textarea { flex:1 1 auto; min-height:100px; width:100%; resize:none; padding:14px; border:2px solid #cbd5e0; border-radius:6px; background:#f7fafc; color:#2d3748; font:14px/1.55 'Segoe UI',Arial,sans-serif; }
+.result-pane .result-block { position:static; flex:1 1 auto; min-height:120px; width:auto; margin:0; padding:15px; border:1px solid #bde3be; border-radius:8px; box-shadow:none; overflow:auto; display:block; }
+.result-pane .result-block.result-err { background:#fff0f2; border-color:#fc8181; color:#9b2c2c; }
+.result-pane .result-block.result-ok { background:#f0fff4; border-color:#68d391; color:#22543d; }
+.result-pane .result-pane-text { display:none; }
+.result-pane .copy-result { flex:0 0 auto; width:100%; margin:10px 0 0; padding:12px; }
+@media (max-width:800px) {
+ .wrapper {height:auto; min-height:100vh; overflow:visible; padding:10px;}
+ .wrapper > h1 {font-size:20px;}
+ .criteria-pane > h1 {font-size:20px;}
+ .dementia-layout {display:flex; flex-direction:column; min-height:0;}
+ .criteria-pane {flex:0 0 auto; width:100%; min-width:0; overflow:visible; padding:0;}
+ .result-splitter {display:none;}
+ .result-pane {flex:none; width:100%; min-width:0; height:auto; min-height:360px; padding:14px 0 20px; overflow:visible; border-top:2px solid #cbd5e0;}
+ .result-pane textarea {flex:none; min-height:260px;}
+}
+</style>
+</head>
+<body>
+<a href="index.html" style="position: absolute; top: 10px; left: 10px; background: #2976c9; color: white; padding: 4px 8px; text-decoration: none; border-radius: 4px; font-size: 12px; z-index: 9999;">← Назад</a>
+<div class="wrapper">
+<div id="dementia-layout" class="dementia-layout">
+<section id="criteria-pane" class="criteria-pane" aria-label="Критерии диагноза">
+<h1>Обоснование диагноза деменции (МКБ‑10)</h1>
+<div class="clinical-note"><strong>Логика оценки:</strong> сначала подтверждаются когнитивное снижение и его влияние на самостоятельность, затем оцениваются сознание, поведение и длительность, после чего обосновываются причина деменции и наиболее точный код. Отмечайте только подтверждённые сведения.</div>
+
+<form id="dementia-form" autocomplete="off">
+<div id="criteria-section">
+    <fieldset>
+        <legend>G1.1 Нарушение памяти</legend>
+        <label><input type="radio" name="g1a" value="0" checked> Нет данных</label>
+        <label><input type="radio" name="g1a" value="1"> Лёгкое нарушение памяти</label>
+        <div class="suboption"><label><input type="checkbox" data-group="1" class="g1a-detail" value="повседневная деятельность затруднена, но возможно независимое проживание"> Повседневная деятельность затруднена, но возможно независимое проживание</label></div>
+        <div class="suboption"><label><input type="checkbox" data-group="1" class="g1a-detail" value="нарушено главным образом усвоение нового материала"> Нарушено главным образом усвоение нового материала </label></div>
+        <div class="suboption"><label><input type="checkbox" data-group="1" class="g1a-detail" value="трудности фиксации местонахождения бытовых предметов"> Трудности фиксации местонахождения бытовых предметов</label></div>
+        <div class="suboption"><label><input type="checkbox" data-group="1" class="g1a-detail" value="трудности запоминания социальных договорённостей"> Трудности запоминания социальных договорённостей</label></div>
+        <div class="suboption"><label><input type="checkbox" data-group="1" class="g1a-detail" value="трудности воспроизведения информации, полученной пациентом от родственников"> трудности воспроизведения информации, полученной пациентом от родственников</label></div>
+        <label><input type="radio" name="g1a" value="2"> Умеренное нарушение памяти</label>
+        <div class="suboption"><label><input type="checkbox" data-group="2" class="g1a-detail" value="серьёзное препятствие для повседневной жизни"> Нарушение памяти представляет собой серьёзное препятствие для повседневной жизни</label></div>
+        <div class="suboption"><label><input type="checkbox" data-group="2" class="g1a-detail" value="удерживается только очень знакомый материал"> Удерживается только очень знакомый материал</label></div>
+        <div class="suboption"><label><input type="checkbox" data-group="2" class="g1a-detail" value="не может вспомнить, где живёт"> Не может вспомнить, где живёт</label></div>
+        <div class="suboption"><label><input type="checkbox" data-group="2" class="g1a-detail" value="не может вспомнить, что недавно делал"> Не может вспомнить, что недавно делал</label></div>
+        <div class="suboption"><label><input type="checkbox" data-group="2" class="g1a-detail" value="не помнит имена знакомых"> Не помнит имена знакомых</label></div>
+        <label><input type="radio" name="g1a" value="3"> Тяжёлое нарушение памяти</label>
+        <div class="suboption"><label><input type="checkbox" data-group="3" class="g1a-detail" value="полная неспособность усвоения информации"> Полная неспособность усвоения информации</label></div>
+        <div class="suboption"><label><input type="checkbox" data-group="3" class="g1a-detail" value="не узнаёт даже близких родственников"> Не узнаёт даже близких родственников</label></div>
+    </fieldset>
+    <fieldset>
+        <legend>G1.2 Другие когнитивные функции. Установлено ухудшение по сравнению с предыдущим более высоким уровнем продуктивности</legend>
+        <label><input type="radio" name="g1b" value="0" checked> Нет данных</label>
+        <label><input type="radio" name="g1b" value="1"> Лёгкое нарушение. Снижение когнитивной продуктивности; не требует постоянной помощи; невозможны сложные повседневные задачи/досуг.</label>
+        <label><input type="radio" name="g1b" value="2"> Умеренное нарушение. Снижение интеллектуальных способностей делает невозможным функционирование в повседневной жизни без посторонней помощи, включая покупки в магазинах и обращение с деньгами. В пределах дома может выполняться лишь простая работа. Интересы очень ограничены и поддерживаются плохо.</label>
+        <label><input type="radio" name="g1b" value="3"> Тяжёлое нарушение. Отсутствие или фактическое отсутствие разумного мышления.</label>
+    </fieldset>
+
+    <fieldset>
+        <legend>G2. Сознание</legend>
+        <label><input type="checkbox" id="g2-clear"> Отсутствуют признаки помрачения сознания</label>
+    </fieldset>
+    <fieldset>
+        <legend>G3. Эмоциональные/поведенческие изменения (≥1)</legend>
+        <label><input type="checkbox" class="g3" value="эмоциональная лабильность"> Эмоциональная лабильность</label>
+        <label><input type="checkbox" class="g3" value="апатия"> Апатия</label>
+        <label><input type="checkbox" class="g3" value="раздражительность"> Раздражительность</label>
+        <label><input type="checkbox" class="g3" value="огрубение социального поведения"> Огрубение социального поведения</label>
+    </fieldset>
+    <fieldset>
+        <legend>G4. Длительность</legend>
+        <label><input type="radio" name="g4" value="0" checked> Неизвестно</label>
+        <label><input type="radio" name="g4" value="1"> &lt;6 мес</label>
+        <label><input type="radio" name="g4" value="2"> ≥6 мес</label>
+    </fieldset>
+        <fieldset class="optional-block">
+        <legend>Дополнительные клинические проявления</legend>
+        <p class="hint">Отметьте выявленные нарушения высших корковых функций. В обосновании они будут описаны один раз, в клиническом контексте.</p>
+        <label><input type="checkbox" class="optional" value="Афазия"> Афазия</label>
+        <label><input type="checkbox" class="optional" value="Апраксия"> Апраксия</label>
+        <label><input type="checkbox" class="optional" value="Агнозия"> Агнозия</label>
+        <label><input type="checkbox" class="optional" value="Аграфия"> Аграфия</label>
+        <label><input type="checkbox" class="optional" value="Алексия"> Алексия</label>
+        <label><input type="checkbox" class="optional" value="Акалькулия"> Акалькулия</label>
+        <label><input type="checkbox" class="optional" value="Другие корковые нарушения"> Другие корковые нарушения</label>
+    </fieldset>
+    <fieldset class="optional-block">
+        <legend>Дополнительные источники подтверждения</legend>
+        <label><input type="checkbox" class="optional" value="Подтверждение нейропсихологическими тестами"> Результаты нейропсихологических тестов</label>
+        <label><input type="checkbox" class="optional" value="Подтверждение объективным анамнезом"> Сведения объективного анамнеза</label>
+    </fieldset>
+</div>
+
+<!-- Секция подтипов: F00 F01 F02 F03 -->
+<div id="etiology-section" style="display:none;">
+    <h3 style="text-align:center;">Этиологический подтип деменции</h3>
+    <div class="etiology-type-row">
+        <label><input type="radio" name="etiology" class="etiology-radio" value="f00"> F00: Болезнь Альцгеймера</label>
+        <label><input type="radio" name="etiology" class="etiology-radio" value="f01"> F01: Сосудистая деменция</label>
+        <label><input type="radio" name="etiology" class="etiology-radio" value="f02"> F02: Деменция при других болезнях</label>
+        <label><input type="radio" name="etiology" class="etiology-radio" value="f03"> F03: Неуточнённая деменция</label>
+    </div>
+    <!-- F00 -->
+    <div class="etiology-block collapsed" id="et-f00">
+        <fieldset>
+            <legend>Б. Исключение других причин деменции</legend>
+            <label><input type="checkbox" id="f00-excl-vascular"> Исключены цереброваскулярные заболевания</label>
+            <label><input type="checkbox" id="f00-excl-infect"> Исключены инфекционные заболевания (ВИЧ и др.)</label>
+            <label><input type="checkbox" id="f00-excl-parkinson"> Исключены болезнь Паркинсона и др. нейродегенеративные</label>
+            <label><input type="checkbox" id="f00-excl-metabolic"> Исключены метаболические/эндокринные причины</label>
+            <label><input type="checkbox" id="f00-excl-alcohol"> Исключено злоупотребление алкоголем или наркотиками</label>
+        </fieldset>
+        <fieldset><legend>Дополнительные признаки болезни Альцгеймера</legend><p class="hint">Афазия, апраксия, агнозия и другие корковые нарушения отмечаются выше, чтобы не дублировать их.</p>
+            <label><input type="checkbox" class="f00-extra" value="Апатия"> Апатия</label>
+            <label><input type="checkbox" class="f00-extra" value="Аспонтанность"> Аспонтанность</label>
+            <label><input type="checkbox" class="f00-extra" value="Раздражительность"> Раздражительность</label>
+            <label><input type="checkbox" class="f00-extra" value="Расторможенность"> Расторможенность</label>
+            <label><input type="checkbox" class="f00-extra" value="Церебральная атрофия"> Церебральная атрофия</label>
+            <label><input type="checkbox" class="f00-extra" value="Экстрапирамидные явления"> Паркинсонические/экстрапирамидные явления</label>
+            <label><input type="checkbox" class="f00-extra" value="Логоклония"> Логоклония</label>
+            <label><input type="checkbox" class="f00-extra" value="Эпилептические припадки"> Эпилептические припадки</label>
+        </fieldset>
+
+        <fieldset>
+            <legend>Уточнение типа болезни Альцгеймера</legend>
+            <label><input type="radio" name="f00-subtype" value="f000"> F00.0 — Раннее начало (&lt;65 лет)</label>
+            <div id="f00-0-det" style="display:none; margin-left:1.5em;">
+                <label><b>Возраст начала до 65 лет</b></label>
+                <label><input type="checkbox" id="f000-fast-progress"> Быстрое начало и прогрессирование</label>
+                <p class="hint">Нарушения речи, чтения, письма, счёта и праксиса отмечайте выше среди дополнительных клинических проявлений — повторно указывать их здесь не нужно.</p>
+            </div>
+            <label><input type="radio" name="f00-subtype" value="f001"> F00.1 — Позднее начало (≥65 лет)</label>
+            <div id="f00-1-det" style="display:none; margin-left:1.5em;">
+                <label><b>Возраст начала 65 лет и старше</b></label>
+                <label><input type="checkbox" id="f001-slow-progress"> Очень медленное и постепенное прогрессирование (&gt;3 года)</label>
+                <label><input type="checkbox" id="f001-memory-dominant"> Преобладание расстройства памяти над интеллектуальными нарушениями</label>
+            </div>
+            <label><input type="radio" name="f00-subtype" value="f002"> F00.2 — Атипичная или смешанного типа</label>
+            <label><input type="radio" name="f00-subtype" value="f009"> F00.9 — Неуточнённая</label>
+            <div id="f00-9-det" style="display:none; margin-left:1.5em;">
+                <label><input type="checkbox" id="f009-mixed"> Атипичные признаки или сочетание с сосудистой деменцией</label>
+            </div>
+        </fieldset>
+    </div>
+
+    <!-- F01 -->
+    <div class="etiology-block collapsed" id="et-f01">
+        <fieldset>
+            <legend>G2. Неравномерность корковых нарушений</legend>
+            <label><input type="checkbox" id="f01-cortical"> Некоторые высшие корковые функции нарушены, другие относительно сохранены</label>
+            <label><input type="checkbox" id="f01-memory-stronger"> Память страдает больше, чем мышление/обработка информации</label>
+        </fieldset>
+        <fieldset>
+            <legend>G3. Очаговое поражение мозга (≥1)</legend>
+            <label><input type="checkbox" class="f01-focal" value="Унилатеральная спастическая слабость"> Унилатеральная спастическая слабость в конечностях</label>
+            <label><input type="checkbox" class="f01-focal" value="Унилатеральное повышение рефлексов"> Унилатеральное повышение сухожильных рефлексов</label>
+            <label><input type="checkbox" class="f01-focal" value="Разгибательный подошвенный рефлекс"> Разгибательный подошвенный рефлекс</label>
+            <label><input type="checkbox" class="f01-focal" value="Псевдобульбарный паралич"> Псевдобульбарный паралич</label>
+        </fieldset>
+        <fieldset>
+            <legend>G4. Серьезное цереброваскулярное заболевание</legend>
+            <label><input type="checkbox" id="f01-cvd"> Подтверждено серьезное цереброваскулярное заболевание (анамнез, обследование, тестирование)</label>
+        </fieldset>
+        <fieldset>
+            <legend>Уточнение подтипа сосудистой деменции</legend>
+            <label><input type="radio" name="f01-subtype" value="f010"> F01.0 — С острым началом</label>
+            <div id="f01-0-det" style="display:none; margin-left:1.5em;">
+                <label><input type="checkbox" id="f010-fast-onset"> Быстрое развитие деменции после инсультов/кровоизлияния (≤3 мес)</label>
+            </div>
+            <label><input type="radio" name="f01-subtype" value="f011"> F01.1 — Мультиинфарктная</label>
+            <div id="f01-1-det" style="display:none; margin-left:1.5em;">
+                <label><input type="checkbox" id="f011-gradual-onset"> Постепенное начало деменции (3-6 мес) после ряда малых ишемических эпизодов</label>
+                <label><input type="checkbox" id="f011-accumulation"> Аккумуляция инфарктов в паренхиме мозга</label>
+            </div>
+            <label><input type="radio" name="f01-subtype" value="f012"> F01.2 — Подкорковая</label>
+            <div id="f01-2-det" style="display:none; margin-left:1.5em;">
+                <label><input type="checkbox" id="f012-hypertension"> Гипертензия в анамнезе</label>
+                <label><input type="checkbox" id="f012-white-matter"> Сосудистое поражение глубокого белого вещества с сохранностью коры</label>
+            </div>
+            <label><input type="radio" name="f01-subtype" value="f013"> F01.3 — Смешанная корковая и подкорковая</label>
+            <div id="f01-3-det" style="display:none; margin-left:1.5em;">
+                <label><input type="checkbox" id="f013-mixed"> Смешение корковых и подкорковых компонентов по клинике/обследованию/аутопсии</label>
+            </div>
+            <label><input type="radio" name="f01-subtype" value="f018"> F01.8 — Другая</label>
+            <div id="f01-8-det" style="display:none; margin-left:1.5em;">
+                <label><input type="checkbox" id="f018-other"> Другая сосудистая деменция</label>
+            </div>
+            <label><input type="radio" name="f01-subtype" value="f019"> F01.9 — Неуточнённая</label>
+            <div id="f01-9-det" style="display:none; margin-left:1.5em;">
+                <label><input type="checkbox" id="f019-unclear"> Неуточненная сосудистая деменция</label>
+            </div>
+        </fieldset>
+    </div>
+
+    <!-- F02 -->
+    <div class="etiology-block collapsed" id="et-f02">
+        <fieldset>
+            <legend>Выберите заболевание</legend>
+            <label><input type="radio" name="f02-subtype" value="f020"> F02.0 — Болезнь Пика</label>
+            <label><input type="radio" name="f02-subtype" value="f021"> F02.1 — Крейцфельд-Якоба</label>
+            <label><input type="radio" name="f02-subtype" value="f022"> F02.2 — Гентингтона</label>
+            <label><input type="radio" name="f02-subtype" value="f023"> F02.3 — Паркинсона</label>
+            <label><input type="radio" name="f02-subtype" value="f024"> F02.4 — ВИЧ</label>
+            <label><input type="radio" name="f02-subtype" value="f028"> F02.8 — Другое уточнённое</label>
+            <label><input type="radio" name="f02-subtype" value="f029"> F02.9 — Неуточнённое</label>
+        </fieldset>
+        <fieldset id="f028-cause-field" style="display:none">
+            <legend>Уточните основное заболевание (F02.8)</legend>
+            <label><input type="radio" name="f028-cause" value="" checked> Основное заболевание не выбрано</label>
+            <label><input type="radio" name="f028-cause" value="0"> Травма головного мозга (S00–S09)</label>
+            <label><input type="radio" name="f028-cause" value="2"> Эпилепсия (G40)</label>
+            <label><input type="radio" name="f028-cause" value="3"> Новообразование головного мозга</label>
+            <label><input type="radio" name="f028-cause" value="5"> Нейросифилис</label>
+            <label><input type="radio" name="f028-cause" value="6"> Другая вирусная или бактериальная нейроинфекция</label>
+            <label><input type="radio" name="f028-cause" value="7"> Другое заболевание</label>
+            <label><input type="radio" name="f028-cause" value="8"> Смешанные заболевания</label>
+            <label><input type="radio" name="f028-cause" value="9"> Заболевание не уточнено</label>
+        </fieldset>
+        <div id="f02-0-det" style="display:none; margin-left:1.5em;">
+            <fieldset>
+                <legend>F02.0 Деменция при болезни Пика</legend>
+                <label><input type="checkbox" id="f020-slow"> Медленное начало с постоянным ухудшением (обязательный признак) </label>
+                <br />
+                <label>Преобладание лобной симптоматики (необходимы два и более признака):</label>
+                <label><input type="checkbox" class="f020-frontal" value="эмоциональное обеднение">эмоциональное обеднение</label>
+                <label><input type="checkbox" class="f020-frontal" value="огрубение социального поведения">огрубение социального поведения</label>
+                <label><input type="checkbox" class="f020-frontal" value="расторможенность">расторможенность</label>
+                <label><input type="checkbox" class="f020-frontal" value="апатия или беспокойство">апатия или беспокойство</label>
+                <label><input type="checkbox" class="f020-frontal" value="афазия">афазия</label>
+                <label><input type="checkbox" id="f020-parietal-saved">Относительная сохранность памяти и теменной доли на ранних стадиях</label>
+            </fieldset>
+        </div>
+        <div id="f02-1-det" style="display:none; margin-left:1.5em;">
+            <fieldset>
+                <legend>F02.1 Деменция при болезни Крейцфельд-Якоба</legend>
+                <label><input type="checkbox" id="f021-fast"> Очень быстрое прогрессирование деменции</label>
+                <label>Минимум один неврологический симптом:</label>
+                <label><input type="checkbox" class="f021-neuro" value="пирамидные симптомы">пирамидные симптомы</label>
+                <label><input type="checkbox" class="f021-neuro" value="экстрапирамидные симптомы">экстрапирамидные симптомы</label>
+                <label><input type="checkbox" class="f021-neuro" value="мозжечковые симптомы">мозжечковые симптомы</label>
+                <label><input type="checkbox" class="f021-neuro" value="афазия">афазия</label>
+                <label><input type="checkbox" class="f021-neuro" value="нарушение зрения">нарушение зрения</label>
+            </fieldset>
+        </div>
+        <div id="f02-2-det" style="display:none; margin-left:1.5em;">
+            <fieldset>
+                <legend>F02.2 Деменция при болезни Гентингтона</legend>
+                <label><input type="checkbox" id="f022-subcortex"> Подкорковые нарушения (замедление мышления/движений, апатия, депрессия)</label>
+                <label><input type="checkbox" id="f022-chorea"> Непроизвольные хореиформные движения</label>
+                <label><input type="checkbox" id="f022-hereditary"> Наследственная отягощённость (Гентингтон у родственников)</label>
+                <label><input type="checkbox" id="f022-no-other"> Нет других причин аномальных движений</label>
+            </fieldset>
+        </div>
+        <div id="f02-3-det" style="display:none; margin-left:1.5em;">
+            <fieldset>
+                <legend>F02.3 Деменция при болезни Паркинсона</legend>
+                <label><input type="checkbox" id="f023-parkinson"> Диагноз болезни Паркинсона подтвержден</label>
+                <label><input type="checkbox" id="f023-no-cog-side"> Нет когнитивных нарушений из-за антипаркинсонического лечения</label>
+                <label><input type="checkbox" id="f023-no-other"> Нет другой возможной причины деменции</label>
+            </fieldset>
+        </div>
+        <div id="f02-4-det" style="display:none; margin-left:1.5em;">
+            <fieldset>
+                <legend>F02.4 Деменция при ВИЧ</legend>
+                <label><input type="checkbox" id="f024-hiv"> Диагноз ВИЧ-инфекции подтверждён</label>
+                <label><input type="checkbox" id="f024-no-other"> Нет другой возможной причины деменции</label>
+            </fieldset>
+        </div>
+        <div id="f02-8-det" style="display:none; margin-left:1.5em;">
+            <fieldset>
+                <legend>F02.8 Деменция при других уточнённых заболеваниях</legend>
+                <textarea id="f028-desc" rows="2" style="width:100%;" placeholder="Опишите основное заболевание..."></textarea>
+            </fieldset>
+        </div>
+    </div>
+
+    <!-- F03 -->
+    <div class="etiology-block collapsed" id="et-f03">
+        <fieldset>
+            <legend>F03. Неуточнённая деменция — выберите рубрику</legend>
+            <p class="hint">Для F03.1–F03.4 последняя цифра кода определяется автоматически по степени когнитивного нарушения из общих критериев.</p>
+            <label><input type="radio" name="f03-subtype" value="f031"> F03.1 — Пресенильная деменция неуточнённая</label>
+            <label><input type="radio" name="f03-subtype" value="f032"> F03.2 — Сенильная деменция неуточнённая</label>
+            <label><input type="radio" name="f03-subtype" value="f033"> F03.3 — Пресенильный психоз неуточнённый</label>
+            <label><input type="radio" name="f03-subtype" value="f034"> F03.4 — Сенильный психоз неуточнённый</label>
+            <label><input type="radio" name="f03-subtype" value="f039"> F03.9 — Деменция неуточнённая</label>
+        </fieldset>
+        <div id="f03-1-det" style="display:none; margin-left:1em;"><fieldset><legend>F03.1 — Пресенильная деменция неуточнённая</legend>
+            <p class="hint">Возраст начала 45–64 года; укажите течение и состояние этиологического поиска.</p>
+            <label><input type="checkbox" id="f031-presenile-onset"> Начало в пресенильном возрасте (45–64 года)</label>
+            <label><input type="checkbox" id="f031-etiology-unclear"> Этиология остаётся неустановленной после оценки вариантов F00–F02</label>
+            <label><input type="checkbox" id="f031-no-psychosis"> Психотическая симптоматика отсутствует или не является ведущей</label>
+            <label><input type="checkbox" id="f031-progressive"> Отмечается прогрессирование когнитивного дефицита</label>
+        </fieldset></div>
+        <div id="f03-2-det" style="display:none; margin-left:1em;"><fieldset><legend>F03.2 — Сенильная деменция неуточнённая</legend>
+            <p class="hint">Возраст начала от 65 лет; укажите течение и состояние этиологического поиска.</p>
+            <label><input type="checkbox" id="f032-senile-onset"> Начало в сенильном возрасте (65 лет и старше)</label>
+            <label><input type="checkbox" id="f032-etiology-unclear"> Этиология остаётся неустановленной после оценки вариантов F00–F02</label>
+            <label><input type="checkbox" id="f032-no-psychosis"> Психотическая симптоматика отсутствует или не является ведущей</label>
+            <label><input type="checkbox" id="f032-slow-progressive"> Отмечается постепенное медленное прогрессирование</label>
+        </fieldset></div>
+        <div id="f03-3-det" style="display:none; margin-left:1em;"><fieldset><legend>F03.3 — Пресенильный психоз неуточнённый</legend>
+            <p class="hint">Возраст начала 45–64 года; укажите отмеченные психотические проявления и контекст.</p>
+            <label><input type="checkbox" id="f033-presenile-onset"> Начало в пресенильном возрасте (45–64 года)</label>
+            <label><input type="checkbox" id="f033-etiology-unclear"> Этиология деменции остаётся неустановленной</label>
+            <p class="hint">Психотические проявления:</p>
+            <label><input type="checkbox" class="f033-psychotic" value="бред"> Бред</label>
+            <label><input type="checkbox" class="f033-psychotic" value="галлюцинации"> Галлюцинации</label>
+            <label><input type="checkbox" class="f033-psychotic" value="психомоторное возбуждение"> Психомоторное возбуждение / ажитация</label>
+            <label><input type="checkbox" class="f033-psychotic" value="подозрительность"> Выраженная подозрительность / враждебность</label>
+            <label><input type="checkbox" id="f033-affect"> Отмечаются аффективные нарушения (тревога, депрессия, страхи)</label>
+            <label><input type="checkbox" id="f033-no-schizophrenia"> Исключены шизофрения, шизотипические и бредовые расстройства</label>
+        </fieldset></div>
+        <div id="f03-4-det" style="display:none; margin-left:1em;"><fieldset><legend>F03.4 — Сенильный психоз неуточнённый</legend>
+            <p class="hint">Возраст начала от 65 лет; укажите отмеченные психотические проявления и контекст.</p>
+            <label><input type="checkbox" id="f034-senile-onset"> Начало в сенильном возрасте (65 лет и старше)</label>
+            <label><input type="checkbox" id="f034-etiology-unclear"> Этиология деменции остаётся неустановленной</label>
+            <p class="hint">Психотические проявления:</p>
+            <label><input type="checkbox" class="f034-psychotic" value="бред"> Бред</label>
+            <label><input type="checkbox" class="f034-psychotic" value="галлюцинации"> Галлюцинации</label>
+            <label><input type="checkbox" class="f034-psychotic" value="психомоторное возбуждение"> Психомоторное возбуждение / ажитация</label>
+            <label><input type="checkbox" class="f034-psychotic" value="подозрительность"> Подозрительность / враждебность</label>
+            <label><input type="checkbox" id="f034-affect"> Отмечаются аффективные нарушения (тревога, депрессия)</label>
+            <label><input type="checkbox" id="f034-no-schizophrenia"> Исключены шизофрения, шизотипические и бредовые расстройства</label>
+        </fieldset></div>
+    </div>
+    <fieldset>
+        <legend>Дополнительные симптомы (уточнение конечного кода)</legend>
+        <label><input type="radio" name="symptom-profile" value="0" checked> Без дополнительных симптомов</label>
+        <label><input type="radio" name="symptom-profile" value="1"> Преимущественно бредовые симптомы</label>
+        <label><input type="radio" name="symptom-profile" value="2"> Преимущественно галлюцинаторные симптомы</label>
+        <label><input type="radio" name="symptom-profile" value="3"> Преимущественно депрессивные симптомы</label>
+        <label><input type="radio" name="symptom-profile" value="4"> Другие смешанные симптомы</label>
+    </fieldset>
+</div>
+</form>
+</section>
+<div id="result-splitter" class="result-splitter" role="separator" aria-orientation="vertical" aria-label="Изменить ширину панелей" tabindex="0"></div>
+<aside id="result-pane" class="result-pane" aria-label="Обоснование диагноза">
+  <h2>Обоснование диагноза</h2>
+  <div id="result-status" class="result-status" aria-live="polite">Заполните критерии</div>
+  <div id="result-block" class="result-block result-err" role="status" aria-live="polite"><b>Отметьте подтверждённые критерии, чтобы сформировать обоснование.</b></div>
+  <textarea id="justificationText" class="result-pane-text" readonly aria-label="Текст для копирования"></textarea>
+  <button type="button" class="copy-result">📋 Скопировать обоснование</button>
+</aside>
+</div>
+</div>
+
+<script>
+function qs(sel,par=document){return par.querySelector(sel);}
+function qsa(sel,par=document){return Array.from(par.querySelectorAll(sel));}
+
+function handleG1aRadioChange(){
+    const val=qs('input[name="g1a"]:checked').value;
+    qsa('.g1a-detail').forEach(cb=>{
+        if(cb.dataset.group!==val){cb.checked=false;cb.disabled=true;}else{cb.disabled=false;}
+    });
+}
+qsa('input[name="g1a"]').forEach(r=>r.addEventListener('change',handleG1aRadioChange));
+qsa('.g1a-detail').forEach(cb=>{
+    cb.addEventListener('change',()=>{
+        if(cb.checked){
+            const group=cb.dataset.group;
+            const radio=qs(`input[name="g1a"][value="${group}"]`);if(radio)radio.checked=true;
+        }
+        handleG1aRadioChange();
+    });
+});
+
+function toggleF00Sub() {
+    var sub = document.querySelector('input[name="f00-subtype"]:checked');
+    document.getElementById('f00-0-det').style.display = sub && sub.value==='f000' ? '' : 'none';
+    document.getElementById('f00-1-det').style.display = sub && sub.value==='f001' ? '' : 'none';
+    document.getElementById('f00-9-det').style.display = sub && sub.value==='f009' ? '' : 'none';
+    if (!sub || sub.value!=='f000') qsa('#f00-0-det input[type="checkbox"]').forEach(cb=>cb.checked=false);
+    if (!sub || sub.value!=='f001') qsa('#f00-1-det input[type="checkbox"]').forEach(cb=>cb.checked=false);
+    if (!sub || sub.value!=='f009') qsa('#f00-9-det input[type="checkbox"]').forEach(cb=>cb.checked=false);
+}
+function toggleF01Sub() {
+    var sub = document.querySelector('input[name="f01-subtype"]:checked');
+    [
+      ['f01-0-det','f010'],
+      ['f01-1-det','f011'],
+      ['f01-2-det','f012'],
+      ['f01-3-det','f013'],
+      ['f01-8-det','f018'],
+      ['f01-9-det','f019']
+    ].forEach(([id,val])=>{
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.display = sub && sub.value===val ? '' : 'none';
+      if (!sub || sub.value!==val) qsa('#'+id+' input[type="checkbox"]').forEach(cb=>cb.checked=false);
+    });
+}
+function toggleF02Sub() {
+    var sub = document.querySelector('input[name="f02-subtype"]:checked');
+    [
+      ['f02-0-det','f020'],
+      ['f02-1-det','f021'],
+      ['f02-2-det','f022'],
+      ['f02-3-det','f023'],
+      ['f02-4-det','f024'],
+      ['f02-8-det','f028']
+    ].forEach(([id,val])=>{
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.display = sub && sub.value===val ? '' : 'none';
+      if (!sub || sub.value!==val) qsa('#'+id+' input[type="checkbox"]').forEach(cb=>cb.checked=false);
+      if (!sub || sub.value!==val) { let ta=document.querySelector('#'+id+' textarea'); if(ta) ta.value=''; }
+    });
+}
+function toggleF03Sub() {
+    const sub=selectedValue('f03-subtype');
+    [['f03-1-det','f031'],['f03-2-det','f032'],['f03-3-det','f033'],['f03-4-det','f034']].forEach(([id,value])=>{
+        const panel=qs('#'+id); if(!panel)return;
+        const active=sub===value; panel.style.display=active?'':'none';
+        if(!active) qsa('input',panel).forEach(input=>{input.checked=false;});
+    });
+}
+
+function readF00SubtypeDetails() {
+    const sub = qs('input[name="f00-subtype"]:checked')?.value;
+    let details = { subtype: sub };
+    if(sub==='f000') {
+        details.fastProgress = qs('#f000-fast-progress').checked;
+    }
+    if(sub==='f001') {
+        details.slowProgress = qs('#f001-slow-progress').checked;
+        details.memoryDominant = qs('#f001-memory-dominant').checked;
+    }
+    if(sub==='f009') {
+        details.mixed = qs('#f009-mixed').checked;
+    }
+    return details;
+}
+function readF01SubtypeDetails() {
+    const sub = qs('input[name="f01-subtype"]:checked')?.value;
+    let details = { subtype: sub };
+    if(sub==='f010') details.fastOnset = qs('#f010-fast-onset').checked;
+    if(sub==='f011') {
+        details.gradualOnset = qs('#f011-gradual-onset').checked;
+        details.accumulation = qs('#f011-accumulation').checked;
+    }
+    if(sub==='f012') {
+        details.hypertension = qs('#f012-hypertension').checked;
+        details.whiteMatter = qs('#f012-white-matter').checked;
+    }
+    if(sub==='f013') details.mixed = qs('#f013-mixed').checked;
+    if(sub==='f018') details.other = qs('#f018-other').checked;
+    if(sub==='f019') details.unclear = qs('#f019-unclear').checked;
+    return details;
+}
+function readF02SubtypeDetails() {
+    const sub = qs('input[name="f02-subtype"]:checked')?.value;
+    let details = { subtype: sub };
+    if(sub==='f020') {
+        details.slow = qs('#f020-slow').checked;
+        details.frontal = qsa('.f020-frontal:checked').map(cb=>cb.value);
+        details.parietalSaved = qs('#f020-parietal-saved').checked;
+    }
+    if(sub==='f021') {
+        details.fast = qs('#f021-fast').checked;
+        details.neuro = qsa('.f021-neuro:checked').map(cb=>cb.value);
+    }
+    if(sub==='f022') {
+        details.subcortex = qs('#f022-subcortex').checked;
+        details.chorea = qs('#f022-chorea').checked;
+        details.hereditary = qs('#f022-hereditary').checked;
+        details.noOther = qs('#f022-no-other').checked;
+    }
+    if(sub==='f023') {
+        details.parkinson = qs('#f023-parkinson').checked;
+        details.noCogSide = qs('#f023-no-cog-side').checked;
+        details.noOther = qs('#f023-no-other').checked;
+    }
+    if(sub==='f024') {
+        details.hiv = qs('#f024-hiv').checked;
+        details.noOther = qs('#f024-no-other').checked;
+    }
+    if(sub==='f028') {
+        details.desc = qs('#f028-desc').value;
+    }
+    return details;
+}
+function readF03SubtypeDetails() {
+    const sub=selectedValue('f03-subtype');
+    const d={subtype:sub};
+    if(sub==='f031') { d.onset=qs('#f031-presenile-onset').checked; d.etiology=qs('#f031-etiology-unclear').checked; d.noPsychosis=qs('#f031-no-psychosis').checked; d.progressive=qs('#f031-progressive').checked; }
+    if(sub==='f032') { d.onset=qs('#f032-senile-onset').checked; d.etiology=qs('#f032-etiology-unclear').checked; d.noPsychosis=qs('#f032-no-psychosis').checked; d.slowProgressive=qs('#f032-slow-progressive').checked; }
+    if(sub==='f033') { d.onset=qs('#f033-presenile-onset').checked; d.etiology=qs('#f033-etiology-unclear').checked; d.psychotic=qsa('.f033-psychotic:checked').map(x=>x.value); d.affect=qs('#f033-affect').checked; d.noSchizophrenia=qs('#f033-no-schizophrenia').checked; }
+    if(sub==='f034') { d.onset=qs('#f034-senile-onset').checked; d.etiology=qs('#f034-etiology-unclear').checked; d.psychotic=qsa('.f034-psychotic:checked').map(x=>x.value); d.affect=qs('#f034-affect').checked; d.noSchizophrenia=qs('#f034-no-schizophrenia').checked; }
+    return d;
+}
+
+function readEtiology(){
+    const val=qs('input[name="etiology"]:checked')?.value||'';
+    let details={};
+    if(val==='f00'){
+        details.type='Болезнь Альцгеймера';
+        details.exclVascular=qs('#f00-excl-vascular').checked;
+        details.exclInfect=qs('#f00-excl-infect').checked;
+        details.exclParkinson=qs('#f00-excl-parkinson').checked;
+        details.exclMetabolic=qs('#f00-excl-metabolic').checked;
+        details.exclAlcohol=qs('#f00-excl-alcohol').checked;
+        details.extra=qsa('.f00-extra:checked').map(cb=>cb.value);
+        details.f00subtypeDetails = readF00SubtypeDetails();
+    }else if(val==='f01'){
+        details.type='Сосудистая деменция';
+        details.cortical=qs('#f01-cortical').checked;
+        details.memoryStronger=qs('#f01-memory-stronger').checked;
+        details.focal=qsa('.f01-focal:checked').map(cb=>cb.value);
+        details.cvd=qs('#f01-cvd').checked;
+        details.f01subtypeDetails = readF01SubtypeDetails();
+    }else if(val==='f02'){
+        details.type='Деменция при других болезнях';
+        details.f02subtypeDetails = readF02SubtypeDetails();
+    }else if(val==='f03'){
+        details.type='Неуточнённая деменция';
+        details.f03subtypeDetails = readF03SubtypeDetails();
+    }
+    details.code=val; return details;
+}
+
+function collectMissing(){
+    const g1a=parseInt(qs('input[name="g1a"]:checked').value,10);
+    const g1b=parseInt(qs('input[name="g1b"]:checked').value,10);
+    const g2clear=qs('#g2-clear').checked;
+    const g3=qsa('.g3:checked');
+    const g4=parseInt(qs('input[name="g4"]:checked').value,10);
+    const missing=[];
+    if(g1a===0) missing.push('Не выполнен критерий G1.1: не подтверждено нарушение памяти.');
+    if(g1b===0) missing.push('Не выполнен критерий G1.2: не подтверждено нарушение других когнитивных функций.');
+    if(!g2clear) missing.push('Не выполнен критерий G2: не подтверждено отсутствие помрачения сознания.');
+    if(!g3.length) missing.push('Не выполнен критерий G3: не указаны эмоциональные или поведенческие изменения.');
+    if(g4===0) missing.push('Не выполнен критерий G4: длительность симптомов не указана.');
+    else if(g4===1) missing.push('Не выполнен критерий G4: симптомы наблюдаются менее шести месяцев.');
+    return missing;
+}
+
+const g1aShort=['нет данных о нарушении памяти','лёгкое нарушение памяти','умеренное нарушение памяти','тяжёлое нарушение памяти'];
+const g1bFullText=[
+	'нет данных о других когнитивных нарушениях',
+  	'лёгкое нарушение интеллектуальных функций по сравнению с прежним уровнем, снижение когнитивных способностей вызывает нарушение продуктивности в повседневной жизни, не обуславливая однако зависимости больного от других; невозможны более сложные повседневные задачи и формы досуга',
+ 	 'умеренное нарушение интеллектуальных функций по сравнению с прежним уровнем, снижение интеллектуальных способностей делает невозможным функционирование в повседневной жизни без посторонней помощи, включая покупки в магазинах и обращение с деньгами; в пределах дома может выполняться лишь простая работа, интересы очень ограничены и поддерживаются плохо',
+  	'тяжёлое нарушение интеллектуальных функций по сравнению с прежним уровнем, характеризующееся фактическим отсутствием разумного мышления'
+];
+const durMap=['длительность не указана','длительность менее 6 месяцев','длительность более 6 месяцев '];
+
+function calculateOverallSeverity(g1a,g1b){return Math.max(g1a,g1b);}
+
+function buildGeneralJustification(){
+    const g1a=parseInt(qs('input[name="g1a"]:checked').value,10);
+    const g1b=parseInt(qs('input[name="g1b"]:checked').value,10);
+    const g2clear=qs('#g2-clear').checked;
+    const g3=qsa('.g3:checked').map(cb=>cb.value);
+    const g4=parseInt(qs('input[name="g4"]:checked').value,10);
+    const g1aDetails=qsa('.g1a-detail:checked').map(cb=>cb.value);
+    const optional=qsa('.optional:checked').map(cb=>cb.value);
+    const parts=[];
+    let mem=g1aShort[g1a];
+    if(g1aDetails.length) mem+=' ('+g1aDetails.join('; ')+')';
+    parts.push(mem);
+    parts.push(g1bFullText[g1b]);
+    if(g2clear) parts.push('отсутствуют признаки помрачения сознания');
+    if(g3.length) parts.push('отмечаются: '+g3.join(', '));
+    parts.push(durMap[g4]);
+    if(optional.length) parts.push('дополнительно: '+optional.join(', '));
+    const severity=calculateOverallSeverity(g1a,g1b);
+    let sevTxt='';
+    if(severity===1) sevTxt=' Деменция лёгкой степени тяжести.';
+    else if(severity===2) sevTxt=' Деменция умеренной степени тяжести.';
+    else if(severity===3) sevTxt=' Деменция тяжёлой степени.';
+    return 'Установлены общие критерии деменции: ' + parts.filter(Boolean).join('; ')+'.'+sevTxt;
+}
+
+function buildF00ConfirmationText(extras) {
+  if (!extras || !extras.length) return "";
+  let phrases = [];
+
+  const cortical = extras.filter(x => ["Афазия", "Апраксия", "Агнозия"].includes(x));
+  if (cortical.length) {
+    phrases.push("вовлечение корковых функций, о чём свидетельствуют " +
+      cortical.map(x => x.toLowerCase()).join(", "));
+  }
+
+  const motivation = extras.filter(x => ["Апатия", "Аспонтанность"].includes(x));
+  if (motivation.length) {
+    phrases.push("снижение мотивации и влечений, наблюдается " +
+      motivation.map(x => x.toLowerCase()).join(" и "));
+  }
+
+  const social = extras.filter(x => ["Раздражительность", "Расторможенность"].includes(x));
+  if (social.length) {
+    phrases.push("в социальном поведении наблюдается " +
+social.map(x => x.toLowerCase()).join(" и "));
+  }
+
+  if (extras.includes("Церебральная атрофия")) {
+    phrases.push("данные специального обследования о наличии церебральной атрофии");
+  }
+
+  let severe = [];
+  if (extras.includes("Экстрапирамидные явления")) severe.push("паркинсоноподобные экстрапирамидные явления");
+  if (extras.includes("Логоклония")) severe.push("логоклония");
+  if (extras.includes("Эпилептические припадки")) severe.push("эпилептические припадки");
+  if (severe.length) {
+    phrases.push(
+      severe.join(", ") + " свидетельствуют о тяжёлом течении"
+    );
+  }
+
+  if (phrases.length) {
+    return "Подтверждающие признаки: " + phrases.join("; ") + ".";
+  }
+  return "";
+}
+
+function buildEtiologyText(e){
+    if(!e||!e.code) return '';
+    let out = ""; 
+    let severityText = "";
+    if (typeof calculateOverallSeverity === "function") {
+      const g1a = parseInt(document.querySelector('input[name="g1a"]:checked').value, 10);
+      const g1b = parseInt(document.querySelector('input[name="g1b"]:checked').value, 10);
+      const severity = calculateOverallSeverity(g1a, g1b);
+      if(severity===1) severityText = " лёгкой степени тяжести";
+      else if(severity===2) severityText = " умеренной степени тяжести";
+      else if(severity===3) severityText = " тяжёлой степени";
+    }
+
+    if(e.code==='f00'){
+        let missingF00 = [];
+        let exclArr = [];
+
+        if(!e.exclVascular) missingF00.push('не исключены сосудистые причины');
+        if(!e.exclInfect) missingF00.push('не исключены инфекционные причины');
+        if(!e.exclParkinson) missingF00.push('не исключены другие нейродегенеративные болезни');
+        if(!e.exclMetabolic) missingF00.push('не исключены метаболические/эндокринные причины');
+        if(!e.exclAlcohol) missingF00.push('не исключено злоупотребление алкоголем/наркотиками');
+
+        if(!e.exclVascular) exclArr.push('не исключены сосудистые причины');
+        if(!e.exclInfect) exclArr.push('не исключены инфекционные причины');
+        if(!e.exclParkinson) exclArr.push('не исключены другие нейродегенеративные болезни');
+        if(!e.exclMetabolic) exclArr.push('не исключены метаболические/эндокринные причины');
+        if(!e.exclAlcohol) exclArr.push('не исключено злоупотребление алкоголем/наркотиками');
+
+        // --- ТОЧЕЧНОЕ ИЗМЕНЕНИЕ: Формирование текста по проставленным флажкам исключения причин ---
+        let approvedExcl = [];
+        if(e.exclVascular) approvedExcl.push('цереброваскулярные заболевания');
+        if(e.exclInfect) approvedExcl.push('инфекционные заболевания (ВИЧ и др.)');
+        if(e.exclParkinson) approvedExcl.push('болезнь Паркинсона и др. нейродегенеративные');
+        if(e.exclMetabolic) approvedExcl.push('метаболические/эндокринные причины');
+        if(e.exclAlcohol) approvedExcl.push('злоупотребление алкоголем или наркотиками');
+        if(approvedExcl.length) {
+            out += `<br>Исключены: ${approvedExcl.join(', ')}.`;
+        }
+        // ----------------------------------------------------------------------------------------
+
+        let extras = e.extra?.length ? e.extra.slice() : [];
+        let subDetails = e.f00subtypeDetails || {};
+        let criterionText = [];
+        if(subDetails.subtype==='f000'){
+            if(subDetails.fastProgress) criterionText.push('быстрое прогрессирование');
+            if(subDetails.temporal) criterionText.push('выраженные нарушения (афазия, аграфия и др.) с поражением височной/теменной/лобной долей');
+        }
+        if(subDetails.subtype==='f001'){
+            if(subDetails.slowProgress) criterionText.push('очень медленное, постепенное прогрессирование');
+            if(subDetails.memoryDominant) criterionText.push('преобладание расстройства памяти над интеллектуальными нарушениями');
+        }
+        if(subDetails.subtype==='f009'){
+            if(subDetails.mixed) criterionText.push('атипичные признаки или сочетание with сосудистой деменцией');
+        }
+
+        if (missingF00.length) {
+            out += `<br><span class="attn-red">Для постановки диагноза деменции при болезни Альцгеймера не хватает следующих критериев:</span><ul class="attn-list-red"><li>`
+                + missingF00.join('</li><li>') + `</li></ul>`;
+        } else {
+            if(criterionText.length) out+=`<br><i>Учитывая: ${criterionText.join('; ')}</i>`;
+            if(exclArr.length) {
+                out+=`. <span class="attn-red">Внимание:</span> <span class="attn-list-red">${exclArr.join('; ')}</span>.`;
+            }
+            const confirmationText = buildF00ConfirmationText(extras);
+            if (confirmationText) out += ". " + confirmationText;
+            if(subDetails.subtype==='f000'){
+                out+=`<br><b>Диагноз: Деменция${severityText} при болезни Альцгеймера с ранним началом (F00.0).</b>`;
+            }else if(subDetails.subtype==='f001'){
+                out+=`<br><b>Диагноз: Деменция${severityText} при болезни Альцгеймера с поздним началом (F00.1).</b>`;
+            }else if(subDetails.subtype==='f009'){
+                out+=`<br><b>Диагноз: Деменция${severityText} при болезни Альцгеймера, атипичная/смешанная (F00.9).</b>`;
+            }else{
+                out+=`<br><b>Уточните подтип болезни Альцгеймера (F00.0, F00.1 или F00.9).</b>`;
+            }
+        }
+
+    }  if(e.code==='f01'){
+    let criterionText = [];
+    let missingF01 = [];
+
+    if (!e.cortical) {
+        missingF01.push("G2. Неравномерность поражения высших корковых функций (некоторые нарушены, другие относительно сохранены)");
+    } else {
+        criterionText.push("неравномерность корковых нарушений");
+    }
+
+    if (!e.focal || e.focal.length < 1) {
+        missingF01.push("G3. Нет клинических данных о наличии очагового поражения мозга (отметьте минимум один признак: унилатеральная спастическая слабость, унилатеральное повышение рефлексов, разгибательный подошвенный рефлекс, псевдобульбарный паралич)");
+    } else {
+        criterionText.push("есть очаговые симптомы: " + e.focal.join(', '));
+    }
+
+    if (!e.cvd) {
+        missingF01.push("G4. Нет данных о серьезном цереброваскулярном заболевании (анамнез, обследование, тестирование)");
+    } else {
+        criterionText.push("подтверждено серьёзное цереброваскулярное заболевание");
+    }
+
+    let subDetails = e.f01subtypeDetails || {};
+    let subtext = '';
+    if(subDetails.subtype==='f010'){
+        if(subDetails.fastOnset) criterionText.push('быстрое развитие деменции после инсультов/кровоизлияния');
+        subtext = 'F01.0 Сосудистая деменция с острым началом';
+    }
+    else if(subDetails.subtype==='f011'){
+        if(subDetails.gradualOnset) criterionText.push('постепенное начало деменции 3-6 мес после малых инсультов');
+        if(subDetails.accumulation) criterionText.push('аккумуляция инфарктов в паренхиме мозга');
+        subtext = 'F01.1 Мультиинфарктная сосудистая деменция';
+    }
+    else if(subDetails.subtype==='f012'){
+        if(subDetails.hypertension) criterionText.push('гипертензия в анамнезе');
+        if(subDetails.whiteMatter) criterionText.push('сосудистое заболевание глубокого белого вещества');
+        subtext = 'F01.2 Подкорковая сосудистая деменция';
+    }
+    else if(subDetails.subtype==='f013'){
+        if(subDetails.mixed) criterionText.push('смешение корковых и подкорковых компонентов');
+        subtext = 'F01.3 Смешанная корковая и подкорковая сосудистая деменция';
+    }
+    else if(subDetails.subtype==='f018'){
+        if(subDetails.other) criterionText.push('другая сосудистая деменция');
+        subtext = 'F01.8 Другая сосудистая деменция';
+    }
+    else if(subDetails.subtype==='f019'){
+        if(subDetails.unclear) criterionText.push('неуточнённая сосудистая деменция');
+        subtext = 'F01.9 Неуточнённая сосудистая деменция';
+    }
+
+    if (missingF01.length) {
+        out += `<br><span class="attn-red">Для постановки диагноза сосудистой деменции не хватает следующих критериев:</span><ul class="attn-list-red"><li>` +
+            missingF01.join('</li><li>') + `</li></ul>`;
+    } else {
+        if (criterionText.length) out+=`<br><i>Учитывая: ${criterionText.join('; ')}</i>`;
+        if(subtext) out+=`<br><b>Диагноз:  ${subtext}${severityText}.</b>`;
+        else out+=`<br><b>Уточните подтип сосудистой деменции (F01.0..F01.9).</b>`;
+    }
+}
+    if(e.code==='f02'){
+        let subDetails = e.f02subtypeDetails || {};
+        let sub = subDetails.subtype;
+        let crit=[];
+        let diag='';
+        if(sub==='f020'){ 
+            if(subDetails.slow) crit.push('медленное начало с постоянным ухудшением');
+            if(subDetails.frontal?.length) crit.push('лобная симптоматика: '+subDetails.frontal.join(', '));
+            if(subDetails.parietalSaved) crit.push('относительная сохранность памяти и теменной доли на ранних стадиях');
+            diag='F02.0 — деменция при болезни Пика';
+        }
+        if(sub==='f021'){ 
+            if(subDetails.fast) crit.push('очень быстрое прогрессирование деменции');
+            if(subDetails.neuro?.length) crit.push('неврологические симптомы: '+subDetails.neuro.join(', '));
+            diag='F02.1 — деменция при болезни Крейцфельд-Якоба';
+        }
+        if(sub==='f022'){
+            if(subDetails.subcortex) crit.push('подкорковые нарушения (замедленность мышления и движений, апатия, депрессия)');
+            if(subDetails.chorea) crit.push('непроизвольные хореиформные движения');
+            if(subDetails.hereditary) crit.push('наследственная отягощённость');
+            if(subDetails.noOther) crit.push('нет других причин аномальных движений');
+            diag='F02.2 — деменция при болезни Гентингтона';
+        }
+        if(sub==='f023'){
+            if(subDetails.parkinson) crit.push('диагноз болезни Паркинсона подтвержден');
+            if(subDetails.noCogSide) crit.push('нет когнитивных нарушений, вызванных антипаркинсоническим лечением');
+            if(subDetails.noOther) crit.push('нет другой возможной причины деменции');
+            diag='F02.3 — деменция при болезни Паркинсона';
+        }
+        if(sub==='f024'){
+            if(subDetails.hiv) crit.push('диагноз ВИЧ-инфекции подтверждён');
+            if(subDetails.noOther) crit.push('нет другой возможной причины деменции');
+            diag='F02.4 — деменция при ВИЧ';
+        }
+        if(sub==='f028'){
+            if(subDetails.desc) crit.push('основное заболевание: '+subDetails.desc);
+            diag='F02.8 — деменция при других уточнённых заболеваниях';
+        }
+        if(sub==='f029'){
+            crit.push('неуточнённое заболевание');
+            diag='F02.9 — деменция при других неуточнённых заболеваниях';
+        }
+        if(crit.length) out+=`<br><i>Учитывая: ${crit.join('; ')}</i>`;
+        if(diag) out+=`<br><b>Диагноз: ${diag}.</b>`;
+        else out+=`<br><b>Уточните подтип деменции при других болезнях (F02.0..F02.9).</b>`;
+    }
+    if(e.code==='f03'){
+        let subDetails = e.f03subtypeDetails || {};
+        let sub = subDetails.subtype;
+        let crit = [];
+        let diag = '';
+        if(sub==='f031') { crit.push('что нет достаточных данных для конкретного типа деменции'); diag='F03.1 — Неуточненная деменция. Без дополнительных данных'; }
+        if(sub==='f032') { crit.push('что дифференцировка между типами деменции затруднена'); diag='F03.2 — Неуточненная деменция. дифференцировка затруднена'; }
+        if(sub==='f039') { crit.push('Неуточнённая деменция'); diag='F03.9 — неуточнённая деменция'; }
+        if(crit.length) out+=`<br><i>Учитывая: ${crit.join('; ')}</i>`;
+        if(diag) out+=`<br><b>Диагноз: ${diag}.</b>`;
+        else out+=`<br><b>Уточните подтип неуточнённой деменции (F03.x).</b>`;
+    }
+    return out;
+}
+
+function updateEtiologyBlocks() {
+    const etSection = qs('#etiology-section');
+    if (etSection.style.display === "none") {
+        ['f00','f01','f02','f03'].forEach(code=>{
+            const blk=qs('#et-'+code);
+            if(blk) blk.classList.add('collapsed');
+        });
+        return;
+    }
+    const val = qs('input[name="etiology"]:checked')?.value || '';
+    ['f00', 'f01', 'f02', 'f03'].forEach(code => {
+        const blk = qs('#et-' + code);
+        if (!blk) return;
+        if (val === code) {
+            blk.classList.remove('collapsed');
+            if(code==="f00") toggleF00Sub();
+            if(code==="f01") toggleF01Sub();
+            if(code==="f02") toggleF02Sub();
+            if(code==="f03") toggleF03Sub();
+        } else {
+            blk.classList.add('collapsed');
+            qsa('input', blk).forEach(i => { if (i.type === 'radio' || i.type === 'checkbox') i.checked = false; });
+            qsa('textarea', blk).forEach(i => { i.value = ''; });
+        }
+    });
+}
+
+function updateResultCore() {
+    const block = qs('#result-block');
+    const etiologySection = qs('#etiology-section');
+    const missing = collectMissing();
+    const generalConfirmed = missing.length === 0;
+    etiologySection.style.display = generalConfirmed ? "block" : "none";
+    if (!generalConfirmed) {
+        block.innerHTML = `<div class="progress-rationale">${buildGeneralJustification()}</div><hr><b>Обоснование диагноза пока не завершено.</b><br><span class="attn-red">Не хватает:</span><ul class="attn-list-red"><li>${missing.join('</li><li>')}</li></ul>`;
+        block.className = "result-block result-err";
+        updateEtiologyBlocks();
+        return;
+    }
+
+    updateEtiologyBlocks();
+    const et = readEtiology();
+    const etiologyMissing = [];
+    if (!et.code) etiologyMissing.push('Не указана предполагаемая причина деменции.');
+    if (et.code === 'f00') {
+        if (!selectedValue('f00-subtype')) etiologyMissing.push('Не уточнён клинический вариант болезни Альцгеймера.');
+        if (!et.exclVascular) etiologyMissing.push('Не исключены цереброваскулярные заболевания.');
+        if (!et.exclInfect) etiologyMissing.push('Не исключены инфекционные заболевания.');
+        if (!et.exclParkinson) etiologyMissing.push('Не исключены другие нейродегенеративные заболевания.');
+        if (!et.exclMetabolic) etiologyMissing.push('Не исключены метаболические и эндокринные причины.');
+        if (!et.exclAlcohol) etiologyMissing.push('Не оценено влияние алкоголя и психоактивных веществ.');
+    }
+    if (et.code === 'f01') {
+        if (!et.cortical) etiologyMissing.push('Не подтверждено неравномерное нарушение высших корковых функций.');
+        if (!et.focal?.length) etiologyMissing.push('Не указаны очаговые неврологические симптомы.');
+        if (!et.cvd) etiologyMissing.push('Не подтверждено значимое цереброваскулярное заболевание.');
+        if (!selectedValue('f01-subtype')) etiologyMissing.push('Не уточнён вариант сосудистой деменции.');
+    }
+    if (et.code === 'f02') {
+        const sub=selectedValue('f02-subtype'), d=et.f02subtypeDetails||{};
+        if (!sub) etiologyMissing.push('Не указано заболевание, с которым связана деменция.');
+        if (sub==='f020') { if(!d.slow) etiologyMissing.push('Не подтверждено медленное начало с постоянным ухудшением.'); if((d.frontal||[]).length<2) etiologyMissing.push('Для болезни Пика нужны как минимум два характерных лобных проявления.'); }
+        if (sub==='f021') { if(!d.fast) etiologyMissing.push('Не указано быстрое прогрессирование.'); if(!(d.neuro||[]).length) etiologyMissing.push('Не указан сопутствующий неврологический симптом.'); }
+        if (sub==='f023' && !d.parkinson) etiologyMissing.push('Не подтверждена болезнь Паркинсона.');
+        if (sub==='f024' && !d.hiv) etiologyMissing.push('Не подтверждена ВИЧ-инфекция.');
+        if (sub==='f028' && !selectedValue('f028-cause')) etiologyMissing.push('Не выбран вид основного заболевания.');
+        if (sub==='f028' && !qs('#f028-desc')?.value.trim()) etiologyMissing.push('Не указано заболевание, вызвавшее деменцию.');
+    }
+    if (et.code === 'f03') {
+        const sub=selectedValue('f03-subtype'), d=et.f03subtypeDetails||{};
+        if(!sub) etiologyMissing.push('Не уточнён клинический вариант деменции F03.');
+        if(sub==='f031'||sub==='f032') {
+            if(!d.onset) etiologyMissing.push('Не подтверждён возраст начала, соответствующий выбранному варианту F03.1 или F03.2.');
+            if(!d.etiology) etiologyMissing.push('Не указано, что после обследования этиология остаётся неустановленной.');
+            if(!d.noPsychosis) etiologyMissing.push('Не уточнено, отсутствуют ли психотические проявления или являются ли они ведущими.');
+            if(sub==='f031'&&!d.progressive) etiologyMissing.push('Не указано, прогрессирует ли когнитивный дефицит.');
+            if(sub==='f032'&&!d.slowProgressive) etiologyMissing.push('Не указано постепенное медленное прогрессирование.');
+        }
+        if(sub==='f033'||sub==='f034') {
+            if(!d.onset) etiologyMissing.push('Не подтверждён возраст начала, соответствующий выбранному варианту психоза F03.3 или F03.4.');
+            if(!d.etiology) etiologyMissing.push('Не указано, что этиология деменции остаётся неустановленной.');
+            if(!d.psychotic?.length) etiologyMissing.push('Не указано ни одного психотического проявления.');
+            if(!d.noSchizophrenia) etiologyMissing.push('Не отмечено исключение шизофрении, шизотипических и бредовых расстройств.');
+        }
+    }
+
+    if (etiologyMissing.length) {
+        block.innerHTML = `<div class="progress-rationale">${buildGeneralJustification()}${buildEtiologyText(et,false)}</div><hr><b>Обоснование причины и диагноза пока не завершено.</b><br><span class="attn-red">Не хватает:</span><ul class="attn-list-red"><li>${etiologyMissing.join('</li><li>')}</li></ul>`;
+        block.className = "result-block result-err";
+        return;
+    }
+    block.innerHTML = buildGeneralJustification() + buildEtiologyText(et);
+    block.className = "result-block result-ok";
+}
+
+qsa('input,textarea').forEach(el=>{
+    el.addEventListener('change',()=>window.updateResult());
+    if(el.name==="etiology") el.addEventListener('change',updateEtiologyBlocks);
+});
+
+window.addEventListener('DOMContentLoaded',()=>{
+    window.updateResult();
+    handleG1aRadioChange();
+    qsa('input[name="f00-subtype"]').forEach(r => r.addEventListener('change', toggleF00Sub));
+    qsa('input[name="f01-subtype"]').forEach(r => r.addEventListener('change', toggleF01Sub));
+    qsa('input[name="f02-subtype"]').forEach(r => r.addEventListener('change', toggleF02Sub));
+    qsa('input[name="f03-subtype"]').forEach(r => r.addEventListener('change', toggleF03Sub));
+});
+</script>
+<script>
+// Расширение кодирования по перечню F0дем и формирование последовательного текста.
+const dementiaSymptomNames = ['без дополнительных симптомов','с преимущественно бредовыми симптомами','с преимущественно галлюцинаторными симптомами','с преимущественно депрессивными симптомами','с другими смешанными симптомами'];
+function selectedValue(name, fallback='') { return document.querySelector(`input[name="${name}"]:checked`)?.value ?? fallback; }
+function buildGeneralJustification() {
+  const memory = Number(selectedValue('g1a','0'));
+  const cognition = Number(selectedValue('g1b','0'));
+  const duration = Number(selectedValue('g4','0'));
+  const details = qsa('.g1a-detail:checked').map(x=>x.value);
+  const behavior = qsa('.g3:checked').map(x=>x.value);
+  const optional=qsa('.optional:checked').map(x=>x.value);
+  const extra=optional.filter(x=>['Афазия','Апраксия','Агнозия','Аграфия','Алексия','Акалькулия','Другие корковые нарушения'].includes(x));
+  const support=optional.filter(x=>x.startsWith('Подтверждение '));
+  const memoryDetails = {
+    'повседневная деятельность затруднена, но возможно независимое проживание':'повседневная деятельность затруднена, хотя самостоятельное проживание возможно',
+    'нарушено главным образом усвоение нового материала':'прежде всего нарушено усвоение новой информации',
+    'трудности фиксации местонахождения бытовых предметов':'трудно запоминать, где находятся бытовые предметы',
+    'трудности запоминания социальных договорённостей':'трудно запоминать договорённости',
+    'трудности воспроизведения информации от родственников':'трудно вспомнить информацию, сообщённую родственниками',
+    'серьёзное препятствие для повседневной жизни':'нарушение существенно затрудняет повседневную жизнь',
+    'удерживается только очень знакомый материал':'сохраняется преимущественно очень знакомый материал',
+    'не может вспомнить, где живёт':'трудно вспомнить место проживания',
+    'не может вспомнить, что недавно делал':'не удаётся вспомнить недавние события и занятия',
+    'не помнит имена знакомых':'затруднено воспроизведение имён знакомых',
+    'полная неспособность усвоения информации':'практически отсутствует способность усваивать новую информацию',
+    'не узнаёт даже близких родственников':'не узнаёт близких родственников'
+  };
+  const parts = [];
+  if (memory > 0) {
+    parts.push(`Выявлено ${g1aShort[memory]}.`);
+    if (details.length) parts.push(`Это проявляется тем, что ${details.map(x=>memoryDetails[x]||x).join('; ')}.`);
+  }
+  const cognitionText = [
+    '',
+    'снижение когнитивной продуктивности ограничивает выполнение сложных повседневных задач, но постоянная помощь не требуется',
+    'снижение интеллектуальных способностей затрудняет самостоятельную повседневную жизнь; сохраняется возможность выполнять простые действия дома, круг интересов сужен',
+    'интеллектуальные функции резко снижены, разумное мышление практически отсутствует'
+  ][cognition];
+  if (cognition > 0) parts.push(`Также выявлено ${cognitionText}.`);
+  if (qs('#g2-clear').checked) parts.push('Признаков помрачения сознания не выявлено.');
+  if (behavior.length) parts.push(`Эмоциональные и поведенческие изменения проявляются следующим образом: ${behavior.join(', ')}.`);
+  if (duration===1) parts.push('Симптомы наблюдаются менее шести месяцев.');
+  if (duration===2) parts.push('Симптомы наблюдаются не менее шести месяцев.');
+  if(extra.length) parts.push(`При клиническом обследовании также выявлены нарушения высших корковых функций: ${extra.join(', ')}.`);
+  if(support.length){
+    const sources=support.map(x=>x.includes('нейропсихологическими')?'результаты нейропсихологических тестов':'сведения объективного анамнеза');
+    parts.push(`Когнитивные нарушения также подтверждаются: ${sources.join(' и ')}.`);
+  }
+  if (memory>0 && cognition>0) {
+    const severity=calculateOverallSeverity(memory,cognition);
+    parts.push(`По наиболее выраженному когнитивному нарушению степень тяжести оценивается как ${['','лёгкая','умеренная','тяжёлая'][severity]}.`);
+  }
+  if (collectMissing().length===0) parts.push('Таким образом, общие критерии деменции подтверждены.');
+  else parts.push('Представленных данных пока недостаточно для подтверждения общих критериев деменции.');
+  if (!parts.length) return 'На данный момент клинические сведения ещё не отмечены.';
+  return parts.join(' ');
+}
+function buildEtiologyText(e, includeDiagnosis=true) {
+  if(!e || !e.code) return '';
+  const profile = Number(selectedValue('symptom-profile','0'));
+  const modifier = dementiaSymptomNames[profile];
+  const severity = calculateOverallSeverity(Number(selectedValue('g1a','0')),Number(selectedValue('g1b','0')));
+  const sev = ['','лёгкой степени тяжести','умеренной степени тяжести','тяжёлой степени'][severity] || '';
+  let label='', code='', evidence=[];
+  if(e.code==='f00') {
+    const sub=selectedValue('f00-subtype');
+    const map={f000:['Деменция при болезни Альцгеймера с ранним началом','F00.0'],f001:['Деменция при болезни Альцгеймера с поздним началом','F00.1'],f002:['Деменция при болезни Альцгеймера, атипичная или смешанного типа','F00.2'],f009:['Деменция при болезни Альцгеймера неуточнённая','F00.9']};
+    if(map[sub]) { [label,code]=map[sub]; code += profile; }
+    const d=e.f00subtypeDetails||{};
+    if(sub==='f000'&&d.fastProgress) evidence.push('Заболевание началось быстро и продолжает прогрессировать');
+    if(sub==='f001'&&d.slowProgress) evidence.push('Отмечается очень медленное, постепенное прогрессирование заболевания');
+    if(sub==='f001'&&d.memoryDominant) evidence.push('Нарушение памяти преобладает над другими интеллектуальными нарушениями');
+    if(sub==='f009'&&d.mixed) evidence.push('Клиническая картина имеет атипичные черты или сочетает признаки болезни Альцгеймера и сосудистого поражения');
+    const excluded=[];
+    if(e.exclVascular) excluded.push('цереброваскулярные причины'); if(e.exclInfect) excluded.push('инфекционные причины'); if(e.exclParkinson) excluded.push('другие нейродегенеративные болезни'); if(e.exclMetabolic) excluded.push('метаболические и эндокринные причины'); if(e.exclAlcohol) excluded.push('употребление алкоголя или наркотиков');
+    if(excluded.length) evidence.push(`При дифференциальной диагностике исключены ${excluded.join(', ')}`);
+    if(e.extra?.length) evidence.push(`Клиническую картину дополняют ${e.extra.join(', ')}`);
+  } else if(e.code==='f01') {
+    const sub=selectedValue('f01-subtype');
+    const map={f010:['Сосудистая деменция с острым началом','F01.0'],f011:['Мультиинфарктная деменция','F01.1'],f012:['Подкорковая сосудистая деменция','F01.2'],f013:['Смешанная корковая и подкорковая сосудистая деменция','F01.3'],f018:['Другая сосудистая деменция','F01.8'],f019:['Сосудистая деменция неуточнённая','F01.9']};
+    if(map[sub]) {[label,code]=map[sub]; code += profile;}
+    const d=e.f01subtypeDetails||{};
+    if(sub==='f010'&&d.fastOnset) evidence.push('Деменция быстро развилась после инсульта или кровоизлияния, в пределах трёх месяцев');
+    if(sub==='f011'&&d.gradualOnset) evidence.push('Начало было постепенным, после ряда малых ишемических эпизодов');
+    if(sub==='f011'&&d.accumulation) evidence.push('Подтверждается накопление инфарктов в ткани мозга');
+    if(sub==='f012'&&d.hypertension) evidence.push('В анамнезе имеется артериальная гипертензия');
+    if(sub==='f012'&&d.whiteMatter) evidence.push('Выявлено сосудистое поражение глубокого белого вещества при относительной сохранности коры');
+    if(sub==='f013'&&d.mixed) evidence.push('Клинические и инструментальные данные указывают на сочетание корковых и подкорковых сосудистых поражений');
+    if(sub==='f018'&&d.other) evidence.push('Выявлен иной уточнённый вариант сосудистой деменции');
+    if(sub==='f019'&&d.unclear) evidence.push('Имеющиеся данные подтверждают сосудистый характер деменции, но не позволяют уточнить её вариант');
+    if(e.cortical) evidence.push('отмечается неравномерное нарушение высших корковых функций');
+    if(e.focal?.length) evidence.push(`выявлены очаговые неврологические симптомы: ${e.focal.join(', ')}`);
+    if(e.cvd) evidence.push('подтверждено значимое цереброваскулярное заболевание');
+    if(e.memoryStronger) evidence.push('нарушение памяти выражено сильнее, чем нарушения мышления и обработки информации');
+  } else if(e.code==='f02') {
+    const sub=selectedValue('f02-subtype');
+    const map={f020:['Деменция при болезни Пика','F02.0'],f021:['Деменция при болезни Крейтцфельдта—Якоба','F02.1'],f022:['Деменция при болезни Гентингтона','F02.2'],f023:['Деменция при болезни Паркинсона','F02.3'],f024:['Деменция при болезни, вызванной ВИЧ','F02.4']};
+    if(map[sub]) {[label,code]=map[sub];}
+    const d=e.f02subtypeDetails||{};
+    if(sub==='f020') { if(d.slow)evidence.push('медленное начало с постоянным ухудшением'); if(d.frontal?.length)evidence.push(`лобные проявления: ${d.frontal.join(', ')}`); if(d.parietalSaved)evidence.push('относительная сохранность памяти и теменной доли на ранней стадии'); }
+    if(sub==='f021') { if(d.fast)evidence.push('быстрое прогрессирование'); if(d.neuro?.length)evidence.push(`неврологические признаки: ${d.neuro.join(', ')}`); }
+    if(sub==='f022') { if(d.subcortex)evidence.push('Преобладают подкорковые нарушения'); if(d.chorea)evidence.push('Отмечаются хореические движения'); if(d.hereditary)evidence.push('В семейном анамнезе есть случаи болезни Гентингтона'); if(d.noOther)evidence.push('Другие причины аномальных движений не выявлены'); }
+    if(sub==='f023') { if(d.parkinson)evidence.push('У пациента подтверждена болезнь Паркинсона'); if(d.noCogSide)evidence.push('Когнитивное снижение не объясняется побочным действием противопаркинсонической терапии'); if(d.noOther)evidence.push('Иная причина деменции не выявлена'); }
+    if(sub==='f024') { if(d.hiv)evidence.push('Подтверждена ВИЧ-инфекция'); if(d.noOther)evidence.push('Иная причина деменции не выявлена'); }
+    if(sub==='f028') {
+      const cause=selectedValue('f028-cause','0'); const causeMap={0:['в связи с травмой головного мозга','F02.8Х0'],2:['в связи с эпилепсией','F02.8Х2'],3:['в связи с новообразованием головного мозга','F02.8Х3'],5:['в связи с нейросифилисом','F02.8Х5'],6:['в связи с другой нейроинфекцией','F02.8Х6'],7:['в связи с другим заболеванием','F02.8Х7'],8:['в связи со смешанными заболеваниями','F02.8Х8'],9:['в связи с неуточнённым заболеванием','F02.8Х9']};
+      const [causeLabel,base]=causeMap[cause]; label=`Деменция ${causeLabel}`; code=base;
+      const description=qs('#f028-desc')?.value.trim(); if(description)evidence.push(`основное заболевание: ${description}`);
+    }
+    if(sub==='f029') {label='Деменция при другом неуточнённом заболевании'; code='F02.9';}
+    if(code) code = sub==='f028' ? code.replace('Х',String(profile)) : `${code}${profile}`;
+  } else if(e.code==='f03') {
+    const sub=selectedValue('f03-subtype'); const d=e.f03subtypeDetails||{};
+    const map={f031:['Пресенильная деменция неуточнённая','F03.1'],f032:['Сенильная деменция неуточнённая','F03.2'],f033:['Пресенильный психоз неуточнённый','F03.3'],f034:['Сенильный психоз неуточнённый','F03.4'],f039:['Деменция неуточнённая','F03.9']};
+    if(map[sub]) {[label,code]=map[sub];}
+    if(sub==='f031') {
+      if(d.onset)evidence.push('Начало деменции приходится на пресенильный возраст — от 45 до 64 лет');
+      if(d.etiology)evidence.push('После оценки вариантов F00–F02 причина деменции остаётся неустановленной');
+      if(d.noPsychosis)evidence.push('Психотические проявления отсутствуют или не являются ведущими');
+      if(d.progressive)evidence.push('Когнитивный дефицит прогрессирует');
+    }
+    if(sub==='f032') {
+      if(d.onset)evidence.push('Начало деменции приходится на возраст 65 лет и старше');
+      if(d.etiology)evidence.push('После оценки вариантов F00–F02 причина деменции остаётся неустановленной');
+      if(d.noPsychosis)evidence.push('Психотические проявления отсутствуют или не являются ведущими');
+      if(d.slowProgressive)evidence.push('Отмечается постепенное медленное прогрессирование');
+    }
+    if(sub==='f033'||sub==='f034') {
+      if(d.onset)evidence.push(sub==='f033'?'Начало приходится на пресенильный возраст — от 45 до 64 лет':'Начало приходится на возраст 65 лет и старше');
+      if(d.etiology)evidence.push('Этиология деменции остаётся неустановленной');
+      if(d.psychotic?.length)evidence.push(`Психотические проявления представлены: ${d.psychotic.join(', ')}`);
+      if(d.affect)evidence.push('Также отмечаются аффективные нарушения');
+      if(d.noSchizophrenia)evidence.push('Шизофрения, шизотипические и бредовые расстройства исключены');
+    }
+    if(code && code!=='F03.9') code=`${code}${severity}`;
+  }
+  const rationale=evidence.length ? (e.code==='f02' ? `<br>Клиническая картина характеризуется следующими признаками: ${evidence.join('; ')}.` : `<br>${evidence.join('. ')}. `) : '';
+  if(!includeDiagnosis) return `<br>${label ? `В качестве возможной причины рассматривается: ${label}. ` : ''}${rationale}`;
+  if(!code) return '<br><b>Выберите подтип, чтобы сформировать итоговый шифр.</b>';
+  return `<br>${rationale}<b class="diagnosis-code">На основании этих клинических данных установлен диагноз: ${label}${sev ? `, ${sev}` : ''} (${code}), ${modifier}.</b>`;
+}
+// Раздел выбора причины F02.8 показывается только для соответствующего варианта.
+function updateF028Cause() { const on=selectedValue('f02-subtype')==='f028'; const box=qs('#f028-cause-field'); if(box) box.style.display=on?'block':'none'; }
+qsa('input[name="f02-subtype"]').forEach(el=>el.addEventListener('change',updateF028Cause));
+// Отдельная кнопка копирования сохраняет последовательное обоснование как обычный текст.
+const resultBlock=qs('#result-block');
+if(resultBlock) {
+  const copy=qs('.copy-result');
+  copy.addEventListener('click',async()=>{const text=resultBlock.innerText.trim(); try {await navigator.clipboard.writeText(text); copy.textContent='Скопировано';} catch {const area=document.createElement('textarea');area.value=text;document.body.append(area);area.select();document.execCommand('copy');area.remove();copy.textContent='Скопировано';} setTimeout(()=>copy.textContent='📋 Скопировать обоснование',1600);});
+  const layout=qs('#dementia-layout'), left=qs('#criteria-pane'), splitter=qs('#result-splitter');
+  const dragStart=e=>{if(window.matchMedia('(max-width: 800px)').matches)return; e.preventDefault(); splitter.classList.add('dragging'); const move=ev=>{const rect=layout.getBoundingClientRect(); const pct=Math.max(28,Math.min(72,(ev.clientX-rect.left)/rect.width*100)); left.style.flex=`0 0 ${pct}%`;}; const stop=()=>{splitter.classList.remove('dragging');window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',stop);}; window.addEventListener('pointermove',move);window.addEventListener('pointerup',stop,{once:true});};
+  splitter.addEventListener('pointerdown',dragStart);
+  splitter.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();const current=parseFloat(left.style.flexBasis)||58;const next=Math.max(28,Math.min(72,current+(e.key==='ArrowRight'?3:-3)));left.style.flex=`0 0 ${next}%`;});
+  window.updateResult=function(){updateResultCore(); const text=qs('#justificationText'),status=qs('#result-status'); if(text) text.value=resultBlock.innerText.trim(); if(status){const valid=resultBlock.classList.contains('result-ok');status.textContent=valid?'Обоснование сформировано':'Недостаточно данных для обоснования диагноза';status.style.background=valid?'#c6f6d5':'#fed7d7';status.style.color=valid?'#22543d':'#9b2c2c';}};
+}
+document.addEventListener('DOMContentLoaded',updateF028Cause);
+</script>
+</body>
+</html>
